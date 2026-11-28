@@ -1,0 +1,5 @@
+# 复现与核验
+
+固定工作目录/home/desktop/Documents/Codex/EquiTide，科学解释器/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B。所有实际命令及UTC/退出码见command_receipts。每个新配置先reserve再计算并finish；已完成金融或账户不可重跑。4父图由原真实组件完整金额净值共同轴相加，无原生模型调用。只读readonly_recovery.py audit、audit_forward.py及原永续账本审计可复核保存报告；spec/plan固定完整规则、参数/权重、391天开发边界及失败标准。registry_archive_verification证明32原始事件无重编码且完整索引相同，raw_evidence_index和transport_failure_verification保存真实成功/失败HTTP字节。
+
+只读恢复绑定说明：readonly_recovery.py的各模式执行前已绑定原源码、修正文本与输入哈希，原失败记录不改写。绑定内物理registry.jsonl哈希对应当时审计时点；原字节登记随后归档至registry_events.jsonl，完整逻辑索引保持。将来再次只读复核须建立新的独立绑定并保留旧绑定，不能覆盖旧日志/结果或重跑已完成金融与账户窗口。修正审计文本为readonly_audit_adapted.py.txt，轴名故障复现及范围见audit_axis_failure_reproduction.json。
