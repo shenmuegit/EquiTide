@@ -1,0 +1,1 @@
+本轮工程失败与恢复：首次 units 阶段在 sizing_units.py 因残留上一轮退出缓冲的数值与字段映射而退出1，发生于所有本轮 reserve 和金融计算之前；原失败回执、原源码和日志保留。仅把核验映射改为已事前固定的 BTC 入场波动率上限，完整四项预检在 pre_reserve_units_retry 阶段实际全部退出0；plan/spec/参数网格及银行/账户规则未改变，见 pre_reserve_unit_resolution.json。另一次附加只读核验误用系统 Python，因缺 numpy 在导入阶段退出1；改用既有研究解释器后只读核验实际退出0，见 engineering_prebind_read_failure.json。未重跑任何已完成回测或账户窗口，原失败均未改写为成功。
