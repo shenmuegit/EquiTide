@@ -1,0 +1,919 @@
+{
+  "round": "20261130T123727Z",
+  "frozen_at_utc": "2026-11-30T12:48:09.513831Z",
+  "hypothesis": "预先固定BTC入场波动窗口8/10/12日（样本log波动上限2.75%） × ETH有限EWM均线窗口14/16/18日（斜率滞后3日、严格强度0.75%）。BTC ROC29入场3%、退出0.5%、5日方向确认门槛0.25%固定；ETH快速ROC5入场2%、退出0.75%、入场波动6日上限5.625%、成熟4、年龄36小时、资金费预算比0.0075/预算波动9日固定。BTC8/12日新组件先用实际数量和成本模拟；全部ETH及BTC10日、3个旧父图和匹配持有对照只读复用。新父图各预登记后相加完整真实金额净值。资本3750+15000，原始[1,1]不归一化、不缩放数量或净值。",
+  "rules": {
+    "signal": "预先固定BTC入场波动窗口8/10/12日（样本log波动上限2.75%） × ETH有限EWM均线窗口14/16/18日（斜率滞后3日、严格强度0.75%）。BTC ROC29入场3%、退出0.5%、5日方向确认门槛0.25%固定；ETH快速ROC5入场2%、退出0.75%、入场波动6日上限5.625%、成熟4、年龄36小时、资金费预算比0.0075/预算波动9日固定。BTC8/12日新组件先用实际数量和成本模拟；全部ETH及BTC10日、3个旧父图和匹配持有对照只读复用。新父图各预登记后相加完整真实金额净值。资本3750+15000，原始[1,1]不归一化、不缩放数量或净值。",
+    "execution": "New BTC source banks compute actual quantity,costs,funding,independent collateral first;all old native and parent results reused. New passive parents sum full dollarNAV on a common causal timeaxis.",
+    "costs": "Fee5bp+halfspread1bp+slip2bp+impact.5*past20samplelogvol*sqrt(actualabsq*OPEN/past20quoteADV).1/2/3execandfundingoutflowstress,positivefundincomeunboosted.LOT/tick/minnotional,participation<=.001,postfee1xentrycollateral,1%adverseclosedhourmarkmaintenanceproxy.Linearperpnosspotborrow.NoL2/TCA/fullhistoricaltiers/tickliquidationproof.",
+    "allocation": "Raw wholebank weights[1,1],3750+15000=18750USDT,20/80 initialcapital;fixedtargets1000+4000=5000(initial26.667%gross). No normalization,quantity/NAVscaling,transfers,rebalance,crossmargin orparentorders.",
+    "validation": "Same391day development period2025-10-19T00:01Zto2026-11-14T00:01Z;13full30dayfolds+1daytail,>=10/13positive1xmonths,tailexcluded;recent40day3518x5,extension21day3705+5+5+6;cash/q inherited,onlyfinalcostexit. All reused history,not untouchedfinal orindependentfuture.",
+    "legacy_metadata_resolution": "Newparentdescriptionsderivefromactualchildspecs,oldspecs/reports/statusesunchanged. NandderivedN/Cchangesarecoupled;33closedcontextdays/zeroembargo,nolabelmodel. Completeengine/nativeaccountingbytesidenticaltoprior."
+  },
+  "axes": {
+    "BTC_ENTRY_VOL_WINDOW": [
+      8,
+      10,
+      12
+    ],
+    "ETH_EWM_WINDOW": [
+      14,
+      16,
+      18
+    ]
+  },
+  "axis_semantics": {
+    "W": "BTC entry samplelogvol window8/10/12 at cap.0275;ROC29H.03,exit.005,Confirm5H.0025,N1000C3750 fixed.",
+    "K": "ETH finite normalized EWM window14/16/18;window=S,decay numeratorS-1/denominatorS+1,lag3,strength.0075;ROC5H.02,exit.0075,VW6cap.05625,budgetR.0075VW9,M4age36minlag1h,N4000C15000 fixed."
+  },
+  "grid": [
+    {
+      "scope": "parent",
+      "role": "candidate",
+      "asset": "COMBO",
+      "capital_usdt": 18750,
+      "NB": 1000,
+      "NE": 4000,
+      "W": 8,
+      "K": 14,
+      "source_fingerprints": [
+        "f90c1f28b5cbc9412eb556de4911a6888582f965b3b1734629c3debabddd11cd",
+        "6b3ff1ffb02c9812b54ac1fbee87c482498f0f1596e526e744c2e6afe735be0e"
+      ],
+      "raw_weights": [
+        1,
+        1
+      ],
+      "readonly": false,
+      "name": "parent_BTCVol8Cap00275_Confirm5H00025_ETHEWMS14D3K00075_N1000_4000_raw1_1_C3750_15000_391d",
+      "fingerprint": "c7a53814c76b579d578a17c2e8ae258b4c9b5674870f3ca6abb78e6dc5223e50",
+      "spec": "research/experiments/20261130T123727Z/specs/parent_BTCVol8Cap00275_Confirm5H00025_ETHEWMS14D3K00075_N1000_4000_raw1_1_C3750_15000_391d.json"
+    },
+    {
+      "scope": "parent",
+      "role": "candidate",
+      "asset": "COMBO",
+      "capital_usdt": 18750,
+      "NB": 1000,
+      "NE": 4000,
+      "W": 8,
+      "K": 16,
+      "source_fingerprints": [
+        "f90c1f28b5cbc9412eb556de4911a6888582f965b3b1734629c3debabddd11cd",
+        "a34c0bd6e523db4188b1b6f27d2e8efec9b679106ae19d9cd97438b6dbae3984"
+      ],
+      "raw_weights": [
+        1,
+        1
+      ],
+      "readonly": false,
+      "name": "parent_BTCVol8Cap00275_Confirm5H00025_ETHEWMS16D3K00075_N1000_4000_raw1_1_C3750_15000_391d",
+      "fingerprint": "5d5718e7722f3a2067431dd1a92a4d7506a44804890f1e058953e3709fa52899",
+      "spec": "research/experiments/20261130T123727Z/specs/parent_BTCVol8Cap00275_Confirm5H00025_ETHEWMS16D3K00075_N1000_4000_raw1_1_C3750_15000_391d.json"
+    },
+    {
+      "scope": "parent",
+      "role": "candidate",
+      "asset": "COMBO",
+      "capital_usdt": 18750,
+      "NB": 1000,
+      "NE": 4000,
+      "W": 8,
+      "K": 18,
+      "source_fingerprints": [
+        "f90c1f28b5cbc9412eb556de4911a6888582f965b3b1734629c3debabddd11cd",
+        "a41a22b697c7e64f2ebbae4ebb3b4412323267b7b802f37f28fc478e087813f2"
+      ],
+      "raw_weights": [
+        1,
+        1
+      ],
+      "readonly": false,
+      "name": "parent_BTCVol8Cap00275_Confirm5H00025_ETHEWMS18D3K00075_N1000_4000_raw1_1_C3750_15000_391d",
+      "fingerprint": "41000a4eba374be863dbe1fffe319b4d980ee587ebd7f7fdbf5970bd001e32bf",
+      "spec": "research/experiments/20261130T123727Z/specs/parent_BTCVol8Cap00275_Confirm5H00025_ETHEWMS18D3K00075_N1000_4000_raw1_1_C3750_15000_391d.json"
+    },
+    {
+      "scope": "parent",
+      "role": "candidate",
+      "asset": "COMBO",
+      "capital_usdt": 18750,
+      "name": "parent_ETHEWMS14D3K0p0075V6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d",
+      "fingerprint": "fb6a6507789ee535402ba4d2c224a79b21f2e8761ded7ccb594c95d553e4ba19",
+      "spec": "research/experiments/20261118T042531Z/specs/parent_ETHEWMS14D3K0p0075V6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d.json",
+      "readonly": true,
+      "W": 10,
+      "K": 14,
+      "control_only": false,
+      "NB": 1000,
+      "NE": 4000,
+      "source_fingerprints": [
+        "41de4309229b892489a07574af07a73ae93229a35c118558ed60362285e90c89",
+        "6b3ff1ffb02c9812b54ac1fbee87c482498f0f1596e526e744c2e6afe735be0e"
+      ],
+      "raw_weights": [
+        1,
+        1
+      ],
+      "report": "research/experiments/20261118T042531Z/report.json",
+      "report_sha256": "2adba653ff8705b917e012833be741ee1d341fa8896d48ac72e66b3f320bffa7",
+      "spec_sha256": "2d99e3e8e7c8bb6fd60d3ff6f2c78b71b4592226ad872ec9025fdd3203dc696f",
+      "archive": "research/experiments/20261118T042531Z/results/parent_ETHEWMS14D3K0p0075V6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d.json.gz",
+      "archive_sha256": "f236db8f8c63cd03190a015f005052290e619854e92e14188d6fa82336c575cf",
+      "status": "passed"
+    },
+    {
+      "scope": "parent",
+      "role": "candidate",
+      "asset": "COMBO",
+      "capital_usdt": 18750,
+      "name": "parent_ETHEntryRiskV6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d",
+      "fingerprint": "7fc833127158c4a3bb8c598fbe74614a706870039d2b3ad44ef82bd5e7c5a92f",
+      "spec": "research/experiments/20261117T182123Z/specs/parent_ETHEntryRiskV6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d.json",
+      "readonly": true,
+      "W": 10,
+      "K": 16,
+      "control_only": false,
+      "NB": 1000,
+      "NE": 4000,
+      "source_fingerprints": [
+        "41de4309229b892489a07574af07a73ae93229a35c118558ed60362285e90c89",
+        "a34c0bd6e523db4188b1b6f27d2e8efec9b679106ae19d9cd97438b6dbae3984"
+      ],
+      "raw_weights": [
+        1,
+        1
+      ],
+      "report": "research/experiments/20261117T182123Z/report.json",
+      "report_sha256": "9750a447c79c911b8646c6b7179ac818b8c2a8c117f8bd4aff39eea2e02d28a9",
+      "spec_sha256": "6c28d74fe93a4168179d7cdb4f838e567075898944ef91725ddc819ae460c6a4",
+      "archive": "research/experiments/20261117T182123Z/results/parent_ETHEntryRiskV6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d.json.gz",
+      "archive_sha256": "9eb45c54bb4e66771ad03b164866b7b938fab568e198f552a7eb43b54c599f38",
+      "status": "passed"
+    },
+    {
+      "scope": "parent",
+      "role": "candidate",
+      "asset": "COMBO",
+      "capital_usdt": 18750,
+      "name": "parent_ETHEWMS18D3K0p0075V6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d",
+      "fingerprint": "a5c3a101579c70c3b7bba8d26572ace7b550e238dcd8060e2341d2c53c406e8c",
+      "spec": "research/experiments/20261118T042531Z/specs/parent_ETHEWMS18D3K0p0075V6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d.json",
+      "readonly": true,
+      "W": 10,
+      "K": 18,
+      "control_only": false,
+      "NB": 1000,
+      "NE": 4000,
+      "source_fingerprints": [
+        "41de4309229b892489a07574af07a73ae93229a35c118558ed60362285e90c89",
+        "a41a22b697c7e64f2ebbae4ebb3b4412323267b7b802f37f28fc478e087813f2"
+      ],
+      "raw_weights": [
+        1,
+        1
+      ],
+      "report": "research/experiments/20261118T042531Z/report.json",
+      "report_sha256": "2adba653ff8705b917e012833be741ee1d341fa8896d48ac72e66b3f320bffa7",
+      "spec_sha256": "7c7c50dc8cec3b42225126839a951be1dc4db23a28b80f9f5bdfa5d5a9900f68",
+      "archive": "research/experiments/20261118T042531Z/results/parent_ETHEWMS18D3K0p0075V6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d.json.gz",
+      "archive_sha256": "91170df7e22d20c39fa24c59b8a383497c124cf559669b34a51c938d702ca586",
+      "status": "passed"
+    },
+    {
+      "scope": "parent",
+      "role": "candidate",
+      "asset": "COMBO",
+      "capital_usdt": 18750,
+      "NB": 1000,
+      "NE": 4000,
+      "W": 12,
+      "K": 14,
+      "source_fingerprints": [
+        "8efad5f1571eb697aa9d23dc1227680cf78c6c4055bc50f478572722931c1019",
+        "6b3ff1ffb02c9812b54ac1fbee87c482498f0f1596e526e744c2e6afe735be0e"
+      ],
+      "raw_weights": [
+        1,
+        1
+      ],
+      "readonly": false,
+      "name": "parent_BTCVol12Cap00275_Confirm5H00025_ETHEWMS14D3K00075_N1000_4000_raw1_1_C3750_15000_391d",
+      "fingerprint": "3becb6c08cd7f6ad3272fa15a1e116ea9015fcbda3b32c463fcd1456ff7f2eab",
+      "spec": "research/experiments/20261130T123727Z/specs/parent_BTCVol12Cap00275_Confirm5H00025_ETHEWMS14D3K00075_N1000_4000_raw1_1_C3750_15000_391d.json"
+    },
+    {
+      "scope": "parent",
+      "role": "candidate",
+      "asset": "COMBO",
+      "capital_usdt": 18750,
+      "NB": 1000,
+      "NE": 4000,
+      "W": 12,
+      "K": 16,
+      "source_fingerprints": [
+        "8efad5f1571eb697aa9d23dc1227680cf78c6c4055bc50f478572722931c1019",
+        "a34c0bd6e523db4188b1b6f27d2e8efec9b679106ae19d9cd97438b6dbae3984"
+      ],
+      "raw_weights": [
+        1,
+        1
+      ],
+      "readonly": false,
+      "name": "parent_BTCVol12Cap00275_Confirm5H00025_ETHEWMS16D3K00075_N1000_4000_raw1_1_C3750_15000_391d",
+      "fingerprint": "f9ce8f387ef192dcae8e54a00487c488cfd75f55d6518311dd7cb2f64f324197",
+      "spec": "research/experiments/20261130T123727Z/specs/parent_BTCVol12Cap00275_Confirm5H00025_ETHEWMS16D3K00075_N1000_4000_raw1_1_C3750_15000_391d.json"
+    },
+    {
+      "scope": "parent",
+      "role": "candidate",
+      "asset": "COMBO",
+      "capital_usdt": 18750,
+      "NB": 1000,
+      "NE": 4000,
+      "W": 12,
+      "K": 18,
+      "source_fingerprints": [
+        "8efad5f1571eb697aa9d23dc1227680cf78c6c4055bc50f478572722931c1019",
+        "a41a22b697c7e64f2ebbae4ebb3b4412323267b7b802f37f28fc478e087813f2"
+      ],
+      "raw_weights": [
+        1,
+        1
+      ],
+      "readonly": false,
+      "name": "parent_BTCVol12Cap00275_Confirm5H00025_ETHEWMS18D3K00075_N1000_4000_raw1_1_C3750_15000_391d",
+      "fingerprint": "8a2d7438b951a96b2b7ac02bacd9788bc9d7328fe7670739ad713dd3c86512b3",
+      "spec": "research/experiments/20261130T123727Z/specs/parent_BTCVol12Cap00275_Confirm5H00025_ETHEWMS18D3K00075_N1000_4000_raw1_1_C3750_15000_391d.json"
+    }
+  ],
+  "native_grid": [
+    {
+      "scope": "native",
+      "role": "component",
+      "asset": "BTC",
+      "capital_usdt": 3750,
+      "N": 1000,
+      "W": 8,
+      "K": null,
+      "readonly": false,
+      "name": "native_BTC_ROC29H003_V8Cap00275_Confirm5H00025_E0005_N1000C3750_391d",
+      "fingerprint": "f90c1f28b5cbc9412eb556de4911a6888582f965b3b1734629c3debabddd11cd",
+      "spec": "research/experiments/20261130T123727Z/specs/native_BTC_ROC29H003_V8Cap00275_Confirm5H00025_E0005_N1000C3750_391d.json"
+    },
+    {
+      "scope": "native",
+      "role": "component",
+      "asset": "BTC",
+      "capital_usdt": 3750,
+      "name": "BTC_L29_H3_E0p005_V10cap0p0275_RecentConfirm5_Min0p0025_391d",
+      "fingerprint": "41de4309229b892489a07574af07a73ae93229a35c118558ed60362285e90c89",
+      "spec": "research/experiments/20261116T120809Z/specs/BTC_L29_H3_E0p005_V10cap0p0275_RecentConfirm5_Min0p0025_391d.json",
+      "readonly": true,
+      "W": 10,
+      "K": null,
+      "control_only": true,
+      "N": 1000,
+      "report": "research/experiments/20261116T120809Z/report.json",
+      "report_sha256": "28177f8f57e00a981c99a04cf3f9a7a84cac3c42bb6d04345775046189282790",
+      "spec_sha256": "cbb95a0789f3b66a73940e136b14b3460a6227fb323c4906a58adf2453d88d31",
+      "archive": "research/experiments/20261116T120809Z/results/BTC_L29_H3_E0p005_V10cap0p0275_RecentConfirm5_Min0p0025_391d.json.gz",
+      "archive_sha256": "d8b5280fb80d577676f0dbcc2146fa7898d987a4a08dbb18f13240ac57928367",
+      "status": "passed"
+    },
+    {
+      "scope": "native",
+      "role": "component",
+      "asset": "BTC",
+      "capital_usdt": 3750,
+      "N": 1000,
+      "W": 12,
+      "K": null,
+      "readonly": false,
+      "name": "native_BTC_ROC29H003_V12Cap00275_Confirm5H00025_E0005_N1000C3750_391d",
+      "fingerprint": "8efad5f1571eb697aa9d23dc1227680cf78c6c4055bc50f478572722931c1019",
+      "spec": "research/experiments/20261130T123727Z/specs/native_BTC_ROC29H003_V12Cap00275_Confirm5H00025_E0005_N1000C3750_391d.json"
+    },
+    {
+      "scope": "native",
+      "role": "component",
+      "asset": "ETH",
+      "capital_usdt": 15000,
+      "name": "ETH_longonly_L5H0p02E0p0075_EWMS14D3K0p0075_EntryRiskV6Cap0p05625_M4BudgetVW9R0p0075_391d",
+      "fingerprint": "6b3ff1ffb02c9812b54ac1fbee87c482498f0f1596e526e744c2e6afe735be0e",
+      "spec": "research/experiments/20261118T042531Z/specs/ETH_longonly_L5H0p02E0p0075_EWMS14D3K0p0075_EntryRiskV6Cap0p05625_M4BudgetVW9R0p0075_391d.json",
+      "readonly": true,
+      "W": null,
+      "K": 14,
+      "control_only": true,
+      "N": 4000,
+      "report": "research/experiments/20261118T042531Z/report.json",
+      "report_sha256": "2adba653ff8705b917e012833be741ee1d341fa8896d48ac72e66b3f320bffa7",
+      "spec_sha256": "c4b84f2e0c2724bd5ebdc220d1e039572c5d8224d7662a0df94cea25ee45a4ec",
+      "archive": "research/experiments/20261118T042531Z/results/ETH_longonly_L5H0p02E0p0075_EWMS14D3K0p0075_EntryRiskV6Cap0p05625_M4BudgetVW9R0p0075_391d.json.gz",
+      "archive_sha256": "cb054cd965c06aba9a473399ae9f03312a29a277950c4e638d6646b17da3f8f4",
+      "status": "rejected"
+    },
+    {
+      "scope": "native",
+      "role": "component",
+      "asset": "ETH",
+      "capital_usdt": 15000,
+      "name": "ETH_longonly_L5H0p02E0p0075_EWMS16D3K0p0075_EntryRiskV6Cap0p05625_M4_BudgetVW9R0p0075_391d",
+      "fingerprint": "a34c0bd6e523db4188b1b6f27d2e8efec9b679106ae19d9cd97438b6dbae3984",
+      "spec": "research/experiments/20261117T182123Z/specs/ETH_longonly_L5H0p02E0p0075_EWMS16D3K0p0075_EntryRiskV6Cap0p05625_M4_BudgetVW9R0p0075_391d.json",
+      "readonly": true,
+      "W": null,
+      "K": 16,
+      "control_only": true,
+      "N": 4000,
+      "report": "research/experiments/20261117T182123Z/report.json",
+      "report_sha256": "9750a447c79c911b8646c6b7179ac818b8c2a8c117f8bd4aff39eea2e02d28a9",
+      "spec_sha256": "f28a7f22ca50525433fb41291c129692b81e499b79c3f631707aab7023aae1c8",
+      "archive": "research/experiments/20261117T182123Z/results/ETH_longonly_L5H0p02E0p0075_EWMS16D3K0p0075_EntryRiskV6Cap0p05625_M4_BudgetVW9R0p0075_391d.json.gz",
+      "archive_sha256": "6999d2b1905498e523a7d614307aed02a86fda24f18539fe5fadae758c1f6d3e",
+      "status": "rejected"
+    },
+    {
+      "scope": "native",
+      "role": "component",
+      "asset": "ETH",
+      "capital_usdt": 15000,
+      "name": "ETH_longonly_L5H0p02E0p0075_EWMS18D3K0p0075_EntryRiskV6Cap0p05625_M4BudgetVW9R0p0075_391d",
+      "fingerprint": "a41a22b697c7e64f2ebbae4ebb3b4412323267b7b802f37f28fc478e087813f2",
+      "spec": "research/experiments/20261118T042531Z/specs/ETH_longonly_L5H0p02E0p0075_EWMS18D3K0p0075_EntryRiskV6Cap0p05625_M4BudgetVW9R0p0075_391d.json",
+      "readonly": true,
+      "W": null,
+      "K": 18,
+      "control_only": true,
+      "N": 4000,
+      "report": "research/experiments/20261118T042531Z/report.json",
+      "report_sha256": "2adba653ff8705b917e012833be741ee1d341fa8896d48ac72e66b3f320bffa7",
+      "spec_sha256": "359a983964b2c9f1cac3ea9862cc372da0c1e000f6c5034e158c5ebb3f97494e",
+      "archive": "research/experiments/20261118T042531Z/results/ETH_longonly_L5H0p02E0p0075_EWMS18D3K0p0075_EntryRiskV6Cap0p05625_M4BudgetVW9R0p0075_391d.json.gz",
+      "archive_sha256": "9eaf436f8d54c3e6e0cac17a5f7793511adb6814caa48549c33842adc05de6fd",
+      "status": "rejected"
+    }
+  ],
+  "benchmark_parent_fingerprint": "102c4b4aa82c9d870d3a8be8ef235a82139aa0518e0a4a2a6d5dcff2de7bb3a4",
+  "base_parent_fingerprint": "c7a53814c76b579d578a17c2e8ae258b4c9b5674870f3ca6abb78e6dc5223e50",
+  "representative_preset": {
+    "W": 8,
+    "K": 14
+  },
+  "bank_capitals_usdt": [
+    3750,
+    15000
+  ],
+  "raw_component_weights": [
+    1,
+    1
+  ],
+  "read_only_references": {
+    "41de4309229b892489a07574af07a73ae93229a35c118558ed60362285e90c89": {
+      "scope": "native",
+      "role": "component",
+      "asset": "BTC",
+      "capital_usdt": 3750,
+      "name": "BTC_L29_H3_E0p005_V10cap0p0275_RecentConfirm5_Min0p0025_391d",
+      "fingerprint": "41de4309229b892489a07574af07a73ae93229a35c118558ed60362285e90c89",
+      "spec": "research/experiments/20261116T120809Z/specs/BTC_L29_H3_E0p005_V10cap0p0275_RecentConfirm5_Min0p0025_391d.json",
+      "readonly": true,
+      "W": 10,
+      "K": null,
+      "control_only": true,
+      "N": 1000,
+      "report": "research/experiments/20261116T120809Z/report.json",
+      "report_sha256": "28177f8f57e00a981c99a04cf3f9a7a84cac3c42bb6d04345775046189282790",
+      "spec_sha256": "cbb95a0789f3b66a73940e136b14b3460a6227fb323c4906a58adf2453d88d31",
+      "archive": "research/experiments/20261116T120809Z/results/BTC_L29_H3_E0p005_V10cap0p0275_RecentConfirm5_Min0p0025_391d.json.gz",
+      "archive_sha256": "d8b5280fb80d577676f0dbcc2146fa7898d987a4a08dbb18f13240ac57928367",
+      "status": "passed"
+    },
+    "a34c0bd6e523db4188b1b6f27d2e8efec9b679106ae19d9cd97438b6dbae3984": {
+      "scope": "native",
+      "role": "component",
+      "asset": "ETH",
+      "capital_usdt": 15000,
+      "name": "ETH_longonly_L5H0p02E0p0075_EWMS16D3K0p0075_EntryRiskV6Cap0p05625_M4_BudgetVW9R0p0075_391d",
+      "fingerprint": "a34c0bd6e523db4188b1b6f27d2e8efec9b679106ae19d9cd97438b6dbae3984",
+      "spec": "research/experiments/20261117T182123Z/specs/ETH_longonly_L5H0p02E0p0075_EWMS16D3K0p0075_EntryRiskV6Cap0p05625_M4_BudgetVW9R0p0075_391d.json",
+      "readonly": true,
+      "W": null,
+      "K": 16,
+      "control_only": true,
+      "N": 4000,
+      "report": "research/experiments/20261117T182123Z/report.json",
+      "report_sha256": "9750a447c79c911b8646c6b7179ac818b8c2a8c117f8bd4aff39eea2e02d28a9",
+      "spec_sha256": "f28a7f22ca50525433fb41291c129692b81e499b79c3f631707aab7023aae1c8",
+      "archive": "research/experiments/20261117T182123Z/results/ETH_longonly_L5H0p02E0p0075_EWMS16D3K0p0075_EntryRiskV6Cap0p05625_M4_BudgetVW9R0p0075_391d.json.gz",
+      "archive_sha256": "6999d2b1905498e523a7d614307aed02a86fda24f18539fe5fadae758c1f6d3e",
+      "status": "rejected"
+    },
+    "6b3ff1ffb02c9812b54ac1fbee87c482498f0f1596e526e744c2e6afe735be0e": {
+      "scope": "native",
+      "role": "component",
+      "asset": "ETH",
+      "capital_usdt": 15000,
+      "name": "ETH_longonly_L5H0p02E0p0075_EWMS14D3K0p0075_EntryRiskV6Cap0p05625_M4BudgetVW9R0p0075_391d",
+      "fingerprint": "6b3ff1ffb02c9812b54ac1fbee87c482498f0f1596e526e744c2e6afe735be0e",
+      "spec": "research/experiments/20261118T042531Z/specs/ETH_longonly_L5H0p02E0p0075_EWMS14D3K0p0075_EntryRiskV6Cap0p05625_M4BudgetVW9R0p0075_391d.json",
+      "readonly": true,
+      "W": null,
+      "K": 14,
+      "control_only": true,
+      "N": 4000,
+      "report": "research/experiments/20261118T042531Z/report.json",
+      "report_sha256": "2adba653ff8705b917e012833be741ee1d341fa8896d48ac72e66b3f320bffa7",
+      "spec_sha256": "c4b84f2e0c2724bd5ebdc220d1e039572c5d8224d7662a0df94cea25ee45a4ec",
+      "archive": "research/experiments/20261118T042531Z/results/ETH_longonly_L5H0p02E0p0075_EWMS14D3K0p0075_EntryRiskV6Cap0p05625_M4BudgetVW9R0p0075_391d.json.gz",
+      "archive_sha256": "cb054cd965c06aba9a473399ae9f03312a29a277950c4e638d6646b17da3f8f4",
+      "status": "rejected"
+    },
+    "a41a22b697c7e64f2ebbae4ebb3b4412323267b7b802f37f28fc478e087813f2": {
+      "scope": "native",
+      "role": "component",
+      "asset": "ETH",
+      "capital_usdt": 15000,
+      "name": "ETH_longonly_L5H0p02E0p0075_EWMS18D3K0p0075_EntryRiskV6Cap0p05625_M4BudgetVW9R0p0075_391d",
+      "fingerprint": "a41a22b697c7e64f2ebbae4ebb3b4412323267b7b802f37f28fc478e087813f2",
+      "spec": "research/experiments/20261118T042531Z/specs/ETH_longonly_L5H0p02E0p0075_EWMS18D3K0p0075_EntryRiskV6Cap0p05625_M4BudgetVW9R0p0075_391d.json",
+      "readonly": true,
+      "W": null,
+      "K": 18,
+      "control_only": true,
+      "N": 4000,
+      "report": "research/experiments/20261118T042531Z/report.json",
+      "report_sha256": "2adba653ff8705b917e012833be741ee1d341fa8896d48ac72e66b3f320bffa7",
+      "spec_sha256": "359a983964b2c9f1cac3ea9862cc372da0c1e000f6c5034e158c5ebb3f97494e",
+      "archive": "research/experiments/20261118T042531Z/results/ETH_longonly_L5H0p02E0p0075_EWMS18D3K0p0075_EntryRiskV6Cap0p05625_M4BudgetVW9R0p0075_391d.json.gz",
+      "archive_sha256": "9eaf436f8d54c3e6e0cac17a5f7793511adb6814caa48549c33842adc05de6fd",
+      "status": "rejected"
+    },
+    "8c4a819586d938bef2d405290fa78edbd1a95b96dd1ac78ae4802edb7b22abd3": {
+      "scope": "native",
+      "role": "benchmark",
+      "asset": "BTC",
+      "capital_usdt": 3750.0,
+      "name": "extend391_hold_BTC",
+      "fingerprint": "8c4a819586d938bef2d405290fa78edbd1a95b96dd1ac78ae4802edb7b22abd3",
+      "spec": "research/experiments/20261114T015057Z/specs/extend391_hold_BTC.json",
+      "readonly": true,
+      "W": null,
+      "K": null,
+      "control_only": true,
+      "N": 1000,
+      "report": "research/experiments/20261114T015057Z/report.json",
+      "report_sha256": "352b57cf640dda0aa65ae1c8febe29cec1e8e3e1b4660ec29bb3df6090961bfe",
+      "spec_sha256": "217b1a047dbc0d814e7fc7e2ed242bc54b25c7051515522e5974e9f39cff0150",
+      "archive": "research/experiments/20261114T015057Z/results/extend391_hold_BTC.json.gz",
+      "archive_sha256": "00643f3b75c57642c662739049c421cd3f6119200f08289fe0df12db6b20a4bd",
+      "status": "rejected"
+    },
+    "2b5eb3d1a240680f04f3f8a531c4192e154c5aac118ccdfdb47bc164d21e968b": {
+      "scope": "native",
+      "role": "benchmark",
+      "asset": "ETH",
+      "capital_usdt": 15000.0,
+      "name": "extend391_hold_ETH",
+      "fingerprint": "2b5eb3d1a240680f04f3f8a531c4192e154c5aac118ccdfdb47bc164d21e968b",
+      "spec": "research/experiments/20261114T015057Z/specs/extend391_hold_ETH.json",
+      "readonly": true,
+      "W": null,
+      "K": null,
+      "control_only": true,
+      "N": 4000,
+      "report": "research/experiments/20261114T015057Z/report.json",
+      "report_sha256": "352b57cf640dda0aa65ae1c8febe29cec1e8e3e1b4660ec29bb3df6090961bfe",
+      "spec_sha256": "43463dcf113acae5251a8fa20598cb24f0de769b0d029a9c3b1bd7ee15ad4139",
+      "archive": "research/experiments/20261114T015057Z/results/extend391_hold_ETH.json.gz",
+      "archive_sha256": "873c76f8a6c868ab06afad5c955002f0361e1b0d58a4445e317c3cbb2a940b08",
+      "status": "rejected"
+    },
+    "102c4b4aa82c9d870d3a8be8ef235a82139aa0518e0a4a2a6d5dcff2de7bb3a4": {
+      "scope": "parent",
+      "role": "benchmark",
+      "asset": "COMBO",
+      "capital_usdt": 18750,
+      "name": "extend391_parent_matched_hold",
+      "fingerprint": "102c4b4aa82c9d870d3a8be8ef235a82139aa0518e0a4a2a6d5dcff2de7bb3a4",
+      "spec": "research/experiments/20261114T015057Z/specs/extend391_parent_matched_hold.json",
+      "readonly": true,
+      "W": null,
+      "K": null,
+      "control_only": true,
+      "NB": 1000,
+      "NE": 4000,
+      "source_fingerprints": [
+        "8c4a819586d938bef2d405290fa78edbd1a95b96dd1ac78ae4802edb7b22abd3",
+        "2b5eb3d1a240680f04f3f8a531c4192e154c5aac118ccdfdb47bc164d21e968b"
+      ],
+      "raw_weights": [
+        1,
+        1
+      ],
+      "report": "research/experiments/20261114T015057Z/report.json",
+      "report_sha256": "352b57cf640dda0aa65ae1c8febe29cec1e8e3e1b4660ec29bb3df6090961bfe",
+      "spec_sha256": "306fb82660cedd624d7bb73b46a81d6e46aed5027ef9fee0b8a589fce594f4ec",
+      "archive": "research/experiments/20261114T015057Z/results/extend391_parent_matched_hold.json.gz",
+      "archive_sha256": "9bddfb3dc16dfdc3348985d4d72e24d1ff164c5bdc11c4535430a9065d1b5c10",
+      "status": "rejected"
+    },
+    "7fc833127158c4a3bb8c598fbe74614a706870039d2b3ad44ef82bd5e7c5a92f": {
+      "scope": "parent",
+      "role": "candidate",
+      "asset": "COMBO",
+      "capital_usdt": 18750,
+      "name": "parent_ETHEntryRiskV6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d",
+      "fingerprint": "7fc833127158c4a3bb8c598fbe74614a706870039d2b3ad44ef82bd5e7c5a92f",
+      "spec": "research/experiments/20261117T182123Z/specs/parent_ETHEntryRiskV6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d.json",
+      "readonly": true,
+      "W": 10,
+      "K": 16,
+      "control_only": false,
+      "NB": 1000,
+      "NE": 4000,
+      "source_fingerprints": [
+        "41de4309229b892489a07574af07a73ae93229a35c118558ed60362285e90c89",
+        "a34c0bd6e523db4188b1b6f27d2e8efec9b679106ae19d9cd97438b6dbae3984"
+      ],
+      "raw_weights": [
+        1,
+        1
+      ],
+      "report": "research/experiments/20261117T182123Z/report.json",
+      "report_sha256": "9750a447c79c911b8646c6b7179ac818b8c2a8c117f8bd4aff39eea2e02d28a9",
+      "spec_sha256": "6c28d74fe93a4168179d7cdb4f838e567075898944ef91725ddc819ae460c6a4",
+      "archive": "research/experiments/20261117T182123Z/results/parent_ETHEntryRiskV6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d.json.gz",
+      "archive_sha256": "9eb45c54bb4e66771ad03b164866b7b938fab568e198f552a7eb43b54c599f38",
+      "status": "passed"
+    },
+    "fb6a6507789ee535402ba4d2c224a79b21f2e8761ded7ccb594c95d553e4ba19": {
+      "scope": "parent",
+      "role": "candidate",
+      "asset": "COMBO",
+      "capital_usdt": 18750,
+      "name": "parent_ETHEWMS14D3K0p0075V6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d",
+      "fingerprint": "fb6a6507789ee535402ba4d2c224a79b21f2e8761ded7ccb594c95d553e4ba19",
+      "spec": "research/experiments/20261118T042531Z/specs/parent_ETHEWMS14D3K0p0075V6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d.json",
+      "readonly": true,
+      "W": 10,
+      "K": 14,
+      "control_only": false,
+      "NB": 1000,
+      "NE": 4000,
+      "source_fingerprints": [
+        "41de4309229b892489a07574af07a73ae93229a35c118558ed60362285e90c89",
+        "6b3ff1ffb02c9812b54ac1fbee87c482498f0f1596e526e744c2e6afe735be0e"
+      ],
+      "raw_weights": [
+        1,
+        1
+      ],
+      "report": "research/experiments/20261118T042531Z/report.json",
+      "report_sha256": "2adba653ff8705b917e012833be741ee1d341fa8896d48ac72e66b3f320bffa7",
+      "spec_sha256": "2d99e3e8e7c8bb6fd60d3ff6f2c78b71b4592226ad872ec9025fdd3203dc696f",
+      "archive": "research/experiments/20261118T042531Z/results/parent_ETHEWMS14D3K0p0075V6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d.json.gz",
+      "archive_sha256": "f236db8f8c63cd03190a015f005052290e619854e92e14188d6fa82336c575cf",
+      "status": "passed"
+    },
+    "a5c3a101579c70c3b7bba8d26572ace7b550e238dcd8060e2341d2c53c406e8c": {
+      "scope": "parent",
+      "role": "candidate",
+      "asset": "COMBO",
+      "capital_usdt": 18750,
+      "name": "parent_ETHEWMS18D3K0p0075V6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d",
+      "fingerprint": "a5c3a101579c70c3b7bba8d26572ace7b550e238dcd8060e2341d2c53c406e8c",
+      "spec": "research/experiments/20261118T042531Z/specs/parent_ETHEWMS18D3K0p0075V6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d.json",
+      "readonly": true,
+      "W": 10,
+      "K": 18,
+      "control_only": false,
+      "NB": 1000,
+      "NE": 4000,
+      "source_fingerprints": [
+        "41de4309229b892489a07574af07a73ae93229a35c118558ed60362285e90c89",
+        "a41a22b697c7e64f2ebbae4ebb3b4412323267b7b802f37f28fc478e087813f2"
+      ],
+      "raw_weights": [
+        1,
+        1
+      ],
+      "report": "research/experiments/20261118T042531Z/report.json",
+      "report_sha256": "2adba653ff8705b917e012833be741ee1d341fa8896d48ac72e66b3f320bffa7",
+      "spec_sha256": "7c7c50dc8cec3b42225126839a951be1dc4db23a28b80f9f5bdfa5d5a9900f68",
+      "archive": "research/experiments/20261118T042531Z/results/parent_ETHEWMS18D3K0p0075V6Cap0p05625BudgetVW9R0p0075_BTCH0p03Confirm5Min0p0025_391d.json.gz",
+      "archive_sha256": "91170df7e22d20c39fa24c59b8a383497c124cf559669b34a51c938d702ca586",
+      "status": "passed"
+    }
+  },
+  "data": {
+    "assets": {
+      "BTC": [
+        {
+          "path": "data/runs/automation/20261114T015057Z/extended391/BTC/perp_bars.parquet",
+          "sha256": "a0a45bdf64291d7d2351e7bd4549e9b514917811dc3b6d0d235096c5531a66b3",
+          "bytes": 33617760,
+          "rows": 610562
+        },
+        {
+          "path": "data/runs/automation/20261114T015057Z/extended391/BTC/mark_hour_bars.parquet",
+          "sha256": "ecd4239cceff4e18a8c7e515811ad5d018e3c00c9f3a33d30150f1510039a01b",
+          "bytes": 519260,
+          "rows": 10176
+        },
+        {
+          "path": "data/runs/automation/20261114T015057Z/extended391/BTC/funding_settlement.parquet",
+          "sha256": "d77b26c4daec2a254d0a9683d346672bbaa7319a7f0554e8ccc6c00725b91d85",
+          "bytes": 36363,
+          "rows": 1273
+        },
+        {
+          "path": "data/runs/automation/20261114T015057Z/extended391/BTC/perp_instrument_meta.parquet",
+          "sha256": "4e4d9da37ee3129957a80340bbefabe0123155b755fbaa3056f602ab49ca5f99",
+          "bytes": 1892,
+          "rows": 1
+        }
+      ],
+      "ETH": [
+        {
+          "path": "data/runs/automation/20261114T015057Z/extended391/ETH/perp_bars.parquet",
+          "sha256": "62db8f3b0206f60907cb2ab8f9f112cf51b5ae8a313d98c357d67c91ce5cd0a9",
+          "bytes": 30583606,
+          "rows": 610562
+        },
+        {
+          "path": "data/runs/automation/20261114T015057Z/extended391/ETH/mark_hour_bars.parquet",
+          "sha256": "03b8f0e39d4cd58713047f84926205c684c2a3d44aeefedd3d2e52cd8ce00685",
+          "bytes": 485029,
+          "rows": 10176
+        },
+        {
+          "path": "data/runs/automation/20261114T015057Z/extended391/ETH/funding_settlement.parquet",
+          "sha256": "58612f8d4b71696e02a85eaeb7f7b4b095c0b2495412ac60394446db722cb0ec",
+          "bytes": 35538,
+          "rows": 1273
+        },
+        {
+          "path": "data/runs/automation/20261114T015057Z/extended391/ETH/perp_instrument_meta.parquet",
+          "sha256": "4ee16a4365d150d6180bc1856ae33b7a1ef5581d1f2a4daecf11ba2eb408a8f6",
+          "bytes": 1892,
+          "rows": 1
+        }
+      ]
+    },
+    "provenance_manifest": "research/experiments/20261114T015057Z/new_day_readiness.json",
+    "provenance_manifest_sha256": "288b88e37bab8a648df54f3715fa74d5396ed921a369a16ffd151c9009048cab"
+  },
+  "sources": [
+    {
+      "title": "Prior actually executed latest-realized-rate filter and native accounting",
+      "path": "research/experiments/20261110T011054Z/engine.py",
+      "sha256": "160df24dd06a74410e5ca88015e4b64ab4e61d6792fa79863edca649e1719f3a",
+      "access_date": "2026-11-10",
+      "role": "ExactoldsameM/F50ppmbank/parentsreusedreadonly;fullmedian/nativeaccountingASTunchanged."
+    },
+    {
+      "title": "Binance official USD-M funding rate history",
+      "url": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data",
+      "access_date": "2026-11-10",
+      "role": "ActualfundingTime/rate/markfields;normalized1hdelayassumed,notarrivalmeasurements."
+    },
+    {
+      "title": "Current actual settlement interval/availability audit",
+      "path": "research/experiments/20261110T051156Z/funding_signal_preflight.json",
+      "sha256": "77252773a2432b6ed8bc0104c2fe10341c96dffbf3ab5d20a1dce4f78e33d617",
+      "access_date": "2026-11-10",
+      "role": "1212 actual signed rates/timestamps perasset; latestinterval derivedfromconsecutivepastsource timestamps; normalizedconstant8notmeasuredgap."
+    },
+    {
+      "title": "Current budget-window/source availability audit",
+      "path": "research/experiments/20261110T071157Z/funding_signal_preflight.json",
+      "sha256": "8f08c379c3c2c7b5dc9a26618323b2e407546169aa6e5839085e59f4b86ce84f",
+      "access_date": "2026-11-10",
+      "role": "1212 actualsettlements/asset and pasttimestampinterval; source33days supports price19,cost21 and budgetVW+1<=13 closes."
+    },
+    {
+      "title": "Current original-account actualNov10_08 official settlement fields",
+      "path": "research/experiments/20261110T091228Z/funding08_nov10_preflight.json",
+      "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+      "access_date": "2026-11-10",
+      "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+    },
+    {
+      "title": "Current original-account actualNov10_08 official settlement fields",
+      "path": "research/experiments/20261110T111259Z/funding08_nov10_preflight.json",
+      "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+      "access_date": "2026-11-10",
+      "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+    },
+    {
+      "title": "Current original-account actualNov10_08 official settlement fields",
+      "path": "research/experiments/20261110T131400Z/funding08_nov10_preflight.json",
+      "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+      "access_date": "2026-11-10",
+      "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+    },
+    {
+      "title": "Current original-account actualNov10_08 official settlement fields",
+      "path": "research/experiments/20261110T151431Z/funding08_nov10_preflight.json",
+      "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+      "access_date": "2026-11-10",
+      "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+    },
+    {
+      "title": "Fresh actualNov10_16 official settlement public fields",
+      "path": "research/experiments/20261110T171502Z/funding16_nov10_preflight.json",
+      "sha256": "76efb250b4a26534a7a8cff08e0565da82ce1e55ca700fd79816adc0f158362e",
+      "access_date": "2026-11-10",
+      "role": "Original account actual public settlement fields only,beforebinding/reserve;not research marketwindow or otheraccountcashflows."
+    },
+    {
+      "title": "Immutable actualNov10_16 official funding fields reuse",
+      "path": "research/experiments/20261110T191703Z/funding16_nov10_preflight.json",
+      "sha256": "76efb250b4a26534a7a8cff08e0565da82ce1e55ca700fd79816adc0f158362e",
+      "access_date": "2026-11-10",
+      "role": "Original single own14:30to16:30 accountpublicfields only;L4/FEWM16alreadyonce. No new public capture/accountcashflow reuse/research market window."
+    }
+  ],
+  "time_boundaries": {
+    "oos_start_utc": "2025-10-19T00:01:00Z",
+    "oos_end_exclusive_utc": "2026-11-14T00:01:00Z",
+    "continuous_oos_days": 391,
+    "complete_30day_folds": 13,
+    "tail_fold_days": 1,
+    "recent40_start_utc": "2026-10-05T00:01:00Z",
+    "extension21_start_utc": "2026-10-24T00:01:00Z",
+    "source_context_days": 33,
+    "purge_horizon": 0,
+    "causality": "No fit/labels;completedclose/priorADV/sigma andmatureactualfundingonly;newnextminuteOPEN execution;allfoldcash/qinherited,terminalcostatnewendonly."
+  },
+  "qualification_gates": {
+    "positive_all_costs": true,
+    "positive_complete30d_1x_min": 10,
+    "complete30d_fold_count": 13,
+    "recent40_positive_all_costs": true,
+    "recent40_positive5d_eachcost_min": 6,
+    "max_DD3_pct": 25,
+    "local_positive3_min": 0.6,
+    "local_recent_strict_min": 0.6,
+    "underlying_closes1_min": 4,
+    "gross_plus_funding_to_cost1_min": 2.5,
+    "no_native_violations": true,
+    "terminal_flat": true,
+    "min_days": 180,
+    "extension21_positive_all_costs": true,
+    "extension21_positive_fold_eachcost_min": 3
+  },
+  "expected_counts": {
+    "new_configs": 8,
+    "new_native": 2,
+    "new_parents": 6,
+    "new_candidate_configs": 6,
+    "new_benchmark_configs": 0,
+    "new_source_components": 2,
+    "new_cost_scenes": 24,
+    "read_only_unique_results": 10,
+    "read_only_native_models": 6,
+    "read_only_parent_models": 4,
+    "read_only_cost_scenes": 30,
+    "grid_points": 9,
+    "native_grid_points": 6,
+    "read_only_existing_grid_points": 3
+  },
+  "sensitivity": {
+    "axes": [
+      "BTC_ENTRY_VOL_WINDOW",
+      "ETH_EWM_WINDOW"
+    ],
+    "index_radius": 1,
+    "local_positive3_min": 0.6,
+    "local_recent_allcost6of8_min": 0.6,
+    "no_post_outcome_reselection_or_extension": true
+  },
+  "prior_report": {
+    "path": "research/experiments/20261130T103624Z/report.json",
+    "sha256": "9666df6effc8ff9f9d19b8a04958ef2a7fd76a85f5474686ccbbcec5b7198233"
+  },
+  "limits": [
+    "391天复用开发历史，非未触碰最终测试",
+    "多重试验选择偏差和DSR/PBO未证",
+    "成交量冲击和小时保证金代理缺真实L2TCA/完整维持保证金档位",
+    "不代表稳定实盘盈利",
+    "原冻结账户不采用本轮研究参数",
+    "固定BTC/ETH不推广到其他或退市资产"
+  ],
+  "primary_source_reads": {
+    "recorded_utc": "2026-11-30T12:48:06.519751Z",
+    "browser_reads": [
+      {
+        "url": "https://raw.githubusercontent.com/binance/binance-futures-connector-python/main/binance/um_futures/market.py",
+        "reference": "turn491view0",
+        "purpose": "Official publicGET implementation read only,not executed"
+      }
+    ],
+    "official_SDK_code": {
+      "name": "official_market_py",
+      "url": "https://raw.githubusercontent.com/binance/binance-futures-connector-python/main/binance/um_futures/market.py",
+      "started_utc": "2026-11-30T12:47:59.275909Z",
+      "retrieved_utc": "2026-11-30T12:48:06.519285Z",
+      "http_status": 200,
+      "curl_exit_code": 0,
+      "raw": "research/experiments/20261130T123727Z/preflight_raw/official_market_py_1.gz",
+      "sha256": "b7f3118ead2cdfe6a975cb28126277b1c4950d04f7fee9a6254ad16cf88afa4b",
+      "raw_body_sha256": "9e55db014233d92bad66a90ec36212f1fada7f1f93a092ec5d6bc9298988659f",
+      "bytes": 20935,
+      "stderr": ""
+    },
+    "source_code_version_sha256": "9e55db014233d92bad66a90ec36212f1fada7f1f93a092ec5d6bc9298988659f",
+    "downloaded_code_not_executed": true
+  },
+  "native_axes": {
+    "BTC": {
+      "axes": [
+        {
+          "axis": "BTC_ENTRY_VOL_WINDOW",
+          "key": "W"
+        }
+      ]
+    },
+    "ETH": {
+      "axes": [
+        {
+          "axis": "ETH_EWM_WINDOW",
+          "key": "K"
+        }
+      ]
+    }
+  },
+  "benchmark_by_cell": {
+    "8:14": "102c4b4aa82c9d870d3a8be8ef235a82139aa0518e0a4a2a6d5dcff2de7bb3a4",
+    "8:16": "102c4b4aa82c9d870d3a8be8ef235a82139aa0518e0a4a2a6d5dcff2de7bb3a4",
+    "8:18": "102c4b4aa82c9d870d3a8be8ef235a82139aa0518e0a4a2a6d5dcff2de7bb3a4",
+    "10:14": "102c4b4aa82c9d870d3a8be8ef235a82139aa0518e0a4a2a6d5dcff2de7bb3a4",
+    "10:16": "102c4b4aa82c9d870d3a8be8ef235a82139aa0518e0a4a2a6d5dcff2de7bb3a4",
+    "10:18": "102c4b4aa82c9d870d3a8be8ef235a82139aa0518e0a4a2a6d5dcff2de7bb3a4",
+    "12:14": "102c4b4aa82c9d870d3a8be8ef235a82139aa0518e0a4a2a6d5dcff2de7bb3a4",
+    "12:16": "102c4b4aa82c9d870d3a8be8ef235a82139aa0518e0a4a2a6d5dcff2de7bb3a4",
+    "12:18": "102c4b4aa82c9d870d3a8be8ef235a82139aa0518e0a4a2a6d5dcff2de7bb3a4"
+  },
+  "baseline_native_fingerprint": "a34c0bd6e523db4188b1b6f27d2e8efec9b679106ae19d9cd97438b6dbae3984",
+  "grid_index_semantics": {
+    "W": "BTC entry samplelogvol window8/10/12 at cap.0275;ROC29H.03,exit.005,Confirm5H.0025,N1000C3750 fixed.",
+    "K": "ETH finite normalized EWM window14/16/18;window=S,decay numeratorS-1/denominatorS+1,lag3,strength.0075;ROC5H.02,exit.0075,VW6cap.05625,budgetR.0075VW9,M4age36minlag1h,N4000C15000 fixed."
+  },
+  "default_control_preset": {
+    "W": 10,
+    "K": 16
+  },
+  "native_component_completion_before_parent_policy": "All 8 native bank sources already have actual finished results; reuse immutable full cash/q NAV archives. No current native evaluation. Rejected native source is available and never rerun.",
+  "baseline_BTC_native_fingerprint": "41de4309229b892489a07574af07a73ae93229a35c118558ed60362285e90c89",
+  "execution_scope": {
+    "new_native_models": 2,
+    "new_strategy_models": 2,
+    "new_parent_models": 6,
+    "raw_child_weights": [
+      1,
+      1
+    ],
+    "bank_capitals_usdt": [
+      3750,
+      15000
+    ],
+    "entry_targets_usdt": [
+      1000,
+      4000
+    ],
+    "BTC_entry_vol_window_values": [
+      8,
+      10,
+      12
+    ],
+    "BTC_entry_vol_cap_fixed": 0.0275,
+    "BTC_lookback_days_fixed": 29,
+    "BTC_return_hurdle_fixed": 0.03,
+    "BTC_exit_buffer_fraction_fixed": 0.005,
+    "BTC_confirmation_lookback_days_fixed": 5,
+    "BTC_confirmation_hurdle_fixed": 0.0025,
+    "ETH_EWM_trend_window_values": [
+      14,
+      16,
+      18
+    ],
+    "ETH_EWM_slope_lag_days_fixed": 3,
+    "ETH_fast_ROC_lookback_days_fixed": 5,
+    "ETH_budget_vol_window_fixed": 9,
+    "ETH_funding_age_hours_fixed": 36,
+    "ETH_mature_count_fixed": 4,
+    "old_native_models_reused": 6,
+    "no_native_strategy_simulation": false,
+    "no_linear_quantity_or_NAV_scaling": true,
+    "continuous391days": true,
+    "no_independent_future_qualification": true
+  },
+  "baseline_by_ETH_EWM_window": {
+    "14": "fb6a6507789ee535402ba4d2c224a79b21f2e8761ded7ccb594c95d553e4ba19",
+    "16": "7fc833127158c4a3bb8c598fbe74614a706870039d2b3ad44ef82bd5e7c5a92f",
+    "18": "a5c3a101579c70c3b7bba8d26572ace7b550e238dcd8060e2341d2c53c406e8c"
+  }
+}
