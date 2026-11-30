@@ -1,0 +1,14 @@
+"""Execute actual next-calendar source blocks on UTC boundaries;no market or account execution."""
+import ast,copy,json
+from datetime import datetime,timezone,timedelta
+from common import *
+rd=lambda p:json.loads(p.read_text());w=rd(R/'account_windows.json');names=['SMA','candidate','l4h02','fewm'];plus2=lambda s:(datetime.fromisoformat(s.replace('Z','+00:00'))+timedelta(hours=2)).isoformat().replace('+00:00','Z');seed={'next_SMA_single_window_utc':[w['SMA']['cutoff_utc'],plus2(w['SMA']['cutoff_utc'])],'next_L4_FEWM_window_utc':[w['l4h02']['cutoff_utc'],plus2(w['l4h02']['cutoff_utc'])]}
+def target(n,key):
+ return isinstance(n,ast.Assign) and any(isinstance(t,ast.Subscript) and isinstance(t.value,ast.Name) and t.value.id=='h' and isinstance(t.slice,ast.Constant) and t.slice.value==key for t in n.targets)
+def execute(path,current):
+ nodes=ast.parse(path.read_text()).body
+ if current:lo=next(i for i,n in enumerate(nodes) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='next_daily' for t in n.targets));hi=next(i for i,n in enumerate(nodes) if target(n,'next_window_daily_dates_are_metadata_only_not_processed_or_advanced_in_accounts'))
+ else:lo=next(i for i,n in enumerate(nodes) if target(n,'next_window_original_daily_events'));hi=next(i for i,n in enumerate(nodes) if target(n,'next_L4_FEWM_expected_daily_events_utc'))
+ ns={'h':copy.deepcopy(seed),'w':copy.deepcopy(w),'accounts':{a:None for a in names},'datetime':datetime,'timedelta':timedelta};exec(compile(ast.Module(body=nodes[lo:hi+1],type_ignores=[]),str(path)+'[calendar-only]','exec'),ns);return ns['h']
+cur=execute(R/'collect.py',True);prior=ROOT/'research/experiments/20261130T163959Z/collect.py';old=execute(prior,False);want={'SMA':['2026-11-30T00:01:00Z'],'candidate':['2026-11-30T00:01:00Z'],'l4h02':[],'fewm':[]};assert old['next_window_original_daily_events']!=want and old['next_L4_FEWM_expected_daily_events_utc']==[];assert cur['next_window_original_daily_events']==want and cur['next_SMA_single_expected_daily_events_utc']==want['SMA'] and cur['next_L4_FEWM_expected_daily_events_utc']==want['l4h02'];assert cur['next_window_daily_dates_are_metadata_only_not_processed_or_advanced_in_accounts'];assert core.stamp(1795996860000000000)=='2026-11-30T00:01:00Z'
+put(R/'calendar_primitives_verification.json',{'passed':True,'actual_current_collector_calendar_block_executed':True,'source':rel(R/'collect.py'),'source_sha256':sha(R/'collect.py'),'prior_actual_calendar_block_negative_control':rel(prior),'prior_source_sha256':sha(prior),'old_block_would_omit_current_next_midnight_event':True,'expected_daily_events_utc':want,'actual_daily_events_utc':cur['next_window_original_daily_events'],'next_windows_utc':seed,'financial_or_account_or_GET_calculations':0});print('PASS actual calendar AST vs independent midnight literals;old-calendar negative control detected;0account calls')

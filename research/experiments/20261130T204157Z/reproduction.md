@@ -1,0 +1,2 @@
+固定目录 /home/desktop/Documents/Codex/EquiTide；解释器 /home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B。实际命令及UTC/退出码见command_receipts。全部4配置先reserve，再run.py evaluate：0个新BTC原生策略先实际核算逐事件数量/成本/资金费/独立保证金，复用8个已有银行，各新父图按共同时间轴相加完整金额净值；逐一finish。audit.py独立重建，audit_forward.py核对原Float账户，不得重跑已有金融/账户窗口。registry_records.jsonl保存32条原字节事件；数据/源码/旧账户SHA见code_binding_before_evaluation.json；实际HTTP成功/失败见raw_evidence_index.json和read_failures.json。
+本轮0个新原生组件，4个新父组合按真实共同时间轴复用完整既有银行。工程/日历测试与只读复核也有各自真实命令回执；下轮13/19的工程支持尚未扩展、下轮SMA full82尚未捕获，不可直接执行当前仅mark入口。
