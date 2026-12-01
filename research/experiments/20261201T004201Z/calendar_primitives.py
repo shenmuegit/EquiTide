@@ -1,0 +1,14 @@
+"""Execute actual calendar blocks on current and prior saved metadata; no account execution."""
+import ast,copy,json
+from datetime import datetime,timedelta
+from common import *
+rd=lambda p:json.loads(p.read_text());names=['SMA','candidate','l4h02','fewm'];plus2=lambda s:(datetime.fromisoformat(s.replace('Z','+00:00'))+timedelta(hours=2)).isoformat().replace('+00:00','Z')
+def target(n,key):return isinstance(n,ast.Assign) and any(isinstance(t,ast.Subscript) and isinstance(t.value,ast.Name) and t.value.id=='h' and isinstance(t.slice,ast.Constant) and t.slice.value==key for t in n.targets)
+def execute(path,w,current):
+ seed={'next_SMA_single_window_utc':[w['SMA']['cutoff_utc'],plus2(w['SMA']['cutoff_utc'])],'next_L4_FEWM_window_utc':[w['l4h02']['cutoff_utc'],plus2(w['l4h02']['cutoff_utc'])]};nodes=ast.parse(path.read_text()).body
+ if current:lo=next(i for i,n in enumerate(nodes) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='next_daily' for t in n.targets));hi=next(i for i,n in enumerate(nodes) if target(n,'next_window_daily_dates_are_metadata_only_not_processed_or_advanced_in_accounts'))
+ else:lo=next(i for i,n in enumerate(nodes) if target(n,'next_window_original_daily_events'));hi=next(i for i,n in enumerate(nodes) if target(n,'next_L4_FEWM_expected_daily_events_utc'))
+ ns={'h':seed,'w':copy.deepcopy(w),'accounts':dict.fromkeys(names),'datetime':datetime,'timedelta':timedelta};exec(compile(ast.Module(body=nodes[lo:hi+1],type_ignores=[]),str(path)+'[calendar-only]','exec'),ns);return ns['h']
+w=rd(R/'account_windows.json');cur=execute(R/'collect.py',w,True);want=dict.fromkeys(names,[]);assert cur['next_window_original_daily_events']==want and cur['next_window_daily_dates_are_metadata_only_not_processed_or_advanced_in_accounts']
+fixture=rd(ROOT/'research/experiments/20261130T204157Z/account_windows.json');expected={'SMA':['2026-11-30T00:01:00Z'],'candidate':['2026-11-30T00:01:00Z'],'l4h02':[],'fewm':[]};prior=ROOT/'research/experiments/20261130T163959Z/collect.py';assert execute(R/'collect.py',fixture,True)['next_window_original_daily_events']==expected and execute(prior,fixture,False)['next_window_original_daily_events']!=expected
+put(R/'calendar_primitives_verification.json',{'passed':True,'source':rel(R/'collect.py'),'source_sha256':sha(R/'collect.py'),'actual_current_collector_calendar_block_executed':True,'expected_current_next_daily_events_utc':want,'actual_current_next_daily_events_utc':cur['next_window_original_daily_events'],'prior_real_midnight_metadata_fixture_verified':True,'old_constant_zero_block_negative_control_detected_on_nonzero_fixture':True,'negative_control_source':rel(prior),'negative_control_source_sha256':sha(prior),'financial_or_account_or_GET_calculations':0});print('PASS actual next-calendar block/current empty windows/prior real nonzero midnight fixture;0 account calls')
