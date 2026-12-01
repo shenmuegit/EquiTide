@@ -1,0 +1,11 @@
+"""Verify actual original Float daily code identity and fresh83/82prefix before reserve;no account calls."""
+import ast,gzip,json
+from common import *
+rd=lambda p:json.loads(p.read_text());a=rd(R/'source_adaptation.json')
+for name,z in a['original_daily_sources'].items():assert sha(ROOT/z['template'])==z['template_sha256'] and sha(R/name)==z['adapted_sha256']
+def function(path,name):return ast.dump(next(n for n in ast.parse(path.read_text()).body if isinstance(n,ast.FunctionDef) and n.name==name),include_attributes=False)
+D=ROOT/'research/experiments/20261130T224300Z';assert function(R/'forward.py','simulate')==function(D/'forward.py','simulate') and function(R/'forward.py','validate')==function(D/'forward.py','validate')
+bg=rd(R/'SMA_full83_prebinding.json');cur=json.loads(gzip.decompress((ROOT/bg['authority']).read_bytes()));old=json.loads(gzip.decompress((ROOT/bg['full82_authority']).read_bytes()));assert all(len(cur[a]['1d'])==83 and cur[a]['1d'][:82]==old[a]['1d'] for a in ['BTC','ETH'])
+P=ROOT/'research/experiments/20261201T205448Z';s=rd(P/'forward_state.json');w=rd(R/'account_windows.json')['SMA'];assert s['source_report_sha256']==sha(P/'forward_report.json') and w['expected_daily_events_utc']==['2026-12-01T00:01:00Z'] and w['start_utc']==s['last_completed_mark_utc'] and w['next_daily_decision_utc']=='2026-12-02T00:01:00Z'
+assert not(R/'forward_report.json').exists() and "assert not (R / 'forward_report.json').exists()" in (R/'forward.py').read_text();meta=rd(R/'sma65_prebinding_manifest.json');assert meta['prior_state_sha256']==sha(P/'forward_state.json') and meta['input_sha256']==sha(ROOT/meta['input_path']) and len(meta['provenance'])==4
+put(R/'mark_input_verification.json',{'passed':True,'mode':'original_daily_once','full83_exact_original82_prefix':True,'original_Float_simulate_and_validate_AST_byteexact':True,'all3_actual_source_hashes_checked':True,'current_state_report_and_real4pages_bound':True,'one_current_daily_event_not_advanced_early':True,'no_existing_output_replay_guard':True,'financial_or_account_calls':0});print('PASS originalFloat daily simulate/validate identicalAST;real83exact82prefix/current priorbook/day boundary/guards;0 account calls')

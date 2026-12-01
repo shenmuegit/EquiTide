@@ -1,0 +1,37 @@
+固定目录 /home/desktop/Documents/Codex/EquiTide；解释器 /home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B。实际命令及UTC/退出码见command_receipts。全部8配置先reserve，再run.py evaluate：2个新BTC原生策略先实际核算逐事件数量/成本/资金费/独立保证金，复用6个已有银行，各新父图按共同时间轴相加完整金额净值；逐一finish。audit.py独立重建，audit_forward.py核对原Float账户，不得重跑已有金融/账户窗口。registry_records.jsonl保存40条原字节事件；数据/源码/旧账户SHA见code_binding_before_evaluation.json；实际HTTP成功/失败见raw_evidence_index.json和read_failures.json。
+
+实际阶段命令、UTC和退出码（均固定workdir；每阶段stdout/stderr完整保留于command_receipts）：
+
+- 2026-12-01T23:05:33.138011+00:00 → 2026-12-01T23:06:07.945760+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py prepare
+- 2026-12-01T23:06:07.946058+00:00 → 2026-12-01T23:06:11.926770+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py freeze
+- 2026-12-01T23:06:11.927199+00:00 → 2026-12-01T23:06:13.948872+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py units_bound
+- 2026-12-01T23:06:13.949179+00:00 → 2026-12-01T23:06:14.365902+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py calendar_green
+- 2026-12-01T23:06:14.366511+00:00 → 2026-12-01T23:06:17.418702+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py future_lookup
+- 2026-12-01T23:06:17.419179+00:00 → 2026-12-01T23:06:21.096914+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py bind
+- 2026-12-01T23:06:53.824283+00:00 → 2026-12-01T23:07:34.860158+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py reserve
+- 2026-12-01T23:07:34.860580+00:00 → 2026-12-01T23:07:43.877703+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py evaluate
+- 2026-12-01T23:07:43.891506+00:00 → 2026-12-01T23:08:01.098144+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py audit
+- 2026-12-01T23:08:01.098589+00:00 → 2026-12-01T23:08:04.551344+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py exports
+- 2026-12-01T23:08:04.551969+00:00 → 2026-12-01T23:08:46.862861+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py finish
+- 2026-12-01T23:08:46.863336+00:00 → 2026-12-01T23:08:47.393563+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py parameter_alias_review
+- 2026-12-01T23:08:47.394155+00:00 → 2026-12-01T23:08:48.604916+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py older_grid_paths
+- 2026-12-01T23:08:48.605443+00:00 → 2026-12-01T23:08:48.815169+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py saved_sensitivity
+- 2026-12-01T23:08:48.815692+00:00 → 2026-12-01T23:08:50.085291+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py review
+- 2026-12-01T23:08:50.086085+00:00 → 2026-12-01T23:11:52.331197+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py l4
+- 2026-12-01T23:11:52.331723+00:00 → 2026-12-01T23:14:35.182828+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py fewm
+- 2026-12-01T23:14:35.183421+00:00 → 2026-12-01T23:17:40.679213+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py candidate
+- 2026-12-01T23:17:40.679802+00:00 → 2026-12-01T23:20:30.131027+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py forward
+- 2026-12-01T23:20:30.175609+00:00 → 2026-12-01T23:20:30.479056+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py retain
+- 2026-12-01T23:20:30.479675+00:00 → 2026-12-01T23:20:50.408237+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py archive
+- 2026-12-01T23:20:50.408899+00:00 → 2026-12-01T23:20:51.638444+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py registry
+- 2026-12-01T23:20:51.639286+00:00 → 2026-12-01T23:21:09.625229+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py collect
+- 2026-12-01T23:21:09.625937+00:00 → 2026-12-01T23:21:09.931365+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py transport
+- 2026-12-01T23:21:09.932062+00:00 → 2026-12-01T23:21:10.751051+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py final_review
+- 2026-12-01T23:21:10.751712+00:00 → 2026-12-01T23:23:25.159497+00:00，exit=0，/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python -B /home/desktop/Documents/Codex/EquiTide/research/experiments/20261201T225548Z/commands.py checks
+
+预登记合成Red实际退出1见primitive_pre_admission_red.json/.log；同源Green为command_receipts/domain_green.json。金融首次报告SHA：8201e748167b4c429e5a7e367e5e94d1e51bf6fbdf3421047844553b7e5c23f0；原SMA首次报告SHA：ff807041807ec3c77b104c69795b88603b99349193e5ac1b2d2c9903b94f7e54。只读审计已有证据，禁止重复执行已有真实配置或已完成观察窗口。
+
+同一原FLOCK内实际执行的系统只读监控命令：
+
+- 2026-12-01T23:24:35.792037+00:00 → 2026-12-01T23:25:14.427450+00:00，exit=0，python3 -B research/monitor/snapshot.py
+- 2026-12-01T23:25:14.427677+00:00 → 2026-12-01T23:26:02.323659+00:00，exit=0，python3 -B checks/monitor_snapshot.py
