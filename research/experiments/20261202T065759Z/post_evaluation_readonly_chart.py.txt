@@ -1,0 +1,44 @@
+"""Render a new scientific figure from saved audited metrics, preserving the original mislabeled figure."""
+import csv,hashlib,json,os
+os.environ['MPLBACKEND']='Agg'
+from pathlib import Path
+from datetime import datetime,timezone
+import matplotlib.pyplot as plt
+import numpy as np
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261202T065759Z'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+bound=rd(R/'code_binding_before_evaluation.json');report=rd(R/'report.json');plan=rd(R/'plan.json');report_sha=sha(R/'report.json');original=R/'exports/sensitivity.png';original_sha=sha(original);ev=rd(R/'export_verification.json')
+assert original_sha==ev['plot_sha256'] and sha(R/'exports.py')==bound['source_sha256'][rel(R/'exports.py')]
+assert all(sha(ROOT/path)==h for path,h in {**bound['source_sha256'],**bound['immutable_source_sha256']}.items())
+assert all(sha(ROOT/z['path'])==z['sha256'] for z in ev['files'])
+eth_sources=[]
+for row in plan['native_grid']:
+ if row['asset']=='ETH':
+  q=rd(ROOT/row['spec'])['parameters'];assert q['lookback_days']==5 and q['return_hurdle']==.02
+  eth_sources.append({'fingerprint':row['fingerprint'],'spec':row['spec'],'spec_sha256':sha(ROOT/row['spec']),'actual_ETH_ROC_lookback_days':5,'actual_ETH_return_hurdle':q['return_hurdle']})
+parent_sources=[]
+for row in plan['grid']:
+ if not row['readonly']:
+  q=rd(ROOT/row['spec'])['parameters'];assert q['ETH_return_hurdle']==.02
+  parent_sources.append({'fingerprint':row['fingerprint'],'spec':row['spec'],'spec_sha256':sha(ROOT/row['spec']),'actual_ETH_return_hurdle':q['ETH_return_hurdle']})
+assert len(eth_sources)==3 and len(parent_sources)==6
+locations=[]
+for name in ['plan.json','spec.json']:
+ obj=rd(R/name)
+ for group in ['axis_semantics','grid_index_semantics']:
+  assert 'ROC5H.01875' in obj[group]['K'];locations.append({'path':rel(R/name),'sha256':sha(R/name),'json_pointer':'/'+group+'/K','incorrect_literal':'ROC5H.01875','actual_literal':'ROC5H.02'})
+put(R/'visual_QA_initial_header_failure.json',{'passed':False,'detected_utc':datetime.now(timezone.utc).isoformat(),'original_plot':rel(original),'sha256':original_sha,'native_view_and_parameter_check_chunk':'63cba7','reason':'Original title says ETH ROC5H.01875;all actual ETH child specs and current parent parameters say ROC5H.02. Numeric panels and BTC axis are correct.','financial_or_account_or_publicGET_executions':0})
+put(R/'post_evaluation_metadata_erratum.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'detected_after_current_financial_evaluation':True,'root_cause':'Own pre-reserve cap-token substitution applied to prose in exports.py and aggregate plan axis strings;it matched fixed ETH H.02 text. The ETH banks were readonly complete-parameter reuse and all actual child/parent parameters remain .02.','incorrect_aggregate_metadata_locations':locations,'original_plot':rel(original),'original_plot_sha256':original_sha,'original_bound_renderer':rel(R/'exports.py'),'original_bound_renderer_sha256':sha(R/'exports.py'),'actual_ETH_sources':eth_sources,'actual_current_parent_parameters':parent_sources,'financial_report_sha256_unchanged':report_sha,'original_plan_spec_renderer_plot_and_ledgers_preserved':True,'post_evaluation_scope':'Render only a separate figure from already saved metrics,correcting descriptive ETH hurdle text;no strategy/spec/gate/parameter/account change.','new_financial_or_account_or_publicGET_executions':0})
+cs=list(report['all_current_grid'].values());ws=plan['axes']['BTC_ENTRY_VOL_CAP'];ks=plan['axes']['ETH_EWM_WINDOW'];assert len(cs)==9 and ws==[.01875,.0275,.03625] and ks==[3,16,29]
+panels=[('391d net return, 3x (%)',lambda c:c['scenes']['3']['net_return_pct'],None),('Whole-path max drawdown, 3x (%)',lambda c:c['scenes']['3']['max_drawdown_pct'],None),('Recent40 positive 5d folds, 3x',lambda c:c['recent40_positive_5d_folds_by_cost']['3'],(0,8)),('391d Sharpe, 3x',lambda c:c['scenes']['3']['sharpe_365'],None),('391d Calmar, 3x',lambda c:c['scenes']['3']['calmar'],None),('Local strict recent fraction',lambda c:c['current_grid_diagnostic_sensitivity']['local_strict_recent_fraction'],(0,1))]
+fig,axs=plt.subplots(2,3,figsize=(17,9),layout='constrained');matrices={}
+for ax,(title,fn,limits) in zip(axs.flat,panels):
+ data=np.array([[fn(next(c for c in cs if c['W']==w and c['K']==k)) for k in ks] for w in ws]);matrices[title]=data.tolist();kw={} if limits is None else {'vmin':limits[0],'vmax':limits[1]};im=ax.imshow(data,aspect='auto',cmap='viridis',**kw);ax.set_xticks(range(3),[str(k) for k in ks]);ax.set_yticks(range(3),[str(w) for w in ws]);ax.set_xlabel('ETH finite EWM window (days)');ax.set_ylabel('BTC entry sample volatility ceiling (window10 days)');ax.set_title(title);fig.colorbar(im,ax=ax,shrink=.8)
+ for i in range(3):
+  for j in range(3):ax.text(j,i,f'{data[i,j]:.3f}',ha='center',va='center',color='white' if im.norm(data[i,j])<.45 else 'black',fontsize=10)
+fig.suptitle('BTC entry volatility ceiling x ETH finite EWM window |391 reused development days|3x costs\nBTC VW10 cap.01875/.0275/.03625;ROC29 H.03,exit.005,Confirm5H.0025,N1000 fixed\nETH EWM3/16/29 lag3 strength.0075;ROC5 H.02,VW6cap.05625,exit.0075,ratio.0075,BudgetVW9,M4age36,minlag1h,N4000 fixed\nRaw [1,1],capital3750+15000; saved actual metrics; descriptive ETH hurdle corrected; original figure retained',fontsize=11)
+dest=R/'exports/sensitivity_metadata_corrected.png';assert not dest.exists();fig.savefig(dest,dpi=150,bbox_inches='tight');plt.close(fig)
+assert sha(original)==original_sha and sha(R/'report.json')==report_sha and all(sha(ROOT/z['path'])==z['sha256'] for z in ev['files'])
+assert all(sha(ROOT/path)==h for path,h in {**bound['source_sha256'],**bound['immutable_source_sha256']}.items())
+put(R/'metadata_corrected_chart_verification.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'source':rel(Path(__file__)),'source_sha256':sha(Path(__file__)),'source_created_after_current_financial_evaluation':True,'source_prebound_before_current_financial_evaluation':False,'saved_financial_report_sha256':report_sha,'saved_metrics_matrices':matrices,'all9_parent_coordinates_checked':True,'actual_child_ETH_hurdle_verified':.02,'corrected_plot':rel(dest),'corrected_plot_sha256':sha(dest),'original_plot_sha256_unchanged':original_sha,'original_exports_and_all_bound_bytes_unchanged':True,'new_financial_or_account_or_publicGET_evaluations':0})
+print(json.dumps({'readonly_chart_corrected':True,'actual_ETH_hurdle':.02,'numeric_metric_matrices_unchanged':True,'original_bound_bytes_preserved':True,'new_financial_or_account_or_GET_evaluations':0}),flush=True)

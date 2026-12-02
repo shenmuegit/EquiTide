@@ -1,0 +1,57 @@
+"""Adapt this unreserved copy's predeclared axes and original account metadata only."""
+import copy,hashlib,json,re
+from datetime import datetime,timezone
+from pathlib import Path
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261202T065759Z';P=ROOT/'research/experiments/20261202T045628Z';F=ROOT/'.git/automation_proofs'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');now=lambda:datetime.now(timezone.utc).isoformat()
+assert not (R/'plan.json').exists() and not (R/'reserve_batches').exists()
+def edit(name,old,new,count=1):
+ p=R/name;s=p.read_text();assert s.count(old)==count,(name,old,s.count(old));p.write_text(s.replace(old,new))
+def caps(s):
+ for old,new in [('0.02','0.01875'),('.02','.01875'),('0.035','0.03625'),('.035','.03625')]:
+  s=re.sub(r'(?<![\d.])'+re.escape(old)+r'(?!\d)',new,s)
+ return s
+for name in ['freeze_confirmation.py','axis_units.py','sizing_units.py','exports.py','collect.py']:
+ p=R/name;p.write_text(caps(p.read_text()))
+edit('prepare.py','PID==4115217','PID==4144364')
+edit('prepare.py',"{'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}")
+edit('prepare.py',"SMA/C Dec1_04:30..06:30,LF Dec1_06:10..08:10. All4 daily0;actual Dec1_08 funding only LF6 each,C/SMA0.","SMA/C Dec1_06:30..08:30,LF Dec1_08:10..10:10. All4 daily0;actual Dec1_08 funding only candidate6,LF/SMA0.")
+edit('prepare.py','Certificate verified TLS1.2 exact/HTTP1.1,resumed pre-reserve read only','Certificate verified TLS1.2 exact/HTTP1.1,fresh pre-reserve read only')
+edit('prepare.py',"'reference':'turn510view0'","'reference':'FRESH_OFFICIAL_BROWSER_REFERENCE'")
+# The unchanged prior coverage assertion must actually fail on the new original windows.
+(R/'zero_funding_assumption_negative.py.txt').write_bytes((P/'boundary_units.py').read_bytes())
+edit('boundary_units.py',"{'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}")
+edit('boundary_units.py',"dec08['prior_unique_counts']=={a:{'1796112000000000000':0} for a in ['candidate','l4h02','fewm']}","dec08['prior_unique_counts']=={'candidate':{'1796112000000000000':0},'l4h02':{'1796112000000000000':6},'fewm':{'1796112000000000000':6}}")
+edit('boundary_units.py',"dec08['expected_current_increment_counts']=={'candidate':{'1796112000000000000':0},'l4h02':{'1796112000000000000':6},'fewm':{'1796112000000000000':6}}","dec08['expected_current_increment_counts']=={'candidate':{'1796112000000000000':6},'l4h02':{'1796112000000000000':0},'fewm':{'1796112000000000000':0}}")
+edit('boundary_units.py',"'Dec1_08_current_only_L4_FEWM6_each_C0':True","'Dec1_08_current_only_candidate6_L4_FEWM0':True")
+edit('boundary_units.py','Dec1_08_only_LF6_C0_before_nextdaily','Dec1_08_only_C6_LF0_before_nextdaily')
+edit('collect.py',"counts=={'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","counts=={'SMA':0,'candidate':6,'l4h02':0,'fewm':0}")
+edit('collect.py',"{z['account'] for z in flows}=={'l4h02','fewm'}","{z['account'] for z in flows}=={'candidate'}")
+edit('collect.py',"dec08counts=={'candidate':0,'l4h02':6,'fewm':6}","dec08counts=={'candidate':6,'l4h02':6,'fewm':6}")
+edit('collect.py',"'--tlsv1.2','--silent'","'--tlsv1.2','--tls-max','1.2','--silent'")
+edit('collect.py','初始敞口26.667%。','初始目标敞口26.667%（实际以独立银行量化成交账本为准）。')
+# Avoid propagating an old generator's prose as the next predeclared numerical axis.
+edit('collect.py',"'下一批依据：next_future_direction_predeclaration.json在当前结果前固定BTC入场波动上限0.01875/0.0275/0.03625（固定10日窗口） × ETH有限EWM均线窗口3/16/29日", "f\"下一批依据：next_future_direction_predeclaration.json在当前结果前按完整定义覆盖顺序固定BTC入场波动上限{rd(R/'next_future_direction_predeclaration.json')['ordered_definition_only_priorities'][0]['BTC_values']}（固定10日窗口） × ETH有限EWM均线窗口3/16/29日")
+# The preceding conversion opens a double-quoted f-string; close just that literal.
+p=R/'collect.py';s=p.read_text();target='本轮没有计算下轮信号/现金流。\']';assert s.count(target)==1;s=s.replace(target,'本轮没有计算下轮信号/现金流。\"]');p.write_text(s)
+edit('readonly_older_grid_path_review.py',"'20261202T005520Z','20261202T045628Z']","'20261202T005520Z','20261202T025656Z','20261202T045628Z']")
+edit('readonly_older_grid_path_review.py','Only the ten named protected','Only the eleven named protected')
+# This round starts with a successful fresh prepare requirement; old failures stay historical.
+p=R/'checks.py';s=p.read_text();start=s.index("assert failed==['prepare']");end=s.index("assert all(rd(R/'command_receipts'",start);s=s[:start]+"assert not failed,failed;assert rd(R/'command_receipts/units_bound.json')['passed']\n"+s[end:];s=s.replace("['prepare_resume','freeze'","['prepare','freeze'");s=s.replace("'no_nonzero_native_phases':False,'resolved_pre_reserve_failures':[rel(R/'pre_reserve_prepare_recovery.json')],'pre_reserve_failures_preserved_and_resolved':True","'no_nonzero_native_phases':True,'resolved_pre_reserve_failures':[],'prior_pre_reserve_failures_retained_in_original_round':True");p.write_text(s)
+edit('definitions.py',"'pre_reserve_prepare_recovery.json'","'pre_reserve_transport_policy.json'")
+old='[.02,.02125,.0225,.02375,.025,.026125,.02625,.0275,.02875,.028875,.03,.03125,.0325,.03375,.035,.04,.05]'
+new='[.01875,.02,.02125,.0225,.02375,.025,.026125,.02625,.0275,.02875,.028875,.03,.03125,.0325,.03375,.035,.03625,.04,.05]'
+p=R/'domain_primitives.py';s=p.read_text().replace('for cap in [.02,.0275,.035,.02125,.03375]:','for cap in [.01875,.0275,.03625,.02,.035]:').replace('if cap in [.0275,.035,.02125,.03375]:','if cap in [.0275,.02,.035]:').replace('[-1,0,.01999,.03501]','[-1,0,.01874,.03626]');lines=s.splitlines();index=next(i for i,line in enumerate(lines) if line.startswith("prior='["));lines[index]='prior='+repr(old)+';new='+repr(new)+";assert (P/'engine_extended.py').read_text().count(prior)==1 and (P/'audit.py').read_text().count(prior)==1;assert (R/'engine_extended.py').read_text()==(P/'engine_extended.py').read_text().replace(prior,new) and (R/'audit.py').read_text()==(P/'audit.py').read_text().replace(prior,new)";s='\n'.join(lines)+'\n';s=s.replace('PASS BTCcap.02/.0275/.035,only.02 missing before Red,protected.02125/.03375','PASS BTCcap.01875/.0275/.03625,both outer caps missing before actual Red,protected.02/.035');p.write_text(s)
+design=copy.deepcopy(rd(P/'research_design.json'));design['recorded_utc']=now();design['hypothesis']=caps(design['hypothesis']);put(R/'research_design.json',design)
+decl=rd(R/'next_direction_predeclaration.json');axis=decl['ordered_definition_only_priorities'][0];assert axis['BTC_values']==decl['BTC_entry_volatility_ceiling_values']==[.01875,.0275,.03625]
+put(R/'predeclared_axis_metadata_resolution.json',{'passed':True,'recorded_utc':now(),'before_any_current_reserve_or_outcome':True,'prior_source':rel(P/'next_future_direction_predeclaration.json'),'prior_source_sha256':sha(P/'next_future_direction_predeclaration.json'),'current_exact_copy_sha256':sha(R/'next_direction_predeclaration.json'),'authoritative_ordered_axis':axis,'redundant_tail_matches_ordered_axis':True,'actual_axis_used':axis['BTC_values'],'selection_uses_performance':False})
+for n in ['candidate_completed_fold_audit_plan.json','l4h02_completed_fold_audit_plan.json']:(R/n).write_bytes((P/n).read_bytes())
+put(R/'next_L4_completed_fold_audit_contract.json',{'recorded_utc':now(),'before_any_current_reservation':True,'current_L4_expected_complete30day_folds':1,'next_L4_expected_complete30day_folds':1,'prior_contract':rel(P/'next_L4_completed_fold_audit_contract.json'),'prior_contract_sha256':sha(P/'next_L4_completed_fold_audit_contract.json'),'required_next_action':'Preplanned first-attempt readonly9 completefold checks and3 corruptions;unchanged monetary kernels;no completed-window replay.'})
+names=['domain_primitives_verification.json','domain_primitives.py','primitive_pre_admission_red.json','primitive_pre_admission_red.log'];put(R/'prior_primitive_evidence_reuse.json',{'recorded_utc':now(),'scope':'Prior admission evidence only. Current .01875 and .03625 both require actual admission Red,then same-source Green;no previous financial result rerun.','source_sha256':{rel(P/n):sha(P/n) for n in names},'current_extended_engine_before_new_BTC_admission_sha256':sha(R/'engine_extended.py'),'current_original_engine_sha256':sha(R/'engine.py')})
+historic=rd(P/'prior_alias_schema_evidence_reuse.json')['source_sha256'];historic.update({rel(P/n):sha(P/n) for n in ['alias_schema_verification.json','post_evaluation_parameter_path_alias.py','alias_schema_units.py']});put(R/'prior_alias_schema_evidence_reuse.json',{'recorded_utc':now(),'scope':'Retain actual historical schema Red/Green. Current already-fixed asset-specific comparator receives fresh Green before binding;no invented current Red.','source_sha256':historic,'current_financial_or_account_evaluations':0})
+put(R/'pre_reserve_edit_attempts.json',{'attempts':[],'current_admission_and_prior_coverage_negative_controls_recorded_separately':True})
+put(R/'pre_reserve_transport_policy.json',{'recorded_utc':now(),'before_any_reserve_or_evaluation':True,'current_policy':'Fresh certificate-verified exactTLS1.2/HTTP1.1 GET with bounded attempts;every real attempt retained;reuse only own same-URL successful SHA-checked raw bytes.','prior_actual_failures_and_recovery':{'path':rel(P/'pre_reserve_prepare_recovery.json'),'sha256':sha(P/'pre_reserve_prepare_recovery.json')},'no_prior_failure_misreported_as_current':True})
+frozen=['engine.py','core391_tail_safe.py','market.py','portfolio.py','audit_native.py','observe_l4h02.py','observe_fewm.py','audit_incremental.py'];assert all((R/n).read_bytes()==(P/n).read_bytes() for n in frozen+['forward.py','audit_forward.py'])
+put(R/'source_adaptation.json',{'recorded_utc':now(),'source_copies':rd(R/'source_copy_inventory.json')['source_copies'],'scope':'Own unreserved metadata/admission/test copies only;original8 money kernels and original SMA mark/audit byteexact.','before_any_reserve':True,'eight_original_kernels_byteexact':True,'byteexact_original_sources':[rel(R/n) for n in frozen+['forward.py','audit_forward.py']],'original_mark_only_sources':{n:{'template':rel(P/n),'template_sha256':sha(P/n),'adapted_sha256':sha(R/n)} for n in ['forward.py','audit_forward.py','forward_registry.py']},'current_BTC_cap_domain':[.01875,.0275,.03625],'planned_current_funding':{'SMA':0,'candidate':6,'l4h02':0,'fewm':0},'financial_or_account_evaluations_so_far':0})
+for p in R.glob('*.py'):compile(p.read_text(),str(p),'exec')
+print(json.dumps({'adapted':True,'current_axis':[.01875,.0275,.03625],'new_guard_values':[.01875,.03625],'funding':{'SMA':0,'candidate':6,'l4h02':0,'fewm':0},'eight_original_monetary_and_SMA_sources_byteexact':True,'financial_or_account_evaluations':0}),flush=True)
