@@ -1,0 +1,22 @@
+"""Administrative continuation after captured SIGTERM;unchanged money/core and captured inputs."""
+from pathlib import Path
+import json,gzip,copy,hashlib,sys,subprocess
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261203T110750Z';SOURCE=ROOT/'research/experiments/20261031T174613Z/prospective_l4';sys.path.insert(0,str(SOURCE));import observer as obs
+sys.path.insert(0,str(ROOT/'research/automation'));import registry as reg
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();note=rd(R/'execution_interruption.json');plan=rd(R/'l4h02_resume_plan.json');bind=rd(R/'code_binding_before_evaluation.json');assert all(sha(ROOT/p)==h for p,h in {**bind['source_sha256'],**bind['immutable_source_sha256']}.items());assert sha(ROOT/'research/automation/l4h02_forward_latest.json')==plan['previous_pointer_sha256']==note['original_pointer_sha256'];assert not(R/'l4h02_observation').exists()
+source=(SOURCE/'observer.py').read_text();assert sha(SOURCE/'observer.py')==note['original_observer_source_sha256']
+old="path=window/(a+'_spec.json');put(path,spec);fp=reg.fingerprint(spec);p=subprocess.run([sys.executable,str(ROOT/'research/automation/registry.py'),'reserve',rel(path)],cwd=ROOT,capture_output=True,text=True);receipts.append({'command':['registry.py','reserve',rel(path)],'exit_code':p.returncode,'stdout':p.stdout,'stderr':p.stderr});assert p.returncode==0 and p.stdout.strip()==fp;reserved.append((path,fp));specs[a]={'spec':spec,'path':path,'fingerprint':fp}"
+new="path=window/(a+'_spec.json');put(path,spec);fp=reg.fingerprint(spec);resume_reservation(path,spec,fp,receipts);reserved.append((path,fp));specs[a]={'spec':spec,'path':path,'fingerprint':fp}"
+assert source.count(old)==1;patched=source.replace(old,new,1);clone=R/'execution_interruption/observer_administrative_registration_clone.py.txt';clone.write_text(patched);exec(compile(patched,str(clone),'exec'),obs.__dict__)
+def resume_reservation(path,spec,fp,receipts):
+ rs=reg.read_records(ROOT/'research/automation/registry.jsonl')
+ if fp==note['only_BTC_observation_reserved']:
+  x=rs[fp];assert x['status']=='reserved' and not x.get('result_available') and x['spec']==spec
+  receipts.append({'action':'verify_and_reuse_existing_successful_owned_BTC_reservation','fingerprint':fp,'verified_same_complete_spec':True,'new_registry_events':0,'new_subprocess_exit_code':None,'interrupted_before_any_account_math':True});return
+ assert fp not in rs
+ cmd=[sys.executable,str(ROOT/'research/automation/registry.py'),'reserve',str(path.relative_to(ROOT))];p=subprocess.run(cmd,cwd=ROOT,capture_output=True,text=True);receipts.append({'command':cmd,'exit_code':p.returncode,'stdout':p.stdout,'stderr':p.stderr});assert p.returncode==0 and p.stdout.strip()==fp
+obs.resume_reservation=resume_reservation
+im=rd(R/'execution_interruption/l4h02_partial_before_any_account_math/input_manifest.json');packetpath=ROOT/im['packet'];assert sha(packetpath)==im['sha256'];packet=json.loads(gzip.decompress(packetpath.read_bytes()))
+def cached_capture(cutoff,previous,binding,rawdir,receipts):
+ assert cutoff==packet['cutoff_ns'] and binding['plan_sha256']==packet['plan_sha256'];obs.c.normalize(packet,previous,binding);receipts.extend(copy.deepcopy(packet['provenance']));return copy.deepcopy(packet)
+obs.capture=cached_capture;sys.argv=[str(SOURCE/'observer.py'),'run','--round',R.name,'--cutoff',plan['cutoff_utc'],'--lock-pid',str(plan['branch_lock_broker_pid'])];obs.main();assert sha(packetpath)==im['sha256'];assert all(sha(ROOT/p)==h for p,h in {**bind['source_sha256'],**bind['immutable_source_sha256']}.items());print('PASS administrative continuation:exact old packet/BTC reservation reused;fresh ETH/COMBO reserved before single account advance;0 newGET;all bound sources unchanged',flush=True)
