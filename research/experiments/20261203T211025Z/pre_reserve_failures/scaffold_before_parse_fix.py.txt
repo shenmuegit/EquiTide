@@ -1,0 +1,109 @@
+import ast,copy,datetime,hashlib,json,os,subprocess
+from pathlib import Path
+ROOT=Path.cwd();rid='20261203T211025Z';prior='20261203T190920Z';before='20261203T170925Z';R=ROOT/'research/experiments'/rid;P=ROOT/'research/experiments'/prior;F=ROOT/'.git/automation_proofs'
+now=lambda:datetime.datetime.now(datetime.timezone.utc).isoformat();sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));rd=lambda p:json.loads(p.read_text());put=lambda p,v:p.write_text(json.dumps(v,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
+assert not (R/'plan.json').exists();assert any('FLOCK' in x and '519525' in x.split() for x in Path('/proc/locks').read_text().splitlines())
+names=[Path(x['destination']).name for x in rd(P/'source_copy_inventory.json')['rows']];assert len(names)==54
+unchanged={'engine.py','core391_tail_safe.py','market.py','portfolio.py','audit_native.py','observe_l4h02.py','observe_fewm.py','audit_incremental.py','saved_path_schema_units.py','forward.py','audit_forward.py'}
+texts={}
+for name in names:
+ if name=='bootstrap.py':continue
+ s=(P/name).read_text()
+ if name not in unchanged and name!='readonly_older_grid_path_review.py':s=s.replace(before,prior).replace('BTC_CONFIRM_HURDLE','BTC_CONFIRM_WINDOW')
+ texts[name]=s
+
+def change(name,a,b,count=1):
+ s=texts[name];assert s.count(a)==count,(name,a,s.count(a));texts[name]=s.replace(a,b)
+# Fixed old monetary/account kernels are retained. Change only the actual experimental axis.
+change('freeze_confirmation.py','WS=[.0025,.0075,.0125]','WS=[2,5,8]')
+change('freeze_confirmation.py',"banks={'BTC':{.0025:reuse(baseB,.0025,None)}","banks={'BTC':{5:reuse(baseB,5,None)}")
+change('freeze_confirmation.py','value in [.0075,.0125]','value in [2,8]')
+change('freeze_confirmation.py','w in [.0075,.0125]','w in [2,8]')
+change('freeze_confirmation.py',"center=reuse(centerfps[0],.0025,16,False)","center=reuse(centerfps[0],5,16,False)")
+change('freeze_confirmation.py','and w==.0025','and w==5')
+change('freeze_confirmation.py',"'BTC_entry_volatility_ceiling':w,'ETH_EWM_trend_window_days':k","'BTC_directional_confirmation_lookback_days':w,'BTC_directional_confirmation_hurdle':.0025,'BTC_entry_volatility_ceiling':.0275,'ETH_EWM_trend_window_days':k")
+change('freeze_confirmation.py','Confirm5H{value}','Confirm{value}H00025')
+change('freeze_confirmation.py','Confirm5H{w}','Confirm{w}H00025')
+change('freeze_confirmation.py',"family='btc-five-day-directional-confirmation-strength'","family='btc-directional-confirmation-window'")
+change('freeze_confirmation.py',"family='btc-confirmation-strength-eth-finite-ewm-window-passive-combination'","family='btc-confirmation-window-eth-finite-ewm-window-passive-combination'")
+change('freeze_confirmation.py','strict direction*(C[i-1]/C[i-6]-1)>{value}','strict direction*(C[i-1]/C[i-{value+1}]-1)>.0025')
+change('freeze_confirmation.py','Only BTC5day directional confirmation hurdle changes','Only BTC directional confirmation lookback2/8 changes;hurdle.0025 fixed')
+change('freeze_confirmation.py','Compute only the two genuinely new BTC5day confirmation hurdle.0075/.0125 banks','Compute only the two genuinely new BTC2/8day confirmation banks at fixed hurdle.0025')
+change('freeze_confirmation.py',"'BTC5day directional confirmation hurdle.0025/.0075/.0125;fixed VW10cap.0275,ROC29H.03,exit.005,N1000C3750.'","'BTC directional confirmation lookback2/5/8days;hurdle.0025 fixed,VW10cap.0275,ROC29H.03,exit.005,N1000C3750.'")
+change('freeze_confirmation.py',"z['W']==.0075 and z['K']==3","z['W']==2 and z['K']==3")
+change('freeze_confirmation.py',"representative_preset={'W':.0075,'K':3}","representative_preset={'W':2,'K':3}")
+change('freeze_confirmation.py',"default_control_preset={'W':.0025,'K':16}","default_control_preset={'W':5,'K':16}")
+change('freeze_confirmation.py',"z['W']==.0025 and z['K']==k","z['W']==5 and z['K']==k")
+change('freeze_confirmation.py',"p['execution_scope'].update(BTC_entry_vol_cap_fixed=.0275,BTC_confirmation_hurdle_values=WS)","p['execution_scope'].pop('BTC_confirmation_lookback_days_fixed',None);p['execution_scope'].update(BTC_entry_vol_cap_fixed=.0275,BTC_confirmation_lookback_days_values=WS,BTC_confirmation_hurdle_fixed=.0025)")
+change('sizing_units.py',"diff<= {'entry_directional_confirmation_hurdle'}","diff<= {'entry_directional_confirmation_lookback_days'}")
+change('sizing_units.py',"q['entry_directional_confirmation_lookback_days']==5 and q['entry_directional_confirmation_hurdle']==c['W']","q['entry_directional_confirmation_lookback_days']==c['W'] and q['entry_directional_confirmation_hurdle']==.0025")
+change('sizing_units.py',"row['W'] in [.0075,.0125]","row['W'] in [2,8]")
+change('sizing_units.py',"q['BTC_entry_directional_confirmation_hurdle']==row['W']","q['BTC_entry_directional_confirmation_hurdle']==.0025")
+change('sizing_units.py',"q['BTC_entry_directional_confirmation_lookback_days']==5","q['BTC_entry_directional_confirmation_lookback_days']==row['W']")
+change('prepare.py','PID==491039','PID==519525')
+change('prepare.py',"=={'SMA':0,'candidate':0,'l4h02':0,'fewm':0} and {a:len(windows[a]['expected_daily_events_utc']) for a in accounts}=={'SMA':0,'candidate':0,'l4h02':0,'fewm':0} and {a:windows[a]['next_daily_decision_utc'] for a in accounts}==dict.fromkeys(accounts,'2026-12-03T00:01:00Z')","=={'SMA':0,'candidate':0,'l4h02':6,'fewm':6} and {a:len(windows[a]['expected_daily_events_utc']) for a in accounts}=={'SMA':0,'candidate':0,'l4h02':1,'fewm':1} and {a:windows[a]['next_daily_decision_utc'] for a in accounts}=={'SMA':'2026-12-03T00:01:00Z','candidate':'2026-12-03T00:01:00Z','l4h02':'2026-12-04T00:01:00Z','fewm':'2026-12-04T00:01:00Z'}")
+change('prepare.py',"==h['retained_first_actual_funding_source_count']==29","==h['retained_first_actual_funding_source_count']==30")
+change('prepare.py','Dec2_18:30..20:30;L4/FEWM Dec2_20:10..22:10. Dailyall0;fundingall0. Preserve29 firstsources:all already6 in every perp account including Dec2_16;current increment0 for every source;no early or duplicate booking.','Dec2_20:30..22:30;L4/FEWM Dec2_22:10..Dec3_00:10. SMA/C daily0 funding0;L4/FEWM daily1 funding6. Preserve30 firstsources:29 already6 in every perp account;Dec3_00 prior0 in all3,increment6 only L4/FEWM,C remains0. Own signedq and no early/duplicate booking.')
+change('prepare.py','turn530view0','turn531view0')
+# Boundary units keep all original 29 assertions, add the actual thirtieth once boundary.
+change('boundary_units.py',"=={'SMA':0,'candidate':0,'l4h02':0,'fewm':0} and {a:w[a]['expected_funding_records'] for a in names}=={'SMA':0,'candidate':0,'l4h02':0,'fewm':0}","=={'SMA':0,'candidate':0,'l4h02':1,'fewm':1} and {a:w[a]['expected_funding_records'] for a in names}=={'SMA':0,'candidate':0,'l4h02':6,'fewm':6}")
+change('boundary_units.py',"==len(f['sources'])==29","==len(f['sources'])==30")
+addition="""dec3=rd(ROOT/next(z['path'] for z in f['sources'] if z['key']=='Dec3_00@1796256000001000000'));assert dec3['sha256']=='678f14635dbe6f7831b901fd097cd6d11e030b68f4f3430f85d9f02735e4d9d6' and dec3['first_capture_utc']=='2026-12-03T19:34:28.876929Z';assert dec3['prior_unique_counts']=={a:{'1796256000001000000':0} for a in ['candidate','l4h02','fewm']} and dec3['expected_current_increment_counts']=={'candidate':{'1796256000001000000':0},'l4h02':{'1796256000001000000':6},'fewm':{'1796256000001000000':6}}
+"""
+change('boundary_units.py',"bg=rd(R/'SMA_full84_prebinding.json');",addition+"bg=rd(R/'SMA_full84_prebinding.json');")
+texts['boundary_units.py']=texts['boundary_units.py'].replace("'all29_first_sources_exact_own_cutoff_once':True,'all29_sources_prior6_increment0_dailyall0':True","'all30_first_sources_exact_own_cutoff_once':True,'old29_prior6_increment0_newDec3_LF6_C0_dailyLF1_C0':True").replace('PASS29sources/all29already6_increment0_daily0','PASS30sources/old29prior6inc0/Dec3prior0incLF6_C0/dailyLF1_C0')
+change('calendar_primitives.py',"want={'SMA':[],'candidate':[],'l4h02':['2026-12-03T00:01:00Z'],'fewm':['2026-12-03T00:01:00Z']}","want={'SMA':['2026-12-03T00:01:00Z'],'candidate':['2026-12-03T00:01:00Z'],'l4h02':[],'fewm':[]}")
+# Actual renderer and metadata title agree with the new axis; ETH remains unchanged.
+texts['exports.py']=texts['exports.py'].replace('BTC 5-day confirmation hurdle (fraction)','BTC confirmation lookback (days)').replace('BTC 5-day directional strength x ETH finite EWM window','BTC confirmation window x ETH finite EWM window').replace('BTC Confirm5 hurdles.0025/.0075/.0125','BTC Confirm windows2/5/8days hurdle.0025')
+# Preserve every historical diagnostic scope, append the actual predecessor.
+s=texts['readonly_older_grid_path_review.py'];tree=ast.parse(s);node=next(n for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='prior_rounds' for t in n.targets));vals=ast.literal_eval(node.value)
+if prior not in vals:vals.append(prior)
+lines=s.splitlines();i=node.lineno-1;a=lines[i].index('prior_rounds=');lines[i]=lines[i][:a]+'prior_rounds='+repr(vals);texts['readonly_older_grid_path_review.py']='\n'.join(lines)+'\n'
+for name,s in texts.items():ast.parse(s,filename=name)
+for name,s in texts.items():(R/name).write_text(s)
+# Axis-specific independent spec/lookup check (no account or market execution).
+axis_source='''"""Validate current window axis and all pre-reserve graph labels against actual complete child specs."""
+import gzip,json
+from common import *
+rd=lambda p:json.loads(p.read_text());p=rd(R/'plan.json');refs={z['fingerprint']:z for z in [*rd(R/'batch.json'),*p['read_only_references'].values()]};legacy=[]
+for z in p['native_grid']:
+ q=rd(ROOT/z['spec'])['parameters']
+ if z['asset']=='BTC':assert q['entry_volatility_window_days']==10 and q['entry_volatility_ceiling']==.0275 and q['entry_directional_confirmation_lookback_days']==z['W'] and q['entry_directional_confirmation_hurdle']==.0025
+ else:assert q['trend_lookback_days']==q['trend_window_days']==z['K'] and q['trend_decay_numerator']==z['K']-1 and q['trend_decay_denominator']==z['K']+1
+for z in p['grid']:
+ sp=rd(ROOT/z['spec']);q=sp['parameters'];fps=[x['fingerprint'] for x in sp['components']];b,e=[rd(ROOT/refs[fp]['spec'])['parameters'] for fp in fps]
+ assert b['entry_directional_confirmation_lookback_days']==z['W'] and b['entry_directional_confirmation_hurdle']==.0025 and b['entry_volatility_ceiling']==.0275 and e['trend_lookback_days']==z['K'] and [x['weight'] for x in sp['components']]==[1,1]
+ expected={'BTC_entry_volatility_window_days':10,'BTC_entry_volatility_ceiling':.0275,'BTC_entry_directional_confirmation_lookback_days':z['W'],'BTC_entry_directional_confirmation_hurdle':.0025,'ETH_trend_lookback_days':z['K']};missing=[k for k in expected if k not in q];diff={k:{'redundant_parent_value':q[k],'actual_child_value':v} for k,v in expected.items() if k in q and q[k]!=v}
+ if missing or diff:
+  assert z['readonly'] and z['fingerprint']=='7fc833127158c4a3bb8c598fbe74614a706870039d2b3ad44ef82bd5e7c5a92f' and missing==['BTC_entry_directional_confirmation_hurdle'] and diff=={'BTC_entry_volatility_ceiling':{'redundant_parent_value':.04,'actual_child_value':.0275}}
+  arc=json.loads(gzip.decompress((ROOT/z['archive']).read_bytes()));assert all(x['source_fingerprints']==fps for x in arc['scenes'].values());legacy.append({'fingerprint':z['fingerprint'],'differences':diff,'missing_redundant_fields_with_authoritative_child_values':{k:expected[k] for k in missing},'actual_source_fingerprints_verified_allcosts':fps,'old_spec_report_status_kept_byteexact':True})
+lookup=rd(R/'combination_prior_lookup.json');rows=[x for x in lookup['rows'] if 'BTC_directional_confirmation_lookback_days' in x];assert len(rows)==9
+for x in rows:
+ assert x['BTC_directional_confirmation_lookback_days'] in [2,5,8] and x['BTC_directional_confirmation_hurdle']==.0025 and x['BTC_entry_volatility_ceiling']==.0275
+assert len(legacy)==1 and rd(R/'next_direction_predeclaration.json')['ordered_definition_only_priorities'][0]['BTC_values']==p['axes']['BTC_CONFIRM_WINDOW']
+put(R/'axis_unit_verification.json',{'passed':True,'before_any_reserve':True,'W_is_confirmation_lookback_days':True,'hurdle_fixed':.0025,'volatility_cap_fixed':.0275,'all9_lookup_axis_labels_match_full_child_specs':True,'legacy_readonly_redundant_parent_metadata_discrepancies':legacy,'actual_child_parameters_and_saved_source_fingerprints_authoritative':True,'raw_weights_unmodified':True,'financial_or_account_evaluations':0});print('PASS lookback2/5/8 axis/full bank rules/9 corrected lookup labels;original legacy cap/H metadata preserved')
+'''
+(R/'axis_units.py').write_text(axis_source)
+# Complete current requests restore the fixed25bp hurdle and vary only the recent-return window.
+decl=copy.deepcopy(rd(P/'next_future_direction_predeclaration.json'));decl.update(recorded_utc=now(),before_any_current_reserve_or_outcomes=True,selection_uses_current_performance=False,choice_basis='Prior strength expansion plateau/loss motivates a temporal-window test,not more strength narrowing. Fixed before current outcomes.');ax=decl['ordered_definition_only_priorities'][0];ax.update(BTC_axis='entry_directional_confirmation_lookback_days',BTC_values=[2,5,8],BTC_default=5,fixed_BTC_confirmation_hurdle=.0025);ax.pop('fixed_BTC_confirmation_lookback_days',None);i=0
+for req in decl['complete_native_requests']:
+ if req['asset']=='BTC':value=[2,8][i];i+=1;req.update(axis='entry_directional_confirmation_lookback_days',value=value);req['complete_parameters'].update(entry_directional_confirmation_lookback_days=value,entry_directional_confirmation_hurdle=.0025)
+put(R/'next_direction_predeclaration.json',decl)
+# Preserve complete historical provenance while declaring only the current adaptation.
+rows=[{'source':rel(P/name),'source_sha256':sha(P/name),'destination':rel(R/name)} for name in names];put(R/'source_copy_inventory.json',{'recorded_utc':now(),'before_any_reserve_or_evaluation':True,'source_count':54,'rows':rows})
+for name in ['prior_primitive_evidence_reuse.json','prior_alias_schema_evidence_reuse.json','prior_metadata_erratum_evidence_reuse.json','pre_reserve_transport_policy.json']:
+ q=copy.deepcopy(rd(P/name));q['recorded_utc']=now()
+ if 'source_sha256' in q:
+  for n in (['domain_primitives.py','domain_primitives_verification.json','primitive_pre_admission_red.json','primitive_pre_admission_red.log'] if name=='prior_primitive_evidence_reuse.json' else ['lookup_axis_metadata_erratum.json','next_round_research_definition_metadata_requirements.json'] if name=='prior_metadata_erratum_evidence_reuse.json' else ['alias_schema_verification.json']):q['source_sha256'][rel(P/n)]=sha(P/n)
+ if name=='prior_primitive_evidence_reuse.json':q.update(scope='Preserve prior hurdle-domain evidence;current lookback2/8 requires fresh synthetic admission.',proof=rel(P/'domain_primitives_verification.json'),proof_sha256=sha(P/'domain_primitives_verification.json'))
+ put(R/name,q)
+design=copy.deepcopy(rd(P/'research_design.json'));design.update(recorded_utc=now(),hypothesis='固定BTC ROC29H.03、退出.005、10日波动上限.0275与25bp确认强度，改测方向确认观察期2/5/8日，与ETH有限EWM3/16/29日形成预设3x3网格。短确认可能增加噪声，长确认可能延迟入场；检验全成本和逐折一致性，不因当前结果追加变体。新2/8日BTC银行实算，旧5日和全部ETH银行只读复用。原始完整银行权重[1,1]，资本3750+15000、目标1000+4000固定，不归一化或缩放旧数量/净值。',prior_saved_interpretation=rel(P/'current_hypothesis_interpretation.json'),current_pair_selected_from_prior_findings_not_current_outcomes=True);design['causal_warmup']['BTC_confirmation_lookback_values']=[2,5,8];design['causal_warmup'].pop('BTC_confirmation_lookback_fixed',None);put(R/'research_design.json',design)
+put(R/'predeclared_axis_metadata_resolution.json',{'passed':True,'recorded_utc':now(),'before_any_current_reserve_or_outcome':True,'prior_source':rel(P/'next_future_direction_predeclaration.json'),'prior_source_sha256':sha(P/'next_future_direction_predeclaration.json'),'current_complete_declaration':rel(R/'next_direction_predeclaration.json'),'current_exact_copy_sha256':sha(R/'next_direction_predeclaration.json'),'authoritative_ordered_axis':ax,'actual_axis_used':[2,5,8],'selection_uses_current_performance':False,'previous_hurdle_backup_not_current_batch':True,'prior_auxiliary_lookup_label_fixed_before_freeze':True})
+put(R/'pre_reserve_edit_attempts.json',{'recorded_utc':now(),'failed_current_adaptation_attempts':[],'all_actual_failures_preserved':True,'no_economic_or_account_calculations':True})
+put(R/'current_cap_admission_resolution.json',{'passed':True,'recorded_utc':now(),'requested_domain':'BTC_entry_directional_confirmation_lookback_days','requested_current_windows':[2,8],'expected_missing_windows':[2,8],'before_any_current_reserve_or_outcomes':True,'financial_or_account_evaluations':0})
+for name,script in [('candidate_completed_fold_audit_plan.json','audit_candidate_30day_recovery.py'),('l4h02_completed_fold_audit_plan.json','audit_l4h02_30day_recovery.py')]:
+ q=copy.deepcopy(rd(P/name));q.update(recorded_utc=now(),planned_source_sha256=sha(R/script),unchanged_original_auditor_sha256=sha(R/'audit_incremental.py'));put(R/name,q)
+put(R/'next_L4_completed_fold_audit_contract.json',{'recorded_utc':now(),'next_window_utc':['2026-12-03T00:10:00Z','2026-12-03T02:10:00Z'],'completed_30day_folds_expected':1,'same_original_plan_and_fullNAV_prefix_required':True,'no_next_account_calculations':True,'next_daily_event_expected_utc':None})
+a=copy.deepcopy(rd(P/'source_adaptation.json'));a.update(recorded_utc=now(),copied_from=rel(P),source_copy_inventory=rel(R/'source_copy_inventory.json'),actual_new_code_domain_values=[2,8],current_BTC_confirmation_lookback_days=[2,5,8],current_BTC_confirmation_hurdles=[.0025],current_first_actual_source_count=30,current_expected_daily_before_fresh_GET={'SMA':0,'candidate':0,'l4h02':1,'fewm':1},current_expected_funding_before_fresh_GET={'SMA':0,'candidate':0,'l4h02':6,'fewm':6},original_accounts_current_windows={'SMA_C':['2026-12-02T20:30:00Z','2026-12-02T22:30:00Z'],'L4_FEWM':['2026-12-02T22:10:00Z','2026-12-03T00:10:00Z']},original_mark_only_sources={name:{'template':rel(P/name),'template_sha256':sha(P/name),'adapted_sha256':sha(R/name)} for name in ['forward.py','audit_forward.py','forward_registry.py']},frozen_kernel_byteexact={name:sha(R/name) for name in ['engine.py','core391_tail_safe.py','market.py','portfolio.py','audit_native.py','observe_l4h02.py','observe_fewm.py','audit_incremental.py','saved_path_schema_units.py']},byteexact_original_sources=[rel(R/name) for name in ['engine.py','core391_tail_safe.py','market.py','portfolio.py','audit_native.py','observe_l4h02.py','observe_fewm.py','audit_incremental.py']});a.pop('only_three_confirmation_admission_guards_will_be_extended_after_actual_synthetic_red',None);a['four_window_admission_guards_will_extend_after_actual_synthetic_Red']=True;put(R/'source_adaptation.json',a)
+for name in unchanged:assert (R/name).read_bytes()==(P/name).read_bytes(),name
+print(json.dumps({'scaffolded_sources':54,'current_axis':'BTC_CONFIRM_WINDOW','current_windows':[2,5,8],'fixed_hurdle':.0025,'original_monetary_kernels_preserved':True,'prepare_current_source_count':30,'collector_domain_setup_pending_before_any_execution':True}))
