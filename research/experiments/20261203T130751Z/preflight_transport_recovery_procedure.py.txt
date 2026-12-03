@@ -1,0 +1,21 @@
+"""Bounded read-only TLS negotiation diagnostic;preserve all attempts;no economic execution."""
+from pathlib import Path
+from datetime import datetime,timezone
+import gzip,json,hashlib,subprocess
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261203T130751Z';now=lambda:datetime.now(timezone.utc).isoformat().replace('+00:00','Z');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,z:p.write_text(json.dumps(z,ensure_ascii=False,indent=2)+'\n');rd=lambda p:json.loads(p.read_text())
+f=ROOT/'.git/automation_proofs'/(R.name+'.json');d=rd(f);d['native_second_prepare_pipeline_receipt']={'launch_chunk_id':'c2a96f','session_id':55082,'completion_chunk_id':'2877ca','exit_code':1};put(f,d)
+out=R/'pre_reserve_failures'
+for src,dst in [('command_receipts/prepare.json','prepare_transport_retry_exit1.json'),('command_receipts/prepare_0.log','prepare_transport_retry_exit1.log')]:
+ assert not (out/dst).exists();(out/dst).write_bytes((R/src).read_bytes());(R/src).unlink()
+p=R/'pre_reserve_edit_attempts.json';v=rd(p);v['failed_current_adaptation_attempts'].append({'path':str((out/'prepare_transport_retry_exit1.json').relative_to(ROOT)),'sha256':sha(out/'prepare_transport_retry_exit1.json'),'kind':'actual_public_preflight_second_transport_failure','native_exit_code':1,'native_tool_receipt':d['native_second_prepare_pipeline_receipt'],'occurred_before_any_reservation_or_finance_or_account_execution':True});put(p,v)
+p=R/'preflight_transport_attempts.json';attempts=rd(p);eth=next(x['url'] for x in attempts if x['name']=='ETH_funding');targets=[('ETH_funding',eth),('official_market_py','https://raw.githubusercontent.com/binance/binance-futures-connector-python/main/binance/um_futures/market.py')]
+put(R/'preflight_negotiated_TLS_recovery_plan.json',{'recorded_utc':now(),'before_any_reserve_or_calculation':True,'max_additional_attempts_per_target':2,'targets':targets,'change':'Same official HTTPS hosts/URLs and HTTP1.1,certificate validation retained;allow current TLS negotiation instead of maximumTLS1.2. Original six ETH failures retained.','no_finance_or_account_or_policy_calculations':True})
+for name,url in targets:
+ if any(x['name']==name and x['url']==url and x['curl_exit_code']==0 and x['http_status']==200 for x in attempts):continue
+ first=1+max([int(Path(x['raw']).stem.split('_')[-1]) for x in attempts if x['name']==name],default=0)
+ passed=False
+ for i in range(first,first+2):
+  cmd=['curl','--ipv4','--compressed','--http1.1','--silent','--show-error','--connect-timeout','8','--max-time','20','--write-out','\n%{http_code}',url];a=now();z=subprocess.run(cmd,cwd=ROOT,capture_output=True,timeout=30);body,code=z.stdout.rsplit(b'\n',1) if b'\n' in z.stdout else (z.stdout,b'000');path=R/'preflight_raw'/f'{name}_{i}.gz';assert not path.exists();path.write_bytes(gzip.compress(body,mtime=0));row={'name':name,'url':url,'started_utc':a,'retrieved_utc':now(),'http_status':int(code),'curl_exit_code':z.returncode,'raw':str(path.relative_to(ROOT)),'sha256':sha(path),'raw_body_sha256':hashlib.sha256(body).hexdigest(),'bytes':len(body),'stderr':z.stderr.decode(errors='replace'),'transport':'Certificate verified HTTPS negotiatedTLS/HTTP1.1,bounded sameofficialURL pre-reserve diagnostic','command':cmd};attempts.append(row);put(p,attempts);print(json.dumps({k:row[k] for k in ['name','http_status','curl_exit_code','bytes']}),flush=True)
+  if z.returncode==0 and int(code)==200:passed=True;break
+ if not passed:raise SystemExit(1)
+(R/'preflight_transport_recovery_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('BOUNDED_TLS_RECOVERY_CAPTURED;prepare_must_still_verify_all_fields_before_any_reserve',flush=True)
