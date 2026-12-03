@@ -1,0 +1,41 @@
+import ast,json
+from pathlib import Path
+ROOT=Path.cwd();RID='20261203T231126Z';PREV='20261203T211025Z';R=ROOT/'research/experiments'/RID;P=ROOT/'research/experiments'/PREV;F=ROOT/'.git/automation_proofs'
+def save(suffix,s):ast.parse(s);(F/(RID+suffix)).write_text(s)
+s=(P/'readonly_documentation_procedure.py.txt').read_text().replace(PREV,RID).replace('2/5/8','1/5/9').replace('2_5_8','1_5_9').replace('BTC2/8','BTC1/9')
+s=s.replace("{'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}").replace("len(aw['current_own_funding_cashflows'])==12","len(aw['current_own_funding_cashflows'])==6").replace("{'candidate':0,'l4h02':6,'fewm':6}","{'candidate':6,'l4h02':6,'fewm':6}").replace("{'candidate':0,'l4h02':1,'fewm':1,'SMA':0}","{'candidate':1,'l4h02':0,'fewm':0,'SMA':1}")
+old="assert contract['required_full_daily_context']==85 and contract['new_real_full85_capture_required_before_next_reserve'] and contract['preserve_original_full84_exact_prefix_in_new_full85'] and h['next_window_original_daily_events']=={'SMA':['2026-12-03T00:01:00Z'],'candidate':['2026-12-03T00:01:00Z'],'l4h02':[],'fewm':[]}"
+new="assert contract['required_full_daily_context']==85 and not contract['new_real_full85_capture_required_before_next_reserve'] and contract['existing_real_full85_reused_from_prior_round'] and h['next_window_original_daily_events']=={'SMA':[],'candidate':[],'l4h02':[],'fewm':[]}"
+assert old in s;s=s.replace(old,new).replace('SMA_full84_prebinding','SMA_full85_prebinding').replace("'current_SMA_real_full84'","'current_SMA_real_full85'").replace("'next_SMA_must_capture_real_full85_and_preserve_full84_exact_prefix_before_its_reserve':True","'next_SMA_must_rebind_current_state_and_existing_full85_before_its_reserve':True").replace("'current_mark_only_adapter_must_not_process_next_daily_decision':True","'next_mark_only_adapter_required_for_zero_daily_window':True")
+s=s.replace("'original_SMA_real84_exact83prefix':True,'next_SMA_requires_real_full85_before_reserve':True","'original_SMA_real85_exact84prefix':True,'next_SMA_requires_existing_full85_state_rebinding':True")
+# No prior engineering failure is relabelled as a current failure.
+begin=s.index("'reproduction_scope':'");end=s.index("','post_evaluation_readonly_documentation_source'",begin)
+s=s[:begin]+"'reproduction_scope':'BTC1/9 day25bp confirmation with existing ETH3/16/29 banks. All eight actual configurations reserved before one financial evaluation and independently finished. Four original books advanced one own window. Synthetic expected domain/boundary negative controls are distinct from real unexpected failures; incidental missing optional freeze.py read recorded before any reserve. Original prior failures remain in prior sealed rounds."+s[end:]
+lines=s.splitlines()
+for i,l in enumerate(lines):
+ if l.startswith("text+='原账户"):
+  lines[i]="text+='原账户按原规则推进一次：SMA/C各每日事件1；候选账户资金费6条，L4/FEWM本轮每日事件0、资金费0。Dec3_00:00:00.001资金费按候选原signed q独立核算，正流入不放大、流出按成本压力，结算在00:01每日决策之前。原30份真实首次来源的首次UTC和SHA保留，三类永续账户该源全链各6个唯一键。SMA在reserve前真实捕获闭合full85并验证原full84至full76精确前缀，原Float/SMA65/1%/10bp/raw75:25的日决策与货币计算公式保持原样。下一窗口'+str(windows)+'、每日事件'+str(h['next_window_original_daily_events'])+'、资金费待计'+str(h['next_new_actual_funding_pending_by_own_window'])+'；下轮须把本轮状态和真实full85背景重绑定到原marks_only模板，未来Dec4日决策先取真实full86。旧延迟shadow独立于paper10，本轮研究规则不加入冻结账户。\\n'"
+ if l.startswith("text+='真实工程记录"):
+  lines[i]="text+='工程核验：原已有窗口均通过旧域一致性检查，当前1/9日域的预期synthetic Red退出1，四处窗口准入守卫扩展后Green；不改货币或ETH公式。原上轮日界假设作负控会拒绝本轮C/SMA跨日边界，实际AssertionError保留。首次只读检查请求不存在的可选freeze.py时退出1，Git fetch已成功，未进行任何市场/登记/金融/账户计算；之后使用实际存在的freeze_confirmation.py。上轮失败保留在上轮，不冒充本轮失败；真实本轮HTTP失败见read_failures.json。无已完成金融或账户重跑。\\n'"
+s='\n'.join(lines)+'\n';s=s.replace("'next_full85_required':True","'next_full85_existing_rebind_required':True");save('_documentation.py',s)
+s=(P/'readonly_mechanism_interpretation_procedure.py.txt').read_text().replace("R=ROOT/'research/experiments/20261203T211025Z';P=ROOT/'research/experiments/20261203T190920Z'",f"R=ROOT/'research/experiments/{RID}';P=ROOT/'research/experiments/{PREV}'")
+s=s.replace('current LF daily1/funding6,C0','current C/SMA daily1,Cfunding6,LF0')
+start=s.index("put(R/'transport_receipt_scope_note.json'");end=s.index("\nreq=",start)
+s=s[:start]+"put(R/'transport_receipt_scope_note.json',{'recorded_utc':now(),'current_public_GET_facts':rd(R/'read_failures.json'),'actual_initial_incidental_read_failure':d['startup_inspection_failure'],'current_expected_synthetic_domain_Red':rd(R/'primitive_pre_admission_red.json'),'current_expected_boundary_Red':rd(R/'funding_boundary_red.json'),'unexpected_actual_phase_failures':rd(R/'pre_reserve_edit_attempts.json'),'original_prior_failures_not_relabelled_current':True,'new_financial_or_account_or_publicGET_evaluations':0})"+s[end:]
+save('_interpretation.py',s)
+s=(P/'readonly_pointer_diff_procedure.py.txt').read_text().replace(PREV,RID)
+s=s.replace("{'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}").replace("{'candidate':0,'l4h02':6,'fewm':6}","{'candidate':6,'l4h02':6,'fewm':6}")
+s=s.replace("if account=='candidate':assert same","if account!='candidate':assert same").replace("(0 if account=='candidate' else 1)","(1 if account=='candidate' else 0)")
+s=s.replace("=={'SMA':0,'candidate':6,'l4h02':0,'fewm':0}","=={'SMA':0,'candidate':0,'l4h02':0,'fewm':0}")
+# Restore the current funding assertion, which differs from the next window.
+s=s.replace("assert aw['current_funding_records_by_account']=={'SMA':0,'candidate':0,'l4h02':0,'fewm':0}","assert aw['current_funding_records_by_account']=={'SMA':0,'candidate':6,'l4h02':0,'fewm':0}")
+s=s.replace("'candidate':{'1796256000001000000':0}","'candidate':{'1796256000001000000':6}").replace("'next_candidate_source_count0_increment6_while_LF_already6_increment0':True","'all3_already6_no_next_duplicate_booking':True").replace('next_SMA_full85_daily_rebinding_required','next_SMA_existing_full85_marks_only_rebinding_required');save('_pointerdiff.py',s)
+s=(F/(RID+'_seal.py')).read_text().replace("{'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}").replace("{'candidate':0,'l4h02':1,'fewm':1,'SMA':0}","{'candidate':1,'l4h02':0,'fewm':0,'SMA':1}").replace("{'candidate':0,'l4h02':6,'fewm':6}","{'candidate':6,'l4h02':6,'fewm':6}").replace("len(aw['current_own_funding_cashflows'])==12","len(aw['current_own_funding_cashflows'])==6").replace("=={'l4h02','fewm'}","=={'candidate'}")
+lines=s.splitlines()
+for i,l in enumerate(lines):
+ if l.startswith('nh='):
+  lines[i]="nh=rd(R/'next_research_state.json');hc=nh['next_SMA_rebinding_contract'];assert nh['UTC_midnight_handoff']['next_window_original_daily_events']==dict.fromkeys(['SMA','candidate','l4h02','fewm'],[]) and hc['required_full_daily_context']==85 and not hc['new_real_full85_capture_required_before_next_reserve'] and hc['existing_real_full85_reused_from_prior_round']"
+ if l.startswith("assert rd(R/'SMA_full84_prebinding"):
+  lines[i]="assert rd(R/'SMA_full85_prebinding.json')['full85_exact_original84_prefix'] and rd(R/'forward_verification.json')['full85_daily_background'] and rd(R/'forward_verification.json')['new_daily_decisions']==2 and rd(R/'forward_verification.json')['new_reference_points']==1;assert rd(R/'verification.json')['new_native_curves']==3*rd(R/'plan.json')['expected_counts']['new_native'] and rd(R/'verification.json')['new_parent_curves']==3*rd(R/'plan.json')['expected_counts']['new_parents']"
+s='\n'.join(lines)+'\n';save('_seal.py',s)
+print('readonly helpers and final seal predicates adapted to current actual windows; source binding unchanged')

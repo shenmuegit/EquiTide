@@ -1,0 +1,7 @@
+import ast,gzip,json
+from common import *
+rd=lambda p:json.loads(p.read_text());bg=rd(R/'SMA_full85_prebinding.json');data=json.loads(gzip.decompress((ROOT/bg['authority']).read_bytes()));old=json.loads(gzip.decompress((ROOT/bg['full84_authority']).read_bytes()));assert all(len(data[a]['1d'])==85 and data[a]['1d'][:84]==old[a]['1d'] for a in ['BTC','ETH'])
+p=ROOT/'research/experiments/20261203T211025Z';state=rd(p/'forward_state.json');w=rd(R/'account_windows.json')['SMA'];assert state['source_report_sha256']==sha(p/'forward_report.json') and w['start_utc']==state['last_completed_mark_utc'] and w['expected_daily_events_utc']==['2026-12-03T00:01:00Z'] and w['cutoff_utc']=='2026-12-03T00:30:00Z'
+def function(path,name):return ast.dump(next(n for n in ast.parse(path.read_text()).body if isinstance(n,ast.FunctionDef) and n.name==name),include_attributes=False)
+t=ROOT/'research/experiments/20261202T230211Z/forward.py';assert function(R/'forward.py','simulate')==function(t,'simulate') and function(R/'forward.py','validate')==function(t,'validate')
+assert not(R/'forward_report.json').exists();put(R/'mark_input_verification.json',{'passed':True,'mode':'original_Float_daily_once','full85_exact_original84_prefix':True,'simulate_and_validate_AST_exact_to_original_daily_template':True,'original_state_report_and_daily_window_rebound':True,'no_existing_output_replay_guard':True,'financial_or_account_or_publicGET_calls':0});print('PASS realfull85/84prefix and exact originalFloat simulate/validate AST before reserve')

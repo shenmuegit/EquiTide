@@ -1,0 +1,125 @@
+import ast,copy,hashlib,json,subprocess,sys,os
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();RID='20261203T231126Z';R=ROOT/'research/experiments'/RID;P=ROOT/'research/experiments/20261203T211025Z'
+OLD='20261203T190920Z';PREV=P.name;now=lambda:datetime.now(timezone.utc).isoformat();sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rd=lambda p:json.loads(p.read_text());rel=lambda p:str(p.relative_to(ROOT))
+def put(p,x):p.write_text(json.dumps(x,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
+def write(n,s):ast.parse(s);(R/n).write_text(s)
+def change(s,a,b):assert a in s,a[:150];return s.replace(a,b)
+master=rd(ROOT/'.git/automation_proofs'/f'{RID}.json');PID=master['broker_pid'];assert any('FLOCK' in l and str(PID) in l.split() for l in Path('/proc/locks').read_text().splitlines())
+inventory=rd(P/'source_copy_inventory.json');rows=[]
+frozen=['engine.py','core391_tail_safe.py','market.py','portfolio.py','audit_native.py','observe_l4h02.py','observe_fewm.py','audit_incremental.py','saved_path_schema_units.py']
+for z in inventory['rows']:
+ n=Path(z['destination']).name
+ if n=='bootstrap.py':continue
+ src=P/n;s=src.read_text()
+ if n not in frozen:s=s.replace(OLD,PREV)
+ write(n,s);rows.append({'source':rel(src),'source_sha256':sha(src),'destination':rel(R/n)})
+put(R/'source_copy_inventory.json',{'recorded_utc':now(),'before_any_reserve_or_evaluation':True,'source_count':len(rows),'rows':rows})
+for n in ['prior_primitive_evidence_reuse.json','prior_alias_schema_evidence_reuse.json','prior_metadata_erratum_evidence_reuse.json','candidate_completed_fold_audit_plan.json','l4h02_completed_fold_audit_plan.json','next_L4_completed_fold_audit_contract.json','predeclared_axis_metadata_resolution.json','pre_reserve_transport_policy.json']:
+ x=rd(P/n);x['recorded_utc']=now();put(R/n,x)
+x=rd(R/'prior_primitive_evidence_reuse.json');x.update(scope='Prior complete admission evidence preserved; current1/9 day domain tested synthetically before any actual evaluation.',proof=rel(P/'domain_primitives_verification.json'),proof_sha256=sha(P/'domain_primitives_verification.json'));x['source_sha256'].update({rel(P/n):sha(P/n) for n in ['domain_primitives_verification.json','domain_primitives.py','primitive_pre_admission_red.json','primitive_pre_admission_red.log']});put(R/'prior_primitive_evidence_reuse.json',x)
+for n in ['candidate_completed_fold_audit_plan.json','l4h02_completed_fold_audit_plan.json']:
+ x=rd(R/n);name='audit_candidate_30day_recovery.py' if n.startswith('candidate') else 'audit_l4h02_30day_recovery.py';x['planned_source_sha256']=sha(R/name);put(R/n,x)
+# Complete predeclaration before current outcomes, not a post-outcome tuning batch.
+x=rd(P/'next_direction_predeclaration.json');x['recorded_utc']=now();x['ordered_definition_only_priorities'][0]['BTC_values']=[1,5,9]
+vals=iter([1,9])
+for req in x['complete_native_requests']:
+ if req['asset']=='BTC':
+  value=next(vals);req['value']=value;req['complete_parameters']['entry_directional_confirmation_lookback_days']=value
+x['choice_basis']='Before any current outcomes:1/9 day completed directional confirmation brackets the existing5 day25bp gate. Full registry inventory showed4/6 already have actual results. No batch extension after current outcomes.'
+x['selection_uses_performance']=False;put(R/'next_direction_predeclaration.json',x)
+x=rd(P/'research_design.json');x.update(recorded_utc=now(),hypothesis='固定BTC ROC29H.03、退出.005、10日波动上限.0275与25bp确认门槛，预设方向确认1/5/9日×ETH有限EWM3/16/29日。极短窗口可能放大噪声，较长窗口可能延迟入场；完整查重后只计算新1/9日BTC银行和六个新父图，旧5日及ETH银行只读复用。完整银行原始权重[1,1]，资本3750+15000、目标1000+4000，不归一化或缩放。',prior_predeclared_source=rel(P/'next_direction_predeclaration.json'),prior_predeclared_source_sha256=sha(P/'next_direction_predeclaration.json'),prior_saved_interpretation=rel(P/'current_hypothesis_interpretation.json'));x['causal_warmup']['BTC_confirmation_lookback_values']=[1,5,9];put(R/'research_design.json',x)
+put(R/'current_cap_admission_resolution.json',{'passed':True,'recorded_utc':now(),'requested_domain':'BTC_entry_directional_confirmation_lookback_days','requested_current_windows':[1,9],'expected_missing_windows':[1,9],'before_any_current_reserve_or_outcomes':True,'financial_or_account_evaluations':0})
+put(R/'pre_reserve_edit_attempts.json',{'recorded_utc':now(),'failed_current_adaptation_attempts':[],'all_actual_failures_preserved':True,'incidental_startup_read_failure':master['startup_inspection_failure'],'no_economic_or_account_calculations':True})
+# All actual engine arithmetic remains identical; four bounded admission guards only.
+guards={'engine_extended.py':[('W in [2,3,4,5,6,8]','W in [1,2,3,4,5,6,8,9]'),('window in [0,2,3,4,5,6,8]','window in [0,1,2,3,4,5,6,8,9]')],'audit.py':[('W in [2,3,4,5,6,8]','W in [1,2,3,4,5,6,8,9]'),('if hgate:assert W in [2,4,5,6,8]','if hgate:assert W in [1,2,4,5,6,8,9]')]}
+s=(R/'domain_primitives.py').read_text();start=s.index('changes=');end=s.index('for name,replacements',start);s=s[:start]+'changes='+repr(guards)+'\n'+s[end:];s=s.replace('[2,5,8]','[1,5,9]').replace('[2,8]','[1,9]').replace('2/5/8','1/5/9').replace('4guard sites','4guard sites')
+s=s.replace('for window in [3,4,5,6]:','for window in [2,3,4,5,6,8]:');write('domain_primitives.py',s)
+redcmd=['/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python','-B',str(R/'domain_primitives.py')];q=subprocess.run(redcmd,cwd=ROOT,env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1'},capture_output=True,text=True);(R/'primitive_pre_admission_red.log').write_text(q.stdout+q.stderr);assert q.returncode==1 and 'BTC_PREDECLARED_CONFIRMATION_WINDOWS_NOT_ADMITTED: [1, 9]' in q.stderr
+put(R/'primitive_pre_admission_red.json',{'exit_code':q.returncode,'expected_missing_domain_failure':True,'actual_expected_missing_windows':[1,9],'test_source_sha256':sha(R/'domain_primitives.py'),'log':rel(R/'primitive_pre_admission_red.log'),'log_sha256':sha(R/'primitive_pre_admission_red.log'),'command':redcmd,'synthetic_only':True})
+adapt=[]
+for n,replacements in guards.items():
+ s=(R/n).read_text();before=sha(R/n)
+ for a,b in replacements:s=change(s,a,b)
+ write(n,s);adapt.append({'path':rel(R/n),'before_sha256':before,'after_sha256':sha(R/n),'changes':replacements})
+put(R/'confirmation_guard_adaptation.json',{'actual_expected_Red_exit_code':1,'extended_guard_sites':4,'rows':adapt,'only_window_admission_and_axis_metadata_changed':True,'no_money_or_ETH_formula_changes':True,'before_any_reserve_or_economic_work':True})
+for n in ['freeze_confirmation.py','sizing_units.py','axis_units.py','exports.py']:
+ s=(R/n).read_text().replace('[2,5,8]','[1,5,9]').replace('[2,8]','[1,9]').replace('2/5/8','1/5/9').replace('2/8','1/9').replace('lookback2/8','lookback1/9')
+ if n=='freeze_confirmation.py':s=s.replace("['W']==2","['W']==1").replace("'W':2","'W':1")
+ write(n,s)
+# Original Float daily template, correct source/state and full85; no monetary edits.
+templates={}
+for n in ['forward.py','audit_forward.py','forward_registry.py']:
+ src=ROOT/'research/experiments/20261202T230211Z'/n;s=src.read_text().replace('20261202T210110Z',PREV).replace('20261201T225548Z/sma65_prebinding_inputs.json.gz','20261202T230211Z/sma65_prebinding_inputs.json.gz').replace('2026-12-02T00:01:00Z','2026-12-03T00:01:00Z')
+ if n=='forward.py':s=s.replace('prefetched84 SPOTcontextdays/120closedmarks and83dailyoverlap','prefetched85 SPOTcontextdays/120closedmarks and84dailyoverlap')
+ if n=='audit_forward.py':s=s.replace('len(daily)==84','len(daily)==85').replace('-84*86400000','-85*86400000').replace('len(matches)==83','len(matches)==84').replace("'full84_daily_background':True","'full85_daily_background':True")
+ write(n,s);templates[n]={'template':rel(src),'template_sha256':sha(src),'adapted_sha256':sha(R/n)}
+# Public metadata capture before any reserve: real full85 SPOT and current own marks.
+s=(R/'prepare.py').read_text().replace('PID==519525',f'PID=={PID}')
+s=s.replace("{'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}").replace("{'SMA':0,'candidate':0,'l4h02':1,'fewm':1}","{'SMA':1,'candidate':1,'l4h02':0,'fewm':0}").replace("'SMA':'2026-12-03T00:01:00Z','candidate':'2026-12-03T00:01:00Z'","'SMA':'2026-12-04T00:01:00Z','candidate':'2026-12-04T00:01:00Z'")
+s=s.replace("rules='Continue own frozen books once:","rules='Continue own frozen books once: SMA/C Dec2_22:30..Dec3_00:30 daily1;C funding6,SMA0. LF Dec3_00:10..02:10 daily0funding0. Original Float full85daily, no reset, no adoption. Prior round rule retained for history: ")
+start=s.index("contract=rd(P/'next_research_state.json')");end=s.index("\nfor a in ['candidate','l4h02','fewm']:",start)
+s=s[:start]+'''contract=rd(P/'next_research_state.json')['next_SMA_rebinding_contract'];assert contract['required_full_daily_context']==85 and contract['new_real_full85_capture_required_before_next_reserve'] and contract['expected_original_daily_events_utc']==windows['SMA']['expected_daily_events_utc']==['2026-12-03T00:01:00Z']
+old84=ROOT/contract['full84_authority'];old83=ROOT/contract['full83_authority'];old82=ROOT/contract['full82_authority'];assert sha(old84)==contract['full84_sha256'] and sha(old83)==contract['full83_sha256'] and sha(old82)==contract['full82_sha256'];prior84=gz(old84);cur={};provenance=[]
+begin=ms(windows['SMA']['start_utc']);cut=ms(windows['SMA']['cutoff_utc']);day=86400000;daycut=cut//day*day
+for asset in ['BTC','ETH']:
+ cur[asset]={}
+ for interval,startms,endms in [('1d',daycut-85*day,daycut-1),('1m',begin-60000,cut-1)]:
+  url='https://api.binance.com/api/v3/klines?'+urllib.parse.urlencode({'symbol':asset+'USDT','interval':interval,'startTime':startms,'endTime':endms,'limit':1000});body,item=get(asset+'_SMA_'+interval,url);bars=json.loads(body);cur[asset][interval]=bars
+  provenance.append({'asset':asset,'interval':interval,'url':url,'status':item['http_status'],'retrieved_utc':item['retrieved_utc'],'timestamp_unit':'milliseconds','raw_gzip_path':item['raw'],'raw_gzip_sha256':item['sha256'],'raw_response_sha256':item['raw_body_sha256']})
+ daily=cur[asset]['1d'];minutes=cur[asset]['1m'];assert len(daily)==85 and daily[:84]==prior84[asset]['1d'] and len(minutes)==121
+ assert [x[0] for x in daily]==list(range(daycut-85*day,daycut,day)) and all(x[6]+1==x[0]+day and x[6]+1<=daycut for x in daily)
+ oldinputs=gz(ROOT/rd(P/'forward_report.json')['source_inputs_path']);oldminutes=oldinputs[asset];oldminutes=oldminutes['1m'] if isinstance(oldminutes,dict) else oldminutes;assert minutes[0]==oldminutes[-1] and [x[0] for x in minutes]==list(range(begin-60000,cut,60000))
+ assert all(x[6]+1==x[0]+60000 and x[6]+1<=cut and 0<D(x[3])<=D(x[4])<=D(x[2]) for x in minutes)
+ assert daily[-1][4]==next(x[4] for x in minutes if x[0]==daycut-60000)
+for path,count in [(old84,84),(old83,83),(old82,82)]+[(ROOT/'research/experiments'/d/'sma65_prebinding_inputs.json.gz',c) for d,c in [('20261129T202907Z',81),('20261128T202020Z',80),('20261127T201157Z',79),('20261126T195835Z',78),('20261125T194819Z',77),('20261124T194054Z',76)]]:
+ old=gz(path);assert all(len(old[a]['1d'])==count and cur[a]['1d'][:count]==old[a]['1d'] for a in ['BTC','ETH']);sources[rel(path)]=sha(path)
+authority=R/'sma65_prebinding_inputs.json.gz';authority.write_bytes(gzip.compress(json.dumps(cur,sort_keys=True,separators=(',',':')).encode(),mtime=0))
+full=R/'SMA_full85_prebinding.json';put(full,{'passed':True,'recorded_utc':now(),'authority':rel(authority),'sha256':sha(authority),'full84_authority':rel(old84),'full84_sha256':sha(old84),'full83_authority':rel(old83),'full83_sha256':sha(old83),'full82_authority':rel(old82),'full82_sha256':sha(old82),'full85_exact_original84_prefix':True,'full84_exact_original83_prefix':True,'full83_exact_original82_prefix':True,'strict84_83_82_81_80_79_78_77_76prefixes_verified':True,'current_original_daily_event_count':1,'new_real_closed_SPOT_day_utc':'2026-12-02T00:00:00Z','real_SPOT_daily_context':85,'before_any_current_reservation':True,'reused_prior_real_daily_source_not_new_capture':False,'prior_state_and_report_rebound':True})
+identity=R/'SMA_daily_kernel_identity.json';put(identity,{'passed':True,'recorded_utc':now(),'mode':'original_Float_daily_template_with_new_context_and_state','before_any_current_reservation':True,'monetary_formulas_unchanged':True,'exact_source_transformations':rd(R/'source_adaptation.json'),'original_Float_SMA65_raw75_25_preserved':True})
+meta=R/'sma65_prebinding_manifest.json';put(meta,{'recorded_utc':now(),'input_path':rel(authority),'input_sha256':sha(authority),'provenance':provenance,'fresh_real_full85_before_any_reserve':True,'no_new_daily_capture':False,'prior_state':rel(P/'forward_state.json'),'prior_state_sha256':sha(P/'forward_state.json'),'prior_report':rel(P/'forward_report.json'),'prior_report_sha256':sha(P/'forward_report.json')})
+for path in [authority,full,identity,meta]:sources[rel(path)]=sha(path)
+for item in provenance:sources[item['raw_gzip_path']]=item['raw_gzip_sha256']
+''' + s[end:]
+s=s.replace('SMA_current_original_mark_only_adapter','SMA_current_original_daily_adapter').replace("'SMA_current_full_daily_context':84","'SMA_current_full_daily_context':85").replace("'SMA_existing_full84_exact83_82_81_80_79_78_77_76prefix_originalFloat_marks_only':True","'SMA_fresh_full85_exact84_to76_prefix_originalFloat_daily':True")
+s=s.replace("'reference':'turn531view0'","'reference':'fresh_current_official_SDK_raw_GET'").replace('Fresh official SDK funding-rate GET implementation read in browser and independently captured with source SHA','Fresh official SDK funding-rate GET implementation captured with source SHA; prior browser source retained')
+write('prepare.py',s)
+# Independent daily input/source/money-template guard.
+write('mark_units.py', '''import ast,gzip,json
+from common import *
+rd=lambda p:json.loads(p.read_text());bg=rd(R/'SMA_full85_prebinding.json');data=json.loads(gzip.decompress((ROOT/bg['authority']).read_bytes()));old=json.loads(gzip.decompress((ROOT/bg['full84_authority']).read_bytes()));assert all(len(data[a]['1d'])==85 and data[a]['1d'][:84]==old[a]['1d'] for a in ['BTC','ETH'])
+p=ROOT/'research/experiments/20261203T211025Z';state=rd(p/'forward_state.json');w=rd(R/'account_windows.json')['SMA'];assert state['source_report_sha256']==sha(p/'forward_report.json') and w['start_utc']==state['last_completed_mark_utc'] and w['expected_daily_events_utc']==['2026-12-03T00:01:00Z'] and w['cutoff_utc']=='2026-12-03T00:30:00Z'
+def function(path,name):return ast.dump(next(n for n in ast.parse(path.read_text()).body if isinstance(n,ast.FunctionDef) and n.name==name),include_attributes=False)
+t=ROOT/'research/experiments/20261202T230211Z/forward.py';assert function(R/'forward.py','simulate')==function(t,'simulate') and function(R/'forward.py','validate')==function(t,'validate')
+assert not(R/'forward_report.json').exists();put(R/'mark_input_verification.json',{'passed':True,'mode':'original_Float_daily_once','full85_exact_original84_prefix':True,'simulate_and_validate_AST_exact_to_original_daily_template':True,'original_state_report_and_daily_window_rebound':True,'no_existing_output_replay_guard':True,'financial_or_account_or_publicGET_calls':0});print('PASS realfull85/84prefix and exact originalFloat simulate/validate AST before reserve')
+''')
+s=(R/'boundary_units.py').read_text().replace("{'SMA':0,'candidate':0,'l4h02':1,'fewm':1}","{'SMA':1,'candidate':1,'l4h02':0,'fewm':0}").replace("{'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}")
+s=s.replace("dec3['prior_unique_counts']=={a:{'1796256000001000000':0} for a in ['candidate','l4h02','fewm']}","dec3['prior_unique_counts']=={'candidate':{'1796256000001000000':0},'l4h02':{'1796256000001000000':6},'fewm':{'1796256000001000000':6}}")
+s=s.replace("{'candidate':{'1796256000001000000':0},'l4h02':{'1796256000001000000':6},'fewm':{'1796256000001000000':6}}\nbg", "{'candidate':{'1796256000001000000':6},'l4h02':{'1796256000001000000':0},'fewm':{'1796256000001000000':0}}\nbg")
+s=s.replace('SMA_full84_prebinding','SMA_full85_prebinding').replace("bg['current_original_daily_event_count']==0","bg['current_original_daily_event_count']==1 and bg['full85_exact_original84_prefix']").replace('twenty-nine','thirty').replace('Dec3prior0incLF6_C0/dailyLF1_C0','Dec3_C6_LF0/dailyC1LF0').replace('SPOT84','SPOT85');write('boundary_units.py',s)
+# Collector: current C/SMA daily, LF marks only; next all marks only with full85 reuse.
+s=(R/'collect.py').read_text()
+s=s.replace("sma['new_daily_decisions']==0 and sma['new_reference_points']==0 and sma['full84_daily_background_readonly'] and sma['original_cash_units_desired_trades_costs_unchanged']","sma['new_daily_decisions']==2 and sma['new_reference_points']==1 and sma['full85_daily_background'] and sma['independent_frozen_signal_cost_balance_NAV_and_nextstate_verified']")
+s=s.replace("'new_daily_events':0,'new_funding_settlements':0,'new_reference_points':0","'new_daily_events':1,'new_funding_settlements':0,'new_reference_points':1").replace("'real_full84_with_original83_exact_prefix':True","'real_full85_with_original84_exact_prefix':True")
+s=s.replace("{'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}").replace("{z['account'] for z in flows}=={'l4h02','fewm'}","{z['account'] for z in flows}=={'candidate'}").replace("Counter(z['account'] for z in flows)=={'l4h02':6,'fewm':6}","Counter(z['account'] for z in flows)=={'candidate':6}")
+s=s.replace("dec3counts==dec3daily=={'candidate':0,'l4h02':6,'fewm':6};assert len(flows)==12","dec3counts==dec3daily=={'candidate':6,'l4h02':6,'fewm':6};assert len(flows)==6")
+lines=s.splitlines()
+for i,l in enumerate(lines):
+ if l.startswith("full=rd(R/'SMA_full84_prebinding.json')"):
+  lines[i]="full=rd(R/'SMA_full85_prebinding.json');h.update(SMA_full85_authority=full['authority'],SMA_full85_sha256=full['sha256'],SMA_full84_authority=full['full84_authority'],SMA_full84_sha256=full['full84_sha256'],SMA_full83_authority=full['full83_authority'],SMA_full83_sha256=full['full83_sha256'],SMA_current_full_daily_context=85,SMA_current_daily_decisions_per_asset=1,SMA_current_virtual_orders_all_costs=sma['new_executions'],SMA_new_daily_decisions=2,SMA_no_new_daily_capture=False,SMA_last_completed_SPOT_daily_authority_day_utc='2026-12-02T00:00:00Z',SMA_next_daily_event_requires_completed_SPOT_day_utc='2026-12-03T00:00:00Z',SMA_next_daily_event_requires_full_days=86,SMA_next_original_daily_registry_rebinding_required=bool(next_daily['SMA']),SMA_next_mark_only_adapter_applicable_to_next_window=not bool(next_daily['SMA']))"
+ if l.startswith('contract='):
+  lines[i]="contract={'current_original_state':rel(R/'forward_state.json'),'current_original_report':rel(R/'forward_report.json'),'next_window_utc':h['next_SMA_single_window_utc'],'mode':'marks_only_with_existing_full85','expected_original_daily_events_utc':next_daily['SMA'],'required_full_daily_context':85,'full85_authority':full['authority'],'full85_sha256':full['sha256'],'full84_authority':full['full84_authority'],'full84_sha256':full['full84_sha256'],'full83_authority':full['full83_authority'],'full83_sha256':full['full83_sha256'],'full82_authority':full['full82_authority'],'full82_sha256':full['full82_sha256'],'new_real_full85_capture_required_before_next_reserve':False,'new_full85_capture_required_before_next_reserve':False,'existing_real_full85_reused_from_prior_round':True,'preserve_original_Float_arithmetic_and10bp_costs':True,'next_is_marks_only_adapt_real_full85_and_this_state_to_mark_only_template':True,'template_sources':{'daily':rel(R/'forward.py'),'daily_audit':rel(R/'audit_forward.py'),'mark_only_base':rel(P/'forward.py'),'mark_only_audit':rel(P/'audit_forward.py'),'mark_only_registry':rel(P/'forward_registry.py')},'future_Dec4_daily_requires_new_real_closed_full86':True};assert next_daily['SMA']==[]"
+ if l.startswith('h.update(actual_Dec3_00_counts'):
+  lines[i]=l.replace('all3_perp_actualDec3_00_booked_once=False','all3_perp_actualDec3_00_booked_once=True').replace('single_actualDec3_00_not_yet_booked=True','single_actualDec3_00_not_yet_booked=False')
+s='\n'.join(lines)+'\n';s=s.replace('2/5/8','1/5/9')
+s=s.replace('SMA在任何reserve前重绑定既有真实闭合84日背景与原83日精确前缀，按原Float/SMA65/1%/10bp/raw75:25只追加闭合分钟，本轮无新日决策','SMA在任何reserve前真实捕获闭合85日背景与原84日精确前缀，按原Float/SMA65/1%/10bp/raw75:25处理Dec3每日事件一次并追加闭合分钟')
+s=s.replace('SMA下一窗口含Dec3每日事件，须在该窗口reserve之前真实捕获闭合SPOT full85并验证原full84精确前缀，再将本轮原状态与原Float日决策源码重绑定；不能用当前marks_only路径处理日决策','SMA下一窗口不含每日事件，须重绑定本轮原状态和真实full85背景到既有marks_only模板；将来Dec4每日事件必须先捕获真实full86并验证full85前缀')
+write('collect.py',s)
+s=(R/'calendar_primitives.py').read_text().replace("want={'SMA':['2026-12-03T00:01:00Z'],'candidate':['2026-12-03T00:01:00Z'],'l4h02':[],'fewm':[]}","want={'SMA':[],'candidate':[],'l4h02':[],'fewm':[]}");write('calendar_primitives.py',s)
+s=(R/'definitions.py').read_text().replace('SMA_full84_prebinding','SMA_full85_prebinding');write('definitions.py',s)
+# Record original-copy identity and all pre-reserve adaptation source hashes.
+put(R/'source_adaptation.json',{'recorded_utc':now(),'before_any_current_reservation':True,'copied_from':rel(P),'source_copy_inventory':rel(R/'source_copy_inventory.json'),'frozen_kernel_byteexact':{n:sha(R/n) for n in frozen},'eight_original_kernels_byteexact':all(sha(R/n)==sha(P/n) for n in frozen),'current_BTC_confirmation_lookback_days':[1,5,9],'current_BTC_confirmation_hurdles':[.0025],'fixed_BTC_window':10,'current_BTC_caps':[.0275],'fixed_ETH_ROC_L_H':[5,.02],'current_ETH_windows':[3,16,29],'money_formulas_unchanged':True,'original_daily_sources':templates,'current_expected_funding_before_fresh_GET':{'SMA':0,'candidate':6,'l4h02':0,'fewm':0},'current_expected_daily_before_fresh_GET':{'SMA':1,'candidate':1,'l4h02':0,'fewm':0},'current_first_actual_source_count':30,'financial_or_account_evaluations':0})
+put(R/'next_direction_metadata_initialization.json',{'passed':True,'W_values':[1,5,9],'complete_predeclaration_sha256':sha(R/'next_direction_predeclaration.json'),'no_current_outcomes':not(R/'report.json').exists()})
+(R/'scaffold_procedure.py.txt').write_bytes(Path(__file__).read_bytes())
+print(json.dumps({'scaffold_ready':True,'new_windows':[1,9],'expected_synthetic_red':q.returncode,'original_money_kernels_byteexact':True,'evaluations':0}))
