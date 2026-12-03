@@ -1,0 +1,48 @@
+import ast,copy,datetime,hashlib,json,os,subprocess,sys
+from pathlib import Path
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261203T190920Z';P=ROOT/'research/experiments/20261203T170925Z';now=lambda:datetime.datetime.now(datetime.timezone.utc).isoformat();sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));rd=lambda p:json.loads(p.read_text());put=lambda p,v:p.write_text(json.dumps(v,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
+assert not (R/'report.json').exists() and not (R/'reserve_batches').exists();assert rd(R/'command_receipts/freeze.json')['passed']
+sys.path.insert(0,str(ROOT/'research/automation'));import registry
+records=registry.read_records(ROOT/'research/automation/registry.jsonl')
+def match(req):
+ q=req['complete_parameters'];rows=[]
+ for fp,z in records.items():
+  sp=z.get('spec',{});old=sp.get('parameters',{})
+  if sp.get('universe')==req['universe'] and all(q.get(k)==old.get(k) for k in set(q)|set(old) if k not in {'persistence','prior_370day_source_fingerprint'}):rows.append({'fingerprint':fp,'status':z['status'],'result_available':z.get('result_available',False)})
+ return rows
+current=rd(R/'next_direction_predeclaration.json');inventory=[]
+for req in current['complete_native_requests']:
+ rows=match(req);active=[z for z in rows if z['result_available'] or z['status']=='reserved'];assert (not active) if req['asset']=='BTC' else (len(active)==1 and active[0]['result_available'])
+ inventory.append({'asset':req['asset'],'value':req['value'],'complete_parameter_matches':rows,'new_native_required':not active})
+put(R/'initial_BTC_confirmation_inventory.json',{'recorded_utc':now(),'basis':rel(R/'next_direction_predeclaration.json'),'basis_sha256':sha(R/'next_direction_predeclaration.json'),'required_current_values':[.0075,.0125],'complete_registry_IDs_read':len(records),'complete_metadata_rows':inventory,'fresh_full_registry_lookup_executed_in_freeze':True,'no_financial_or_account_calculations':True})
+coverage=copy.deepcopy(rd(P/'future_axis_definition_coverage_plan.json'));coverage.update(recorded_utc=now(),ordered_hurdle_pairs=[[.01,.0175],[.015,.025],[.02,.03]],rule='First ordered complete-definition pair without actual or active native results;metadata backup only,no current outcomes used and no mandate to continue a plateau.');put(R/'future_axis_definition_coverage_plan.json',coverage)
+lookups=[];selected=None
+for pair in coverage['ordered_hurdle_pairs']:
+ rows=[]
+ for h in pair:
+  req=copy.deepcopy(next(z for z in current['complete_native_requests'] if z['asset']=='BTC'));req['value']=h;req['complete_parameters']['entry_directional_confirmation_hurdle']=h;matches=match(req);rows.append({'hurdle':h,'complete_matches':matches,'has_actual_or_active':any(x['result_available'] or x['status']=='reserved' for x in matches)})
+ lookups.append({'hurdle_pair':pair,'rows':rows})
+ if selected is None and not any(z['has_actual_or_active'] for z in rows):selected=pair
+assert selected is not None
+future=copy.deepcopy(current);future.update(recorded_utc=now(),choice_basis='Future metadata availability backup fixed before current outcomes;must reread current conclusions and refresh complete registry next round,without treating reused history as an unseen test.',selection_uses_performance=False);future['ordered_definition_only_priorities'][0]['BTC_values']=sorted([.0025,*selected]);i=0
+for req in future['complete_native_requests']:
+ if req['asset']=='BTC':req['value']=selected[i];req['complete_parameters']['entry_directional_confirmation_hurdle']=selected[i];i+=1
+put(R/'next_future_direction_predeclaration.json',future);put(R/'future_axis_definition_choice.json',{'passed':True,'recorded_utc':now(),'before_any_current_reservation_or_outcomes':True,'plan_sha256':sha(R/'future_axis_definition_coverage_plan.json'),'all_registry_IDs_read':len(records),'complete_definition_lookups':lookups,'selected_hurdle_pair':selected,'selection_uses_performance':False,'current_result_file_absent':True,'current_reserve_folder_absent':True,'next_declaration_sha256':sha(R/'next_future_direction_predeclaration.json'),'financial_or_account_or_publicGET_evaluations':0})
+# Exercise a preserved real obsolete candidate6 expectation against the current all0 boundaries.
+source=R/'zero_funding_assumption_negative.py.txt';source.write_bytes((P/source.name).read_bytes());cmd=['/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python','-B',str(source)];started=now();q=subprocess.run(cmd,cwd=ROOT,env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1'},capture_output=True,text=True);log=R/'funding_boundary_red.log';log.write_text(q.stdout+q.stderr);assert q.returncode==1 and 'AssertionError' in q.stderr and 'FileNotFoundError' not in q.stderr
+put(R/'funding_boundary_red.json',{'passed':True,'expected_negative':True,'started_utc':started,'finished_utc':now(),'command':cmd,'cwd':str(ROOT),'actual_exit_code':q.returncode,'log':rel(log),'source':rel(source),'source_sha256':sha(source),'prior_source':rel(P/source.name),'prior_source_sha256':sha(P/source.name),'scope':'Historical real obsolete C6 funding assumption must reject current prepared all0 boundary;no book execution. This is a negative fixture,distinct from the actual current scaffold parse failure.','before_any_current_reserve_or_outcomes':True,'new_financial_or_account_or_publicGET_evaluations':0})
+# Execute the actual collection assertion; real29 pass, missing source and historical stale28 fail.
+index=rd(R/'all_actual_funding_prebinding.json');real={z['key']:rd(ROOT/z['path']) for z in index['sources']};assert len(real)==index['source_count']==29
+fixture=ROOT/'research/experiments/20261203T130751Z/collect.py'
+def guard(path):
+ nodes=[n for n in ast.walk(ast.parse(path.read_text())) if isinstance(n,ast.Assert) and 'len(firsts)' in ast.unparse(n)];assert len(nodes)==1;return compile(ast.Module(body=nodes,type_ignores=[]),str(path)+'[source-count-only]','exec')
+ns={'firsts':real,'rd':rd,'R':R};exec(guard(R/'collect.py'),ns)
+try:exec(guard(R/'collect.py'),{**ns,'firsts':dict(list(real.items())[:-1])})
+except AssertionError:missing_rejected=True
+else:raise AssertionError('missing source was not rejected')
+try:exec(guard(fixture),ns)
+except AssertionError:stale_rejected=True
+else:raise AssertionError('historical stale28 guard was not rejected')
+put(R/'source_count_guard_before_reserve.json',{'passed':True,'recorded_utc':now(),'before_any_reserve_or_evaluation':True,'actual_29_current_guard_passed':True,'missing_one_source_rejected':missing_rejected,'actual_prior_stale28_guard_rejected_real29':stale_rejected,'current_source':rel(R/'collect.py'),'current_source_sha256':sha(R/'collect.py'),'prior_fixture':rel(fixture),'prior_fixture_sha256':sha(fixture),'actual_funding_index_sha256':sha(R/'all_actual_funding_prebinding.json'),'new_financial_or_account_or_publicGET_evaluations':0})
+copy_path=R/'prebind_metadata_procedure.py.txt';copy_path.write_bytes(Path(__file__).read_bytes())
+print(json.dumps({'passed':True,'current_new_BTC':2,'ETH_existing_actual_reused':2,'future_metadata_backup':selected,'funding_boundary_expected_negative_exit':1,'real29_source_guard_verified':True,'new_economic_or_account_calls':0}))

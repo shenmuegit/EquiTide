@@ -1,0 +1,72 @@
+import ast,copy,datetime,hashlib,json,os,subprocess,sys
+from pathlib import Path
+ROOT=Path.cwd();rid='20261203T190920Z';prior='20261203T170925Z';before='20261203T150823Z';R=ROOT/'research/experiments'/rid;P=ROOT/'research/experiments'/prior;F=ROOT/'.git/automation_proofs';now=lambda:datetime.datetime.now(datetime.timezone.utc).isoformat();sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));rd=lambda p:json.loads(p.read_text());put=lambda p,v:p.write_text(json.dumps(v,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
+assert not (R/'plan.json').exists() and not (R/'report.json').exists();assert any('FLOCK' in x and '491039' in x.split() for x in Path('/proc/locks').read_text().splitlines())
+inventory=rd(P/'source_copy_inventory.json');names=[Path(x['destination']).name for x in inventory['rows']];assert len(names)==54
+rows=[];unchanged={'engine.py','core391_tail_safe.py','market.py','portfolio.py','audit_native.py','observe_l4h02.py','observe_fewm.py','audit_incremental.py','saved_path_schema_units.py','forward.py','audit_forward.py'}
+for name in names:
+ if name=='bootstrap.py':continue
+ s=(P/name).read_text()
+ if name not in unchanged and name!='readonly_older_grid_path_review.py':s=s.replace(before,prior)
+ if name in ['freeze_confirmation.py','sizing_units.py']:
+  s=s.replace('.000625','.0075').replace('.004375','.0125')
+  if name=='freeze_confirmation.py':s=s.replace('WS=[.0075,.0025,.0125]','WS=[.0025,.0075,.0125]').replace('hurdle.0075/.0025/.0125','hurdle.0025/.0075/.0125')
+ if name=='exports.py':s=s.replace('.000625/.0025/.004375','.0025/.0075/.0125')
+ if name=='prepare.py':
+  s=s.replace('PID==463007','PID==491039').replace('Dec2_16:30..18:30;L4/FEWM Dec2_18:10..20:10','Dec2_18:30..20:30;L4/FEWM Dec2_20:10..22:10').replace('turn528view0','turn530view0')
+ if name=='calendar_primitives.py':
+  s=s.replace('want=dict.fromkeys(names,[])',"want={'SMA':[],'candidate':[],'l4h02':['2026-12-03T00:01:00Z'],'fewm':['2026-12-03T00:01:00Z']}")
+ if name=='readonly_older_grid_path_review.py':
+  needle="old=[];inputs={};prior_rounds=";assert needle in s
+  # Retain the complete previous diagnostic scope and append the immediate predecessor.
+  tree=ast.parse(s);node=next(n for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='prior_rounds' for t in n.targets));vals=ast.literal_eval(node.value)
+  if prior not in vals:vals.append(prior)
+  lines=s.splitlines();line=lines[node.lineno-1];a=line.index('prior_rounds=');lines[node.lineno-1]=line[:a]+'prior_rounds='+repr(vals);s='\n'.join(lines)+'\n'
+ (R/name).write_text(s)
+for name in names:rows.append({'source':rel(P/name),'source_sha256':sha(P/name),'destination':rel(R/name)})
+put(R/'source_copy_inventory.json',{'recorded_utc':now(),'before_any_reserve_or_evaluation':True,'source_count':54,'rows':rows})
+# New synthetic admission test executes on unchanged prior guards first.
+guards={'engine_extended.py':[("hurdle in [0,.000625,.00125,.0025,.00375,.004375,.005]","hurdle in [0,.000625,.00125,.0025,.00375,.004375,.005,.0075,.0125]"),("assert h in [F(0),F('.000625'),F('.00125'),F('.0025'),F('.00375'),F('.004375'),F('.005')]","assert h in [F(0),F('.000625'),F('.00125'),F('.0025'),F('.00375'),F('.004375'),F('.005'),F('.0075'),F('.0125')]")],'audit.py':[("hgate in [F(0),F('.000625'),F('.00125'),F('.0025'),F('.00375'),F('.004375'),F('.005')]","hgate in [F(0),F('.000625'),F('.00125'),F('.0025'),F('.00375'),F('.004375'),F('.005'),F('.0075'),F('.0125')]")]}
+s=(R/'domain_primitives.py').read_text();lines=s.splitlines();i=next(i for i,x in enumerate(lines) if x.startswith('changes='));lines[i]='changes='+repr(guards);s='\n'.join(lines)+'\n';s=s.replace('for hurdle in [.000625,.0025,.004375]:','for hurdle in [.0025,.0075,.0125]:').replace('==[.000625,.004375]','==[.0075,.0125]').replace('for hurdle in [0,.00125,.0025,.00375,.005]:','for hurdle in [0,.000625,.00125,.0025,.00375,.004375,.005]:').replace('newconfirmation6.25/43.75bp','newconfirmation75/125bp');(R/'domain_primitives.py').write_text(s)
+# Predeclare complete rules based on old actual parameter records; no strategy outcomes used.
+decl=copy.deepcopy(rd(P/'next_future_direction_predeclaration.json'));decl.update(recorded_utc=now(),before_any_current_reserve_or_outcomes=True,selection_uses_performance=False,choice_basis='Current-batch selection before its outcomes;prior plateau/lower-return interpretation supports a coarser higher-strength batch,not continued dyadic narrowing. Complete availability must be checked before reserve.')
+axis=decl['ordered_definition_only_priorities'][0];axis['BTC_values']=[.0025,.0075,.0125];requests=[]
+for req in decl['complete_native_requests']:
+ q=copy.deepcopy(req)
+ if q['asset']=='BTC':
+  value=.0075 if not any(z['asset']=='BTC' for z in requests) else .0125;q['value']=value;q['complete_parameters']['entry_directional_confirmation_hurdle']=value
+ requests.append(q)
+decl['complete_native_requests']=requests;put(R/'next_direction_predeclaration.json',decl)
+put(R/'predeclared_axis_metadata_resolution.json',{'passed':True,'recorded_utc':now(),'before_any_current_reserve_or_outcome':True,'prior_source':rel(P/'next_future_direction_predeclaration.json'),'prior_source_sha256':sha(P/'next_future_direction_predeclaration.json'),'prior_small_threshold_pair_not_evaluated':True,'current_complete_declaration':rel(R/'next_direction_predeclaration.json'),'current_exact_copy_sha256':sha(R/'next_direction_predeclaration.json'),'authoritative_ordered_axis':axis,'actual_axis_used':axis['BTC_values'],'selection_uses_current_performance':False,'uses_only_saved_prior_interpretation':rel(P/'current_hypothesis_interpretation.json'),'old_readonly_redundant_cap04_and_missing_H_not_rewritten':True})
+design=copy.deepcopy(rd(P/'research_design.json'));design.update(recorded_utc=now(),hypothesis='BTC固定ROC29H.03/exit.005、波动窗口10日上限.0275；对新开/反向入场的五日方向确认门槛预设25/75/125bp，与ETH有限EWM3/16/29日形成3x3网格。上轮较小门槛已低于25bp，较高43.75bp与25bp净值相同；本轮改为更粗的75/125bp确认，检验是否能减少弱延续而改善全成本收益/回撤或是否排除有效趋势。只在本轮结果前确定此批，失败门槛与旧计划相同；全量输出，不事后追加择优。仅实算两个新BTC银行并复用旧ETH银行；原始权重[1,1]、资本3750+15000、目标1000+4000固定，不缩放数量/净值或归一化。',prior_predeclared_source=rel(P/'next_future_direction_predeclaration.json'),prior_predeclared_source_sha256=sha(P/'next_future_direction_predeclaration.json'),prior_saved_interpretation=rel(P/'current_hypothesis_interpretation.json'),current_pair_selected_from_prior_findings_not_current_outcomes=True)
+design['primary_hypothesis_source']['access_scope']='Archived original paper read from prior round; current hypothesis is an inference, not a replication.';put(R/'research_design.json',design)
+for name in ['prior_primitive_evidence_reuse.json','prior_alias_schema_evidence_reuse.json','prior_metadata_erratum_evidence_reuse.json','pre_reserve_transport_policy.json']:
+ q=copy.deepcopy(rd(P/name));q['recorded_utc']=now()
+ if 'source_sha256' in q:
+  extras={'prior_primitive_evidence_reuse.json':['domain_primitives_verification.json','domain_primitives.py','primitive_pre_admission_red.json','primitive_pre_admission_red.log','next_confirmation_admission_requirements.json'],'prior_alias_schema_evidence_reuse.json':['alias_schema_verification.json','alias_schema_units.py','post_evaluation_parameter_path_alias.py'],'prior_metadata_erratum_evidence_reuse.json':['current_hypothesis_interpretation.json','pre_reserve_edit_attempts.json','final_documentation_verification.json']}[name]
+  for fn in extras:q['source_sha256'][rel(P/fn)]=sha(P/fn)
+  if name=='prior_metadata_erratum_evidence_reuse.json':
+   for file in (P/'pre_reserve_failures').glob('*'):
+    if file.is_file():q['source_sha256'][rel(file)]=sha(file)
+ if name=='prior_primitive_evidence_reuse.json':q.update(scope='Retain all prior actual domain evidence;current75/125bp need new synthetic Red/Green.',proof=rel(P/'domain_primitives_verification.json'),proof_sha256=sha(P/'domain_primitives_verification.json'))
+ if name=='pre_reserve_transport_policy.json':q['prior_actual_transport_failures']=rel(P/'transport_receipt_scope_note.json')
+ put(R/name,q)
+put(R/'pre_reserve_edit_attempts.json',{'recorded_utc':now(),'failed_current_adaptation_attempts':[],'all_actual_failures_preserved':True,'no_economic_or_account_calculations':True})
+put(R/'current_cap_admission_resolution.json',{'passed':True,'recorded_utc':now(),'requested_domain':'BTC_entry_directional_confirmation_hurdle','requested_current_BTC_hurdles':[.0075,.0125],'already_code_admitted_hurdles':[],'actual_expected_missing_before_current_admission':[.0075,.0125],'prior_handoff':rel(P/'next_confirmation_admission_requirements.json'),'prior_handoff_sha256':sha(P/'next_confirmation_admission_requirements.json'),'current_pair_differs_from_prior_metadata_only_backup':True,'definition_novelty_distinct_from_code_admission':True,'before_any_current_reserve_or_outcomes':True,'financial_or_account_evaluations':0})
+for name,source in [('candidate_completed_fold_audit_plan.json','audit_candidate_30day_recovery.py'),('l4h02_completed_fold_audit_plan.json','audit_l4h02_30day_recovery.py')]:
+ q=copy.deepcopy(rd(P/name));q.update(recorded_utc=now(),planned_source_sha256=sha(R/source),unchanged_original_auditor_sha256=sha(R/'audit_incremental.py'));put(R/name,q)
+put(R/'next_L4_completed_fold_audit_contract.json',{'recorded_utc':now(),'next_window_utc':['2026-12-02T22:10:00Z','2026-12-03T00:10:00Z'],'completed_30day_folds_expected':1,'same_original_plan_and_fullNAV_prefix_required':True,'no_next_account_calculations':True,'next_daily_event_expected_utc':'2026-12-03T00:01:00Z','next_funding_requires_real_GET_and_own_once_counts':True})
+a=copy.deepcopy(rd(P/'source_adaptation.json'));a.update(recorded_utc=now(),copied_from=rel(P),source_copy_inventory=rel(R/'source_copy_inventory.json'),actual_new_code_domain_values=[.0075,.0125],current_BTC_confirmation_hurdles=[.0025,.0075,.0125],current_first_actual_source_count=29,original_accounts_current_windows={'SMA_C':['2026-12-02T18:30:00Z','2026-12-02T20:30:00Z'],'L4_FEWM':['2026-12-02T20:10:00Z','2026-12-02T22:10:00Z']},original_mark_only_sources={name:{'template':rel(P/name),'template_sha256':sha(P/name),'adapted_sha256':sha(R/name)} for name in ['forward.py','audit_forward.py','forward_registry.py']},frozen_kernel_byteexact={name:sha(R/name) for name in ['engine.py','core391_tail_safe.py','market.py','portfolio.py','audit_native.py','observe_l4h02.py','observe_fewm.py','audit_incremental.py','saved_path_schema_units.py']},byteexact_original_sources=[rel(R/name) for name in ['engine.py','core391_tail_safe.py','market.py','portfolio.py','audit_native.py','observe_l4h02.py','observe_fewm.py','audit_incremental.py']});put(R/'source_adaptation.json',a)
+for name in unchanged:assert (R/name).read_bytes()==(P/name).read_bytes(),name
+# Retain the expected actual synthetic failure before admission; no market or book calls.
+PYEX='/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python';cmd=[PYEX,'-B',str(R/'domain_primitives.py')];z=subprocess.run(cmd,cwd=ROOT,env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1'},capture_output=True,text=True);log=R/'primitive_pre_admission_red.log';log.write_text(z.stdout+z.stderr)
+assert z.returncode==1 and 'BTC_PREDECLARED_CONFIRMATION_HURDLES_NOT_ADMITTED: [0.0075, 0.0125]' in z.stderr and 'FileNotFoundError' not in z.stderr
+put(R/'primitive_pre_admission_red.json',{'command':cmd,'exit_code':z.returncode,'expected_missing_domain_failure':True,'actual_expected_missing_hurdles':[.0075,.0125],'test_source_sha256':sha(R/'domain_primitives.py'),'log':rel(log),'log_sha256':sha(log),'before_any_reserve_or_economic_work':True})
+adapt=[]
+for name,replacements in guards.items():
+ source=(R/name).read_text();oldhash=sha(R/name)
+ for before_text,after in replacements:assert source.count(before_text)==1;source=source.replace(before_text,after)
+ (R/name).write_text(source);adapt.append({'path':rel(R/name),'before_sha256':oldhash,'after_sha256':sha(R/name),'changes':replacements})
+put(R/'confirmation_guard_adaptation.json',{'actual_expected_Red_exit_code':1,'extended_guard_sites':3,'rows':adapt,'no_money_or_ETH_formula_changes':True,'before_any_reserve_or_economic_work':True})
+for file in R.glob('*.py'):ast.parse(file.read_text(),filename=str(file))
+print(json.dumps({'source_scaffolded':54,'new_BTC_hurdles':[.0075,.0125],'grid':[.0025,.0075,.0125],'expected_actual_admission_red':z.returncode,'admission_guard_sites':3,'money_kernels_unchanged':True,'accounts_current_all_daily_funding0':True},ensure_ascii=False))

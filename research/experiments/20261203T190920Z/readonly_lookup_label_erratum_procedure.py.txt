@@ -1,0 +1,30 @@
+import datetime,hashlib,json
+from pathlib import Path
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261203T190920Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));now=lambda:datetime.datetime.now(datetime.timezone.utc).isoformat();put=lambda p,v:p.write_text(json.dumps(v,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
+d=rd(F/(R.name+'.json'));assert d['native_financial_and_accounts_pipeline_receipt']['exit_code']==0
+binding=rd(R/'code_binding_before_evaluation.json');path=R/'combination_prior_lookup.json';original_hash=sha(path);assert binding['immutable_source_sha256'][rel(path)]==original_hash
+plan=rd(R/'plan.json');report_hash=sha(R/'report.json');forward_hash=sha(R/'forward_report.json');lookup=rd(path);bad=[x for x in lookup['rows'] if 'BTC_entry_volatility_ceiling' in x];assert len(bad)==9
+by_cell={(z['W'],z['K']):z for z in plan['grid']};refs={z['fingerprint']:z for z in [*rd(R/'batch.json'),*plan['read_only_references'].values()]};correct=[];rejected=0
+
+def valid_label(row):
+ assert 'BTC_directional_confirmation_hurdle' in row and 'BTC_entry_volatility_ceiling' not in row
+for row in bad:
+ try:valid_label(row)
+ except AssertionError:rejected+=1
+ else:raise AssertionError('original misleading axis label was not detected')
+ w,k=row['BTC_entry_volatility_ceiling'],row['ETH_EWM_trend_window_days'];grid=by_cell[w,k];sp=rd(ROOT/grid['spec']);fps=[x['fingerprint'] for x in sp['components']];bq=rd(ROOT/refs[fps[0]]['spec'])['parameters'];eq=rd(ROOT/refs[fps[1]]['spec'])['parameters']
+ assert bq['entry_directional_confirmation_hurdle']==w and bq['entry_volatility_ceiling']==.0275 and bq['entry_volatility_window_days']==10 and eq['trend_lookback_days']==k
+ assert row['matches']==([grid['fingerprint']] if grid['readonly'] else [])
+ view={'BTC_directional_confirmation_hurdle':w,'ETH_EWM_trend_window_days':k,'matches':row['matches']};valid_label(view);correct.append(view)
+assert rejected==9
+view=R/'combination_prior_lookup_corrected_axis_view.json';put(view,{'recorded_utc':now(),'original_bound_lookup':rel(path),'original_bound_lookup_sha256':original_hash,'scope':'Label-corrected view of already saved pre-reserve graph-availability rows;no registry lookup or economic calculation rerun.','fixed_BTC_entry_volatility_ceiling':.0275,'fixed_BTC_entry_volatility_window_days':10,'rows':correct,'no_new_result_or_configuration':True})
+source=R/'readonly_lookup_label_erratum_procedure.py.txt';source.write_bytes(Path(__file__).read_bytes())
+proof=R/'lookup_axis_metadata_erratum.json';put(proof,{'passed':True,'recorded_utc':now(),'detection_stage':'Post-evaluation readonly review;original bound table and source kept unchanged.','original_bound_lookup':rel(path),'original_bound_lookup_sha256':original_hash,'incorrect_diagnostic_axis_key':'BTC_entry_volatility_ceiling','actual_axis':'BTC_directional_confirmation_hurdle','actual_values':plan['axes']['BTC_CONFIRM_HURDLE'],'actual_fixed_volatility_ceiling':.0275,'affected_saved_diagnostic_rows':9,'negative_label_checks_rejected':rejected,'corrected_view':rel(view),'corrected_view_sha256':sha(view),'actual_child_parameters_and_component_graphs_verified':True,'prebound_sources_and_specs_and_lookup_not_rewritten':True,'report_sha256_unchanged':report_hash,'SMA_report_sha256_unchanged':forward_hash,'post_evaluation_source':rel(source),'post_evaluation_source_sha256':sha(source),'new_financial_or_account_or_publicGET_evaluations':0})
+req=R/'next_round_research_definition_metadata_requirements.json';put(req,{'recorded_utc':now(),'current_erratum':rel(proof),'current_erratum_sha256':sha(proof),'next_template_source':rel(R/'freeze_confirmation.py'),'next_template_source_sha256':sha(R/'freeze_confirmation.py'),'required_before_next_freeze_or_binding':'Rename only the saved graph-lookup diagnostic axis key from BTC_entry_volatility_ceiling to BTC_directional_confirmation_hurdle. Preserve actual fixed volatility cap and complete spec rules.','original_current_lookup_and_bound_source_must_remain_unchanged':True,'check_next_saved_diagnostic_labels_against_authoritative_complete_child_specs_before_any_next_reserve':True,'new_financial_or_account_or_publicGET_evaluations':0})
+n=rd(R/'next_research_state.json');n['next_research_definition_metadata_requirements']={'path':rel(req),'sha256':sha(req)};put(R/'next_research_state.json',n)
+for name in ['final_documentation_verification.json','reproduction_actual.json']:
+ q=rd(R/name);q['current_post_evaluation_lookup_axis_erratum']={'path':rel(proof),'sha256':sha(proof),'original_bound_file_preserved':True,'new_financial_or_account_or_publicGET_evaluations':0};put(R/name,q)
+with (R/'result.md').open('a') as out:out.write('\n辅助查重字段勘误：冻结前保存的combination_prior_lookup.json中9个组合行沿用了BTC_entry_volatility_ceiling旧键，数值实际为方向确认门槛。完整spec、登记指纹、模型输入与实际计算一致，波动率上限始终0.0275；原冻结表和源码原字节保留。正确标签视图及9行原错误标签拒绝检查见lookup_axis_metadata_erratum.json与combination_prior_lookup_corrected_axis_view.json。下轮必须在freeze/绑定/reserve前修正这个辅助键名；未重算任何策略或账户。\n')
+assert report_hash==sha(R/'report.json')==d['first_financial_report_sha256'] and forward_hash==sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256']
+assert all(sha(ROOT/p)==h for p,h in {**binding['source_sha256'],**binding['immutable_source_sha256']}.items())
+print(json.dumps({'passed':True,'observed_bad_lookup_labels':9,'original_bad_label_negative_checks':9,'corrected_view_saved':True,'original_bound_bytes_and_financial_results_unchanged':True,'new_economic_or_account_or_publicGET_runs':0}))
