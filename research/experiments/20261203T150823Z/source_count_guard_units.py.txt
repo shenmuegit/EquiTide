@@ -1,0 +1,15 @@
+"""Execute actual collector cardinality guards on real prebinding metadata before reserve."""
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261203T150823Z';P=ROOT/'research/experiments/20261203T130751Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));put=lambda p,z:p.write_text(json.dumps(z,ensure_ascii=False,indent=2)+'\n')
+assert not (R/'report.json').exists() and not (R/'reserve_batches').exists();q=rd(R/'all_actual_funding_prebinding.json');firsts={x['key']:rd(ROOT/x['path']) for x in q['sources']};assert len(firsts)==q['source_count']==29
+
+def assertion(path):
+ nodes=[n for n in ast.parse(path.read_text()).body if isinstance(n,ast.Assert) and 'len(firsts)' in ast.unparse(n.test)];assert len(nodes)==1;return compile(ast.Module(body=nodes,type_ignores=[]),str(path)+'[cardinality guard only]','exec')
+ns={'firsts':firsts,'R':R,'rd':rd};exec(assertion(R/'collect.py'),dict(ns));bad=dict(ns);bad['firsts']=dict(list(firsts.items())[:-1])
+for code,fixture in [(assertion(R/'collect.py'),bad),(assertion(P/'collect.py'),ns)]:
+ try:exec(code,fixture)
+ except AssertionError:pass
+ else:raise AssertionError('Missing-source or real prior obsolete guard fixture accepted')
+put(R/'source_count_guard_before_reserve.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'before_any_reserve_or_evaluation':True,'actual_29_current_guard_passed':True,'missing_one_source_rejected':True,'actual_prior_stale28_guard_rejected_real29':True,'current_source':rel(R/'collect.py'),'current_source_sha256':sha(R/'collect.py'),'prior_fixture':rel(P/'collect.py'),'prior_fixture_sha256':sha(P/'collect.py'),'actual_funding_index_sha256':sha(R/'all_actual_funding_prebinding.json'),'new_financial_or_account_or_publicGET_evaluations':0});(R/'source_count_guard_units.py.txt').write_bytes(Path(__file__).read_bytes());print('PASS actual29/current guard;missing-source fault and real prior28 guard reject;before reserve;0 money/account/GET')
