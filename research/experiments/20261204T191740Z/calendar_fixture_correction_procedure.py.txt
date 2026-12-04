@@ -1,0 +1,13 @@
+from pathlib import Path
+import json,hashlib,shutil
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261204T191740Z';sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,d:p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n');rel=lambda p:str(p.relative_to(ROOT))
+assert not (R/'code_binding_before_evaluation.json').exists() and not (R/'report.json').exists() and not (R/'command_receipts/reserve.json').exists()
+f=R/'pre_reserve_failures/calendar_next_LF_midnight';f.mkdir(parents=True,exist_ok=False)
+src=R/'calendar_primitives.py';original=src.read_bytes();(f/'calendar_primitives.py.txt').write_bytes(original)
+for p in [R/'command_receipts/calendar_green.json',R/'command_receipts/calendar_green_0.log']:shutil.move(str(p),str(f/p.name))
+rec={'stage':'calendar_green','native_chunk':'69c0f8','initial_native_chunk':'c6ef5a','native_session_id':91919,'exit_code':1,'evidence':rel(f),'reason':'Unit fixture incorrectly expected next LF daily zero; actual next LF22:10..00:10 crosses Dec4_00:01. Actual collector correctly derives event. Current window no daily or funding. Fix only next-window expected metadata before reserve.','original_source_sha256':hashlib.sha256(original).hexdigest(),'no_economic_or_account_calculations':True}
+s=original.decode();old="want={'SMA':[],'candidate':[],'l4h02':[],'fewm':[]}";new="want={'SMA':[],'candidate':[],'l4h02':['2026-12-04T00:01:00Z'],'fewm':['2026-12-04T00:01:00Z']}";assert s.count(old)==1;src.write_text(s.replace(old,new));rec['fixed_source_sha256']=sha(src);put(f/'failure_and_fix.json',rec)
+d=json.loads((R/'pre_reserve_edit_attempts.json').read_text());d['failed_current_adaptation_attempts'].append(rec);put(R/'pre_reserve_edit_attempts.json',d)
+a=json.loads((R/'source_adaptation.json').read_text());a['calendar_fixture_before_reserve_fix']=rec;put(R/'source_adaptation.json',a)
+(R/'calendar_fixture_correction_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'corrected':True,'before_any_reservation':True,'actual_failure_preserved':rel(f),'money_or_account_calls':0}))
