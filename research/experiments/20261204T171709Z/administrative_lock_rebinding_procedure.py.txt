@@ -1,0 +1,20 @@
+import ast,hashlib,json
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261204T171709Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,z:p.write_text(json.dumps(z,ensure_ascii=False,indent=2)+'\n');rel=lambda p:str(p.relative_to(ROOT));d=rd(F/(R.name+'.json'));pid=d['broker_pid'];assert pid==823774 and any('FLOCK' in x and str(pid) in x.split() for x in Path('/proc/locks').read_text().splitlines());b=rd(R/'code_binding_before_evaluation.json');assert not(R/'fewm_observation').exists() and not(R/'candidate_observation').exists() and not(R/'forward_report.json').exists()
+class NormalizePID(ast.NodeTransformer):
+ def __init__(self):self.n=0
+ def visit_Assign(self,n):
+  if any(isinstance(t,ast.Name) and t.id=='PID' for t in n.targets):self.n+=1;n.value=ast.Constant(value='CURRENT_EXCLUSIVE_MAIN_FLOCK_PID')
+  return self.generic_visit(n)
+rows=[]
+for name,old in [('observe_fewm.py',"PID=json.loads((R/'startup.json').read_text())['branch_lock_broker_pid']"),('observe_candidate.py',"PID=json.loads((R/'startup.json').read_text())['branch_lock_broker_pid']"),('archive_registry.py',"PID=start['branch_lock_broker_pid']"),('checks.py',"PID=st['branch_lock_broker_pid']")]:
+ src=R/name;code=src.read_text();assert code.count(old)==1;new=code.replace(old,'PID='+str(pid));a,z=NormalizePID(),NormalizePID();x,y=a.visit(ast.parse(code)),z.visit(ast.parse(new));assert a.n==z.n==1 and ast.dump(x,include_attributes=False)==ast.dump(y,include_attributes=False);dest=R/(src.stem+'_lock_rebound.py.txt');assert not dest.exists();dest.write_text(new);rows.append({'original':rel(src),'original_sha256':sha(src),'rebound':rel(dest),'rebound_sha256':sha(dest),'only_current_exclusive_lock_PID_assignment_changed_AST_verified':True})
+original=R/'commands.py';code=original.read_text();mapping={Path(z['original']).name:Path(z['rebound']).name for z in rows};new=code
+for old,newname in mapping.items():assert old in new;new=new.replace("'"+old+"'","'"+newname+"'")
+class NormalizeTargets(ast.NodeTransformer):
+ def visit_Constant(self,n):
+  if isinstance(n.value,str) and n.value in mapping.values():n.value=next(k for k,v in mapping.items() if v==n.value)
+  return n
+assert ast.dump(ast.parse(code),include_attributes=False)==ast.dump(NormalizeTargets().visit(ast.parse(new)),include_attributes=False);dest=R/'commands_lock_rebound.py.txt';dest.write_text(new);rows.append({'original':rel(original),'original_sha256':sha(original),'rebound':rel(dest),'rebound_sha256':sha(dest),'only_four_dispatch_targets_and_candidate_command_name_metadata_changed_AST_verified':True})
+assert all(sha(ROOT/p)==h for p,h in {**b['source_sha256'],**b['immutable_source_sha256']}.items());put(R/'post_evaluation_lock_rebinding_binding.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'before_remaining_FEWM_candidate_SMA_reservations':True,'created_after_financial_results_disclosed':True,'remaining_observations_not_yet_executed':True,'new_administrative_sources':rows,'source_sha256':{z['rebound']:z['rebound_sha256'] for z in rows},'original_binding':rel(R/'code_binding_before_evaluation.json'),'original_binding_sha256':sha(R/'code_binding_before_evaluation.json'),'original_source_sha256':b['source_sha256'],'original_immutable_inputs_sha256':b['immutable_source_sha256'],'first_financial_report_sha256':sha(R/'report.json'),'replacement_lock_authority':rd(R/'lock_recovery_authority.json'),'all_original_54_sources_and537_inputs_preserved':True,'no_completed_financial_or_account_window_replays':True,'new_financial_or_account_or_publicGET_evaluations':0});(R/'administrative_lock_rebinding_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'new_administrative_sources':len(rows),'only_PID_and_dispatch_metadata_changed':True,'original_sources_and_inputs_unchanged':True,'new_financial_or_account_executions':0}),flush=True)

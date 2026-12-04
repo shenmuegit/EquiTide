@@ -1,0 +1,14 @@
+import fcntl,json,os,subprocess,time
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();assert str(ROOT)=='/home/desktop/Documents/Codex/EquiTide' and subprocess.check_output(['git','rev-parse','--show-toplevel'],cwd=ROOT,text=True).strip()==str(ROOT)
+F=ROOT/'.git/automation_proofs';rid='20261204T171709Z';master=F/(rid+'.json');release=F/(rid+'.release');assert not release.exists();d=json.loads(master.read_text());assert d['broker_pid']==817129 and not Path('/proc/817129').exists()
+with (ROOT/'research/automation/branch.lock').open('a+') as lock:
+ print('Waiting to reacquire exclusive main branch FLOCK',flush=True);fcntl.flock(lock,fcntl.LOCK_EX)
+ d=json.loads(master.read_text());authority={'pid':os.getpid(),'root':str(ROOT),'reacquired_utc':datetime.now(timezone.utc).isoformat(),'original_dead_broker_pid':817129,'original_broker_native_exit':{'session':84260,'chunk':'59afea','exit_code':143},'original_lock_continuity_broken':True,'gap_duration_and_root_cause_unproven':True,'launch':'exec python3 -u -B;tty=true,login=false;no signal handling changes','release':str(release)}
+ d['original_broker_pid']=817129;d['original_broker_session_id']=84260;d['original_broker_native_exit']=authority['original_broker_native_exit'];d['broker_pid']=os.getpid();d['recovery_lock_authority']=authority;d['status']='replacement_lock_held_original_pipeline_paused';master.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n');(F/(rid+'_recovery_holder.json')).write_text(json.dumps(authority,indent=2)+'\n');print(json.dumps(authority),flush=True)
+ last=time.monotonic()
+ while not release.exists():
+  time.sleep(.5)
+  if time.monotonic()-last>=30:print('replacement FLOCK held pid='+str(os.getpid()),flush=True);last=time.monotonic()
+ d=json.loads(master.read_text());assert d['native_publication_receipt']['exit_code']==0 and d['native_shared6_under_original_flock_receipt']['exit_code']==0;fcntl.flock(lock,fcntl.LOCK_UN);print('replacement FLOCK released after verified publication and shared blobs',flush=True)
