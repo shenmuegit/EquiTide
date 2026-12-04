@@ -1,0 +1,31 @@
+import copy,json,sys,hashlib
+from pathlib import Path
+from decimal import Decimal
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261204T151638Z';sys.path.insert(0,str(ROOT/'research/automation'));import registry as reg
+rs=reg.read_records(ROOT/'research/automation/registry.jsonl');baseB=rs['41de4309229b892489a07574af07a73ae93229a35c118558ed60362285e90c89']['spec'];baseE=rs['a34c0bd6e523db4188b1b6f27d2e8efec9b679106ae19d9cd97438b6dbae3984']['spec'];banks={};reqs={}
+for asset,vals in [('BTC',[.000625,.00125,.0025,.00375,.004375,.005,.0075,.01,.0125,.0175]),('ETH',[3,5,7,9,11,13,15,16,17,19,21,23,25,27,29])]:
+ for v in vals:
+  sp=baseB if asset=='BTC' else baseE;q=copy.deepcopy(sp['parameters'])
+  if asset=='BTC':q['entry_directional_confirmation_hurdle']=v
+  else:q.update(trend_lookback_days=v,trend_window_days=v,trend_decay_numerator=v-1,trend_decay_denominator=v+1)
+  ms=[]
+  for fp,z in rs.items():
+   old=z.get('spec',{});p=old.get('parameters',{})
+   if old.get('universe')==sp['universe'] and all(q.get(k)==p.get(k) for k in set(q)|set(p) if k not in {'persistence','prior_370day_source_fingerprint'}):ms.append({'fingerprint':fp,'status':z['status'],'result_available':z.get('result_available',False),'report':z.get('report'),'report_sha256':z.get('report_sha256')})
+  a=[z for z in ms if z['result_available'] or z['status']=='reserved'];assert len(a)<=1
+  banks[asset,v]=a[0]['fingerprint'] if a and a[0]['result_available'] else None;reqs[asset,v]={'asset':asset,'axis':'entry_directional_confirmation_hurdle' if asset=='BTC' else 'trend_lookback_days','value':v,'universe':sp['universe'],'complete_parameters':q,'matches':ms,'fingerprint':banks[asset,v]}
+def key(cs):
+ d={}
+ for c in cs:d[c['fingerprint']]=d.get(c['fingerprint'],Decimal(0))+Decimal(str(c['weight']))
+ return tuple(sorted(d.items()))
+idx={}
+for fp,z in rs.items():
+ sp=z.get('spec',{});q=sp.get('parameters',{})
+ if sp.get('kind')=='combination' and q.get('start_utc')=='2025-10-19T00:01:00Z' and q.get('end_utc')=='2026-11-14T00:01:00Z' and (z.get('result_available') or z['status']=='reserved'):idx.setdefault(key(sp['components']),[]).append({'fingerprint':fp,'status':z['status'],'result_available':z.get('result_available',False),'report':z.get('report'),'parameters':q,'logic':sp.get('logic')})
+rows=[]
+for (asset,w),bf in banks.items():
+ if asset!='BTC':continue
+ for (a,k),ef in banks.items():
+  if a!='ETH':continue
+  cs=[{'fingerprint':bf,'weight':1},{'fingerprint':ef,'weight':1}];matches=idx.get(key(cs),[]) if bf and ef else [];rows.append({'W':w,'K':k,'components':cs,'matches':matches,'both_actual':bool(bf and ef),'new_graph_required':not matches})
+out={'passed':True,'all_registry_IDs_read':len(rs),'native_requests':list(reqs.values()),'grid':rows,'new_financial_or_account_evaluations':0,'selection_uses_current_performance':False};(R/'expanded_existing_bank_graph_availability.json').write_text(json.dumps(out,indent=2)+'\n');print('NATIVE',[(a,v,bool(fp)) for (a,v),fp in banks.items()]);print('MISSING_BOTH_ACTUAL',[(z['W'],z['K']) for z in rows if z['both_actual'] and z['new_graph_required']])

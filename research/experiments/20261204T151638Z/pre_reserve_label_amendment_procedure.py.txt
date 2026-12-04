@@ -1,0 +1,29 @@
+import ast,json,hashlib,shutil
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261204T151638Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,z:p.write_text(json.dumps(z,ensure_ascii=False,indent=2)+'\n');rel=lambda p:str(p.relative_to(ROOT));assert not (R/'report.json').exists() and not (R/'reserve_batches').exists()
+D=R/'pre_reserve_metadata_corrections';D.mkdir();files=['review_joint_economics.py','collect.py','final_readonly_review.py','metadata_label_units.py','source_count_guard_before_reserve.json','code_binding_before_evaluation.json','command_receipts/bind.json','command_receipts/bind_0.log','command_receipts/units_bound.json']
+for name in files:
+ q=D/name;q.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(R/name,q)
+p=R/'review_joint_economics.py';t=p.read_text().replace("'BTC_confirmation_hurdle_fraction':.0025","'BTC_confirmation_hurdle_fraction':c['W']").replace("'BTC_return_hurdle':c['W']","'BTC_return_hurdle':.03");ast.parse(t);p.write_text(t)
+p=R/'collect.py';t=p.read_text().replace('BTC主趋势入场门槛 × ETH有限EWM窗口','BTC方向确认门槛 × ETH有限EWM窗口').replace('最大ETH窗口29+lag3=32','本轮最大ETH窗口27+lag3=30').replace('BTC主ROC29日，确认5日25bp、入场2.75/3/3.25%/退出0.5%、波动10日上限.0275固定；ETH EWM3/16/29日','BTC主ROC29日入场3%/退出0.5%、波动10日上限.0275固定，确认5日门槛12.5/25/37.5bp；ETH EWM5/16/27日').replace('默认3%位于本轮邻域内部','默认确认25bp位于本轮邻域内部').replace('BTC主入场门槛比例','BTC确认门槛比例');ast.parse(t);p.write_text(t)
+p=R/'final_readonly_review.py';t=p.read_text().replace('默认BTC入场门槛0.03（退出.005、方向确认5日25bp、波动上限.0275固定）','默认BTC确认门槛25bp（主ROC29日入场.03、退出.005、确认5日、波动上限.0275固定）').replace('same_ETHEWMWindow_BTCEntryH003_control','same_ETHEWMWindow_BTCConfirmH0025_control');p.write_text(t)
+p=R/'metadata_label_units.py';t=p.read_text();i=t.index("put(R/'metadata_label_verification.json'");extra="""# Check actual financial comparison dictionary labels against both varied and fixed child parameters.
+review_tree=ast.parse((R/'review_joint_economics.py').read_text());fn=next(x for x in review_tree.body if isinstance(x,ast.FunctionDef) and x.name=='compare');assign=next(x for x in ast.walk(fn) if isinstance(x,ast.Assign) and isinstance(x.value,ast.Dict));select={'BTC_confirmation_hurdle_fraction','BTC_return_hurdle'};actual=ast.Dict(keys=[k for k in assign.value.keys if isinstance(k,ast.Constant) and k.value in select],values=[v for k,v in zip(assign.value.keys,assign.value.values) if isinstance(k,ast.Constant) and k.value in select]);assert len(actual.keys)==2
+for cell in p['grid']:
+ got=eval(compile(ast.Expression(actual),'<actual comparison metadata>','eval'),{'c':cell});assert got=={'BTC_confirmation_hurdle_fraction':cell['W'],'BTC_return_hurdle':.03}
+""";t=t[:i]+extra+t[i:];ast.parse(t);p.write_text(t)
+# Cardinality guard is re-executed AST-only;no collector or market calls.
+p=R/'source_count_guard_before_reserve.json';z=rd(p);src=R/'collect.py';nodes=[n for n in ast.walk(ast.parse(src.read_text())) if isinstance(n,ast.Assert) and 'len(firsts)' in ast.unparse(n)];assert len(nodes)==1;code=compile(ast.Module(body=nodes,type_ignores=[]),str(src)+'[cardinality-only]','exec');f=rd(R/'all_actual_funding_prebinding.json');ns={'firsts':{q['key']:rd(ROOT/q['path']) for q in f['sources']},'rd':rd,'R':R};exec(code,ns)
+try:exec(code,{**ns,'firsts':dict(list(ns['firsts'].items())[:-1])})
+except AssertionError:pass
+else:raise AssertionError('missing real source not rejected')
+z.update(current_source_sha256=sha(src),rechecked_after_pre_reserve_label_amendment=True);put(p,z)
+put(D/'correction.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'before_any_current_reserve_or_financial_or_account_execution':True,'actual_failed_native_commands':0,'reason':'Final metadata inspection found comparison row labeling confirmation as fixed and mainH as W,plus leftover prose. Rebound metadata only before reserve;monetary calculations and signals unchanged. Added actual comparison dictionary AST check for every selected grid cell.','originals':{rel(q):sha(q) for q in D.rglob('*') if q.is_file()},'corrected':{n:sha(R/n) for n in ['review_joint_economics.py','collect.py','final_readonly_review.py','metadata_label_units.py','source_count_guard_before_reserve.json']},'new_financial_or_account_or_publicGET_evaluations':0})
+for n in ['bind.json','bind_0.log','units_bound.json',*[p.name for p in (R/'command_receipts').glob('units_bound_*.log')]]:
+ p=R/'command_receipts'/n
+ if p.exists():
+  q=D/'command_receipts'/n
+  if not q.exists():shutil.copyfile(p,q)
+  p.unlink()
+(R/'pre_reserve_label_amendment_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('PASS metadata amended before anyreserve;prior binding and receipts retained;no financial source formula changes')

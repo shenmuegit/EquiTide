@@ -1,0 +1,92 @@
+import ast,copy,hashlib,json,os,subprocess
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();RID='20261204T151638Z';R=ROOT/'research/experiments'/RID;P=ROOT/'research/experiments/20261204T131536Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));now=lambda:datetime.now(timezone.utc).isoformat();put=lambda p,z:p.write_text(json.dumps(z,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
+def write(n,s):ast.parse(s);(R/n).write_text(s)
+def ch(s,a,b):assert a in s,a[:130];return s.replace(a,b)
+d=rd(F/(RID+'.json'));assert rd(R/'command_receipts/bootstrap.json')['passed'];inv=rd(R/'initial_existing_bank_graph_inventory.json');assert inv['new_parent_count']==4 and inv['new_native_count']==0;WS=[.00125,.0025,.00375];KS=[5,16,27];PID=d['broker_pid'];rows=[]
+frozen=['engine.py','core391_tail_safe.py','market.py','portfolio.py','audit_native.py','engine_extended.py','observe_l4h02.py','observe_fewm.py','audit_incremental.py','saved_path_schema_units.py']
+for z in rd(P/'source_copy_inventory.json')['rows']:
+ n=Path(z['destination']).name
+ if n=='bootstrap.py':continue
+ src=P/n;s=src.read_text()
+ if n not in frozen:s=s.replace('20261204T111434Z',P.name).replace('BTC_ENTRY_HURDLE','BTC_CONFIRM_HURDLE')
+ write(n,s);rows.append({'source':rel(src),'source_sha256':sha(src),'destination':rel(R/n)})
+put(R/'source_copy_inventory.json',{'recorded_utc':now(),'before_any_reserve_or_evaluation':True,'source_count':len(rows),'rows':rows})
+for n in ['prior_primitive_evidence_reuse.json','prior_alias_schema_evidence_reuse.json','prior_metadata_erratum_evidence_reuse.json','candidate_completed_fold_audit_plan.json','l4h02_completed_fold_audit_plan.json','next_L4_completed_fold_audit_contract.json','pre_reserve_transport_policy.json']:
+ x=rd(P/n);x['recorded_utc']=now();put(R/n,x)
+for n in ['candidate_completed_fold_audit_plan.json','l4h02_completed_fold_audit_plan.json']:
+ x=rd(R/n);x['planned_source_sha256']=sha(R/('audit_candidate_30day_recovery.py' if n.startswith('candidate') else 'audit_l4h02_30day_recovery.py'));put(R/n,x)
+put(R/'startup.json',{'round':RID,'recorded_utc':now(),'base_commit':d['base_sha'],'base_sha':d['base_sha'],'branch':'main','working_directory':str(ROOT),'branch_lock_broker_pid':PID,'branch_lock_file':'research/automation/branch.lock','original_broker_session':d['broker_session_id'],'no_real_orders':True,'no_subagents':True});put(R/'startup_transport_record.json',{'root_verified_native':'0d4155','git_fetch_success':True,'remote_heads_only_main':True,'remote_heads_actual':d['remote_heads'].splitlines(),'local_remote_equal':True,'base_sha':d['base_sha'],'original_untracked':['data/normalized'],'broker_pid':PID,'broker_session':d['broker_session_id'],'no_economic_or_account_work':True})
+requests=copy.deepcopy(inv['native_requests'])
+for req in requests:req['reuse_existing_actual_result_if_available_next_round']=True
+hyp='复用BTC确认5日门槛12.5/25/37.5bp与ETH有限EWM5/16/27日六个完整策略银行，计算预定3×3网格中缺失的四个交叉组合（BTC确认12.5/37.5bp各配ETH5/27）。BTC主ROC29日入场3%、退出.005、波动10日cap.0275及ETH其他完整规则固定；确认仅用于新建或反向仓位，严格direction×recentROC>门槛，同向续持不重复门禁。旧五组合和两币匹配持有银行只读复用，不重跑任何原生组件。原始权重[1,1]为完整3750+15000USDT银行金额净值相加，资本20:80，固定目标1000+4000=5000/总初始资本26.667%，不归一化、不缩放旧q/NAV，不转账、再平衡、交叉保证金或新增父订单。'
+decl={'recorded_utc':now(),'choice_basis':'Complete a missing cross-product of independently already evaluated BTC confirmation hurdles and ETH finite EWM windows. Fixed all definitions and graph availability before current outcomes;no new native simulation.','selection_uses_current_performance':False,'ordered_definition_only_priorities':[{'BTC_axis':'entry_directional_confirmation_hurdle','BTC_values':WS,'BTC_default':.0025,'fixed_BTC_return_hurdle':.03,'fixed_BTC_main_ROC_days':29,'fixed_BTC_exit_buffer_fraction':.005,'fixed_BTC_confirmation_lookback_days':5,'fixed_BTC_entry_volatility_window_days':10,'fixed_BTC_entry_volatility_ceiling':.0275,'ETH_axis':'trend_lookback_days','ETH_values':KS,'ETH_default':16}],'complete_native_requests':requests,'BTC_confirmation_hurdle_values':WS,'raw_bank_weights':[1,1],'capitals_usdt':[3750,15000],'initial_entry_targets_usdt':[1000,4000],'same_reused_development_boundaries':['2025-10-19T00:01:00Z','2026-11-14T00:01:00Z'],'existing33warmup_sufficient':True,'current_new_native_models':0,'current_new_parent_models':4,'all_six_native_banks_already_actual_and_must_be_reused':True,'future_all_actual_variants_require_fresh_full_registry_lookup_complete_spec_reserve_then_compute_and_finish':True,'no_next_financial_or_account_calculations':True};put(R/'next_direction_predeclaration.json',decl)
+x=rd(P/'research_design.json');x.update(recorded_utc=now(),hypothesis=hyp,selection_uses_current_performance=False,prior_saved_interpretation=rel(P/'current_hypothesis_interpretation.json'),prior_predeclared_source=rel(R/'initial_existing_bank_graph_inventory.json'),prior_predeclared_source_sha256=sha(R/'initial_existing_bank_graph_inventory.json'));put(R/'research_design.json',x)
+put(R/'initial_BTC_entry_inventory.json',{'passed':True,'ordered_pairs':[[.00125,.00375]],'selected_pair':[.00125,.00375],'BTC_axis':'entry_directional_confirmation_hurdle','all_registry_IDs_read':inv['all_registry_IDs_read'],'rows':[{'BTC_confirmation_hurdle':z['value'],'complete_parameters':z['complete_parameters'],'universe':z['universe'],'matches':z['matches'],'actual_or_reserved':True} for z in requests if z['asset']=='BTC'],'scope':'Current native results read only;only missing graphs reserved and evaluated.','new_financial_or_account_evaluations':0})
+put(R/'pre_reserve_edit_attempts.json',{'recorded_utc':now(),'failed_current_adaptation_attempts':[],'all_actual_failures_preserved':True,'no_economic_or_account_calculations':True});put(R/'current_cap_admission_resolution.json',{'passed':True,'recorded_utc':now(),'requested_domain':'No new native configuration;existing confirmation12.5/25/37.5bp BTC andETH5/16/27 actual banks','current_admission_extensions':0,'all_calculations_and_admission_lists_unchanged':True,'before_any_reserve_or_outcomes':True,'new_financial_or_account_evaluations':0});put(R/'predeclared_axis_metadata_resolution.json',{'passed':True,'recorded_utc':now(),'W':'BTC confirmation5day hurdle .00125/.0025/.00375; main29day hurdle .03 fixed','K':'ETH finiteEWM5/16/27','new_financial_or_account_evaluations':0})
+x=rd(P/'prior_declaration_basis_erratum.json');x.update(current_readonly_reuse_recorded_utc=now(),original_erratum=rel(P/'prior_declaration_basis_erratum.json'),original_erratum_sha256=sha(P/'prior_declaration_basis_erratum.json'));put(R/'prior_declaration_basis_erratum.json',x)
+fundold="{'SMA':0,'candidate':0,'l4h02':6,'fewm':6}";fundnew="{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}"
+for z in rows:
+ n=Path(z['destination']).name
+ if n in frozen:continue
+ t=(R/n).read_text()
+ if n=='freeze_confirmation.py':
+  t=t.replace('KS=[3,16,29]','KS=[5,16,27]').replace('k in [3,29]','k in [5,27]').replace("z['K']==3","z['K']==5").replace("'K':3","'K':5").replace('window3/16/29','window5/16/27')
+  t=t.replace('[.0275,.03,.0325]','[.00125,.0025,.00375]').replace('[.0275,.0325]','[.00125,.00375]').replace("'BTC':{.03:reuse(baseB,.03,None)}","'BTC':{.0025:reuse(baseB,.0025,None)}").replace("center=reuse(centerfps[0],.03,16,False)","center=reuse(centerfps[0],.0025,16,False)")
+  t=t.replace("'BTC_directional_confirmation_hurdle':.0025,'BTC_return_hurdle':w","'BTC_directional_confirmation_hurdle':w,'BTC_return_hurdle':.03")
+  t=t.replace("parent_BTCROC29H{w}_E0005_Confirm5H00025_","parent_BTCROC29H003_E0005_Confirm5H{w}_").replace('btc-main-entry-hurdle-eth-finite-ewm-passive-combination','btc-confirmation-hurdle-eth-finite-ewm-passive-combination')
+  t=t.replace('BTC main29day entry hurdles .0275/.03/.0325 =2.75/3/3.25 percent;exit.005,confirmation5day25bp','BTC confirmation5day hurdles .00125/.0025/.00375 =12.5/25/37.5bp;main29day entry.03,exit.005')
+  t=t.replace("z['W']==.0275","z['W']==.00125").replace("{'W':.0275,'K':3}","{'W':.00125,'K':3}").replace("{'W':.03,'K':16}","{'W':.0025,'K':16}").replace("z['W']==.03","z['W']==.0025")
+  t=t.replace("'BTC_return_hurdle_values':WS","'BTC_return_hurdle_fixed':.03").replace("BTC_confirmation_hurdle_fixed=.0025","BTC_confirmation_hurdle_values=WS").replace("p['execution_scope'].pop('BTC_confirmation_hurdle_fixed',None)","p['execution_scope'].pop('BTC_confirmation_hurdle_fixed',None)")
+ if n in ['sizing_units.py','axis_units.py','metadata_label_units.py']:
+  t=t.replace("diff<= {'return_hurdle'}","diff<= {'entry_directional_confirmation_hurdle'}")
+  t=t.replace("q['entry_directional_confirmation_hurdle']==.0025","q['entry_directional_confirmation_hurdle']==c['W']" if n=='sizing_units.py' else "q['entry_directional_confirmation_hurdle']==z['W']")
+  t=t.replace("q['return_hurdle']==c['W']","q['return_hurdle']==.03").replace("q['return_hurdle']==z['W']","q['return_hurdle']==.03")
+  for pref,row in [('q','row'),('b','z'),("ns['B']",'cell')]:
+   a=pref+"['BTC_entry_directional_confirmation_hurdle']" if pref=='q' else pref+"['entry_directional_confirmation_hurdle']"
+   t=t.replace(a+"==.0025",a+"=="+row+"['W']")
+  t=t.replace("q['BTC_return_hurdle']==row['W']","q['BTC_return_hurdle']==.03").replace("b['return_hurdle']==z['W']","b['return_hurdle']==.03").replace("ns['B']['return_hurdle']==cell['W']","ns['B']['return_hurdle']==.03")
+  t=t.replace("'BTC_entry_directional_confirmation_hurdle':.0025,'BTC_return_hurdle':z['W']","'BTC_entry_directional_confirmation_hurdle':z['W'],'BTC_return_hurdle':.03")
+  t=t.replace("x['BTC_directional_confirmation_hurdle']==.0025","x['BTC_directional_confirmation_hurdle'] in [.00125,.0025,.00375]").replace("x['BTC_return_hurdle'] in [.0275,.03,.0325]","x['BTC_return_hurdle']==.03").replace('assert len(legacy)==2','assert len(legacy)==1')
+  t=t.replace("'W_is_BTC_return_hurdle':True","'W_is_BTC_confirmation_hurdle':True").replace("'main_return_hurdles':[.0275,.03,.0325]","'main_return_hurdle_fixed':.03,'confirmation_hurdles':[.00125,.0025,.00375]").replace("'fixed_confirmation_hurdle':.0025,",'')
+  t=t.replace("row['W'] in [.0275,.0325]","row['W'] in [.00125,.00375]")
+ if n=='exports.py':
+  t=t.replace('ETH EWM3/16/29','ETH EWM5/16/27').replace('BTC main entry hurdle (fraction)','BTC 5-day confirmation hurdle (fraction)').replace('Existing BTC entry banks','Existing BTC confirmation banks').replace('BTC entries .0275/.03/.0325 (2.75/3/3.25%);ROC29,exit.005,Confirm5dayH.0025','BTC confirmation .00125/.0025/.00375 (12.5/25/37.5bp);ROC29H.03,exit.005,Confirm5day')
+ if n=='prepare.py':
+  t=t.replace('PID==761621',f'PID=={PID}').replace(fundold,fundnew).replace('SMA/C Dec3_12:30..14:30 daily0fund0;L4/FEWM Dec3_14:10..16:10 daily0fund6 each','SMA/C Dec3_14:30..16:30 daily0;candidatefund6,SMAfund0;L4/FEWM Dec3_16:10..18:10 daily0fund0')
+ if n=='boundary_units.py':
+  t=t.replace(fundold,fundnew)
+  t=t.replace("dec316['prior_unique_counts']=={a:{'1796313600000000000':0} for a in ['candidate','l4h02','fewm']}","dec316['prior_unique_counts']=={'candidate':{'1796313600000000000':0},'l4h02':{'1796313600000000000':6},'fewm':{'1796313600000000000':6}}")
+  t=t.replace("dec316['expected_current_increment_counts']=={'candidate':{'1796313600000000000':0},'l4h02':{'1796313600000000000':6},'fewm':{'1796313600000000000':6}}","dec316['expected_current_increment_counts']=={'candidate':{'1796313600000000000':6},'l4h02':{'1796313600000000000':0},'fewm':{'1796313600000000000':0}}")
+ if n=='collect.py':
+  t=t.replace(fundold,fundnew).replace('len(flows)==12','len(flows)==6').replace("z['account'] in ['l4h02','fewm']","z['account']=='candidate'").replace("dec316=={'candidate':0,'l4h02':6,'fewm':6}","dec316==dict.fromkeys(['candidate','l4h02','fewm'],6)")
+ if n=='final_handoff_note.py':t=t.replace('BTC主入场门槛 × ETH EWM窗口','BTC确认门槛 × ETH EWM窗口')
+ write(n,t)
+# Fresh synthetic directional-confirmation scope tests;no market replay.
+write('domain_primitives.py',r'''import copy,sys
+from fractions import Fraction as Q
+from decimal import Decimal as D
+import numpy as np
+from common import *
+P=ROOT/'research/experiments/20261204T131536Z';rd=lambda p:json.loads(p.read_text());base=rd(ROOT/rd(P/'plan.json')['read_only_references']['41de4309229b892489a07574af07a73ae93229a35c118558ed60362285e90c89']['spec']);eng=module(R/'engine_extended.py','current_confirmation_policy');old=module(P/'engine_extended.py','prior_confirmation_policy');i=33;wrong='--stale-entry' in sys.argv;rows=[]
+for h in [.00125,.0025,.00375]:
+ for rr in [-.035,0,.035]:
+  for recent in [-.005,-.003751,-.00375,-.003749,-.002501,-.0025,-.002499,-.001251,-.00125,-.001249,0,.001249,.00125,.001251,.002499,.0025,.002501,.003749,.00375,.003751,.005]:
+   closes=[D('100')]*80;closes[i-1]=D('100')*(D(1)+D(str(rr)))*(D(1)+D(str(recent)));closes[i-30]=D('100')*(D(1)+D(str(recent)));closes[i-6]=D('100')*(D(1)+D(str(rr)));r=Q(closes[i-1])/Q(closes[i-30])-1;recentq=Q(closes[i-1])/Q(closes[i-6])-1;m={'asset':'BTC','closes':closes,'frame':{'available_ts':1700000000000000000+np.arange(80*1440,dtype=np.int64)*MIN},'signal_funds':[]}
+   for actual in [-1,0,1]:
+    sp=copy.deepcopy(base);sp['parameters']['entry_directional_confirmation_hurdle']=.0025 if wrong else h;wanted,a=eng.decide(sp,m,i,actual);raw=1 if r>Q('.03') else -1 if r<Q('-.03') else 1 if actual==1 and r>Q('-.005') else -1 if actual==-1 and r<Q('.005') else 0;expected=0 if raw and raw!=actual and raw*recentq<=Q(str(h)) else raw
+    assert wanted==expected,('STALE_FIXED_CONFIRMATION_HURDLE_DECISION_MISMATCH',h,rr,recent,actual,wanted,expected)
+    assert Q(a['return_exact'])==r and a['confirmation_lookback_days']==5 and Q(a['recent_confirmation_ROC_exact'])==recentq
+    future=copy.deepcopy(m);future['closes'][i:]=[D('9999999')]*(len(closes)-i);assert eng.decide(sp,future,i,actual)==(wanted,a) and eng.decide(sp,m,i,actual)==old.decide(sp,m,i,actual)
+    rows.append({'confirmation_hurdle':h,'main_ROC':str(r),'recent_confirmation_ROC_exact':str(recentq),'actual_direction':actual,'desired':wanted,'future_mutation_invariant':True})
+assert not wrong
+put(R/'domain_primitives_verification.json',{'passed':True,'synthetic_only':True,'rows':rows,'strict_direction_times_recent_hurdle_boundary_and_same_direction_bypass_checked':True,'main29dayH03_exit005_and_volatility_gate_unchanged':True,'engine_and_independent_audit_already_admit_requested_confirmation_values':True,'engine_extended_byteexact_to_immediate_prior':sha(R/'engine_extended.py')==sha(P/'engine_extended.py'),'engine_extended_sha256':sha(R/'engine_extended.py'),'guard_extension_sites':0,'market_or_financial_or_account_evaluations':0});print('PASS confirmation12.5/25/37.5bp/directionstrict/fixedmainH03_exit005/futuremutation/unchangedengine;0financialcalls')
+''')
+cmd=['/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python','-B',str(R/'domain_primitives.py'),'--stale-entry'];at=now();z=subprocess.run(cmd,cwd=ROOT,env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1'},capture_output=True,text=True);(R/'primitive_pre_admission_red.log').write_text(z.stdout+z.stderr);assert z.returncode==1 and 'STALE_FIXED_CONFIRMATION_HURDLE_DECISION_MISMATCH' in z.stderr,(z.returncode,z.stderr)
+put(R/'primitive_pre_admission_red.json',{'exit_code':1,'expected_negative_control':True,'scope':'Synthetic wrongfixed25bp fixture must reject actual12.5/37.5bp definitions;no native market simulation.','test_source_sha256':sha(R/'domain_primitives.py'),'log':rel(R/'primitive_pre_admission_red.log'),'log_sha256':sha(R/'primitive_pre_admission_red.log'),'command':cmd,'started_utc':at,'finished_utc':now(),'synthetic_only':True})
+put(R/'confirmation_guard_adaptation.json',{'recorded_utc':now(),'extended_guard_sites':0,'scope':'No engine,independent policy or money changes;all components read-only;4new passive graphs','engine_extended_sha256':sha(R/'engine_extended.py'),'no_money_or_ETH_formula_changes':True,'before_any_reserve_or_economic_work':True})
+x=rd(R/'prior_primitive_evidence_reuse.json');x.update(scope='Current confirmation rules synthetically checked;8actual native banks reused.',proof=rel(P/'domain_primitives_verification.json'),proof_sha256=sha(P/'domain_primitives_verification.json'));x['source_sha256'].update({rel(P/n):sha(P/n) for n in ['domain_primitives_verification.json','engine_extended.py','audit.py']});put(R/'prior_primitive_evidence_reuse.json',x)
+a=next(n for n in ast.parse((P/'audit.py').read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='policy');b=next(n for n in ast.parse((R/'audit.py').read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='policy');assert ast.dump(a,include_attributes=False)==ast.dump(b,include_attributes=False)
+put(R/'source_adaptation.json',{'recorded_utc':now(),'before_any_current_reservation':True,'copied_from':{'research':rel(P),'original_account_continuation':rel(P)},'source_copy_inventory':rel(R/'source_copy_inventory.json'),'frozen_kernel_byteexact':{n:sha(R/n) for n in frozen},'eight_original_kernels_byteexact':all(sha(R/n)==sha(P/n) for n in frozen),'money_and_signal_engine_formulas_unchanged':True,'audit_policy_AST_unchanged_including_all_admission_lists':True,'current_new_native_models':0,'current_new_parent_models':4,'all8_actual_native_banks_reused':True,'current_BTC_confirmation_hurdles':WS,'current_BTC_main_return_hurdle_fixed':.03,'current_ETH_EWM_windows':KS,'current_first_actual_source_count':32,'current_expected_funding_before_fresh_GET':{'SMA':0,'candidate':6,'l4h02':0,'fewm':0},'current_expected_daily_before_fresh_GET':dict.fromkeys(['SMA','candidate','l4h02','fewm'],0),'policy_admission_guard_sites_extended':0,'all_new_parent_and_export_metadata_derived_from_complete_child_specs':True,'financial_or_account_evaluations':0})
+(R/'scaffold_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('PASS pureparent4 scaffold;confirmationhurdle12.5/25/37.5bp;32sources,C6LF0',flush=True)
