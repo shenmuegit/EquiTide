@@ -1,0 +1,1 @@
+固定workdir /home/desktop/Documents/Codex/EquiTide；实际解释器、UTC、命令、stdout及退出码见command_receipts与reproduction_actual.json。四个新组合逐项reserve后只执行一次run.py evaluate，复用八个已有完整原生银行，独立audit后finish。原四账户逐个reserve新窗口后延续原现金/q/desired/费用，候选账户只计自己的6条真实资金费与原日决策；SMA使用真实SPOT86及85精确前缀完成原日决策，Floatsimulate/validate AST与既有实现相同。LF已计过的资金费不重复，不采用研究参数、不重开现金或强制平仓。只读监控在同一原始FLOCK内执行；只向main普通快进push并逐文件及tree核验。

@@ -1,0 +1,36 @@
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,hashlib,json
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261204T231711Z';P=ROOT/'research/experiments/20261204T211737Z';F=ROOT/'.git/automation_proofs'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+assert not(R/'plan.json').exists() and not(R/'report.json').exists()
+def write(n,t):ast.parse(t);(R/n).write_text(t)
+p=R/'prepare.py';t=p.read_text().replace('full86_exact_original84_prefix','full86_exact_original85_prefix').replace('full85_exact_original83_prefix','full85_exact_original84_prefix').replace('full84_exact_original82_prefix','full84_exact_original83_prefix');write(p.name,t)
+p=R/'collect.py';t=p.read_text().replace("counts=={'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","counts=={'SMA':0,'candidate':6,'l4h02':0,'fewm':0}").replace('len(flows)==12','len(flows)==6').replace("z['account'] in ['l4h02','fewm']","z['account']=='candidate'").replace("dec400==dec4daily=={'candidate':0,'l4h02':6,'fewm':6}","dec400==dec4daily=={'candidate':6,'l4h02':6,'fewm':6}")
+ls=t.splitlines()
+for i,l in enumerate(ls):
+ if l.startswith("sma=rd(R/'forward_verification.json')"):ls[i]="sma=rd(R/'forward_verification.json');sr=rd(R/'forward_report.json');assert sma['passed'] and sma['new_daily_decisions']==2 and sma['new_reference_points']==1 and sma['full86_daily_background'] and sma['independent_frozen_signal_cost_balance_NAV_and_nextstate_verified']"
+ if l.startswith("accounts['SMA']={"):ls[i]="accounts['SMA']={'window':[w['SMA']['start_utc'],w['SMA']['cutoff_utc']],'NAV_points':sma['NAV_points_per_scene'],'elapsed_minutes':sma['cumulative_minutes'],'complete_days':sma['complete_days'],'new_daily_events':1,'new_funding_settlements':0,'new_reference_points':1,'new_fills':sma['new_executions'],'net_returns_pct':{k:z['net_return_pct'] for k,z in sr['configs']['forward_snapshot_combo']['scenes'].items()},'real_full86_with_original85_exact_prefix':True}"
+ if l.startswith("full=rd(R/'SMA_full86_prebinding.json');h.update("):ls[i]="full=rd(R/'SMA_full86_prebinding.json');h.update(SMA_full86_authority=full['authority'],SMA_full86_sha256=full['sha256'],SMA_full85_authority=full['full85_authority'],SMA_full85_sha256=full['full85_sha256'],SMA_full84_authority=full['full84_authority'],SMA_full84_sha256=full['full84_sha256'],SMA_current_full_daily_context=86,SMA_current_daily_decisions_per_asset=1,SMA_current_virtual_orders_all_costs=sma['new_executions'],SMA_new_daily_decisions=2,SMA_no_new_daily_capture=False,SMA_last_completed_SPOT_daily_authority_day_utc='2026-12-03T00:00:00Z',SMA_next_daily_event_requires_completed_SPOT_day_utc='2026-12-04T00:00:00Z',SMA_next_daily_event_requires_full_days=87,SMA_next_original_daily_registry_rebinding_required=bool(next_daily['SMA']),SMA_next_mark_only_adapter_applicable_to_next_window=not bool(next_daily['SMA']))"
+ if l.startswith('contract='):ls[i]="contract={'current_original_state':rel(R/'forward_state.json'),'current_original_report':rel(R/'forward_report.json'),'next_window_utc':h['next_SMA_single_window_utc'],'mode':'marks_only_with_existing_full86','expected_original_daily_events_utc':next_daily['SMA'],'required_full_daily_context':86,'full86_authority':full['authority'],'full86_sha256':full['sha256'],'full85_authority':full['full85_authority'],'full85_sha256':full['full85_sha256'],'full84_authority':full['full84_authority'],'full84_sha256':full['full84_sha256'],'new_real_full86_capture_required_before_next_reserve':False,'existing_real_full86_reused_from_prior_round':True,'preserve_original_Float_arithmetic_and10bp_costs':True,'next_is_marks_only_adapt_real_full86_and_this_state_to_mark_only_template':True,'template_sources':{'daily':rel(R/'forward.py'),'daily_audit':rel(R/'audit_forward.py'),'mark_only_base':rel(P/'forward.py'),'mark_only_audit':rel(P/'audit_forward.py'),'mark_only_registry':rel(P/'forward_registry.py')},'future_Dec5_daily_requires_new_real_closed_full87':True};assert next_daily['SMA']==[]"
+ if '原SMA复用真实SPOT full85' in l:ls[i]=l.replace('原SMA复用真实SPOT full85及原full84..76精确前缀','原SMA使用本轮真实SPOT full86并核验原85..76精确前缀')
+ if '本轮SMA仍为marks_only；下轮含Dec4_00:01日决策' in l:ls[i]=l.replace('本轮SMA仍为marks_only；下轮含Dec4_00:01日决策，须reserve前真实捕获SPOT full86并核对原85精确前缀，再重绑定本轮状态和原Float日决策源码，不能用marks_only处理。','本轮SMA完成Dec4_00:01原日决策；下轮复用本轮状态及真实full86仅追加闭合分钟。未来Dec5日决策需新full87和86精确前缀。')
+write(p.name,'\n'.join(ls)+'\n')
+p=R/'calendar_primitives.py';t=p.read_text().replace("want={'SMA':['2026-12-04T00:01:00Z'],'candidate':['2026-12-04T00:01:00Z'],'l4h02':[],'fewm':[]}","want={'SMA':[],'candidate':[],'l4h02':[],'fewm':[]}")
+a=t.index('# Execute only actual future-contract metadata AST;')
+t=t[:a]+"""
+nodes=ast.parse((R/'collect.py').read_text()).body
+i=next(i for i,n in enumerate(nodes) if isinstance(n,ast.Assign) and any(isinstance(x,ast.Name) and x.id=='contract' for x in n.targets))
+full=rd(R/'SMA_full86_prebinding.json')
+seed={'R':R,'P':ROOT/'research/experiments/20261204T211737Z','ROOT':ROOT,'rel':rel,'full':full,'next_daily':cur['next_window_original_daily_events'],'h':{'next_SMA_single_window_utc':[w['SMA']['cutoff_utc'],plus2(w['SMA']['cutoff_utc'])]}}
+exec(compile(ast.Module(body=nodes[i:i+2],type_ignores=[]),'<next marks-only metadata>','exec'),seed)
+cc=seed['contract'];assert cc['required_full_daily_context']==86 and cc['existing_real_full86_reused_from_prior_round'] and not cc['new_real_full86_capture_required_before_next_reserve']
+put(R/'next_SMA_contract_pre_reserve_verification.json',{'passed':True,'required_next_full_daily_context':86,'existing_real_full86_must_be_reused':True,'next_window_daily_events':cur['next_window_original_daily_events'],'next_window_is_marks_only':True,'next_daily_Dec5_requires_new_real_full87':True,'financial_or_account_or_publicGET_evaluations':0})
+"""
+write(p.name,t)
+(R/'phase_lock_guard_orchestration.py.txt').write_bytes((F/(R.name+'_pipeline.py')).read_bytes())
+(R/'flock_broker_procedure.py.txt').write_bytes((F/(R.name+'_broker.py')).read_bytes())
+put(R/'workflow_lock_preparation.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'original_broker_pid':910192,'native_session_id':28881,'root_verified_native_chunk':'0126b4','fresh_original_FLOCK':True,'every_phase_before_and_after_holder_check':True,'no_signal_overrides':True,'all_work_main_only':True,'financial_or_account_evaluations':0})
+put(R/'cross_midnight_pre_reserve_adaptation.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'funding_expected':{'SMA':0,'candidate':6,'l4h02':0,'fewm':0},'daily_expected':{'SMA':1,'candidate':1,'l4h02':0,'fewm':0},'current_sources':33,'current_actual_funding_ns':1796342400006000000,'SMA_daily_simulate_and_validate_AST_exact':True,'current_SPOT_daily_data_required':86,'original85_exact_prefix_required':True,'future_next_marks_only_uses_current86':True,'financial_or_account_evaluations':0})
+(R/'cross_midnight_metadata_procedure.py.txt').write_bytes(Path(__file__).read_bytes())
+print('PASS SMA/Cdaily1,Cfund6,LFnodaily/nofund;newSPOT86 prefix85 required;next marks-only86;0economic calls')
