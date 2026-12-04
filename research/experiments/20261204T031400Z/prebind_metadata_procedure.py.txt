@@ -1,0 +1,56 @@
+import ast,copy,datetime,hashlib,json,os,subprocess,sys
+from pathlib import Path
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261204T031400Z';P=ROOT/'research/experiments/20261204T011223Z';now=lambda:datetime.datetime.now(datetime.timezone.utc).isoformat();sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));rd=lambda p:json.loads(p.read_text());put=lambda p,v:p.write_text(json.dumps(v,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
+assert rd(R/'command_receipts/freeze.json')['passed'] and not (R/'report.json').exists() and not (R/'reserve_batches').exists()
+sys.path.insert(0,str(ROOT/'research/automation'));import registry
+records=registry.read_records(ROOT/'research/automation/registry.jsonl')
+def match(req):
+ q=req['complete_parameters'];rows=[]
+ for fp,z in records.items():
+  sp=z.get('spec',{});old=sp.get('parameters',{})
+  if sp.get('universe')==req['universe'] and all(q.get(k)==old.get(k) for k in set(q)|set(old) if k not in {'persistence','prior_370day_source_fingerprint'}):rows.append({'fingerprint':fp,'status':z['status'],'result_available':z.get('result_available',False)})
+ return rows
+current=rd(R/'next_direction_predeclaration.json');inventory=[]
+for req in current['complete_native_requests']:
+ rows=match(req);active=[z for z in rows if z['result_available'] or z['status']=='reserved'];assert (not active) if req['asset']=='BTC' else (len(active)==1 and active[0]['result_available']);inventory.append({'asset':req['asset'],'axis':req['axis'],'value':req['value'],'complete_parameter_matches':rows,'new_native_required':not active})
+put(R/'initial_BTC_confirmation_inventory.json',{'recorded_utc':now(),'basis':rel(R/'next_direction_predeclaration.json'),'basis_sha256':sha(R/'next_direction_predeclaration.json'),'required_current_main_lookbacks':[21,25],'complete_registry_IDs_read':len(records),'complete_metadata_rows':inventory,'fresh_full_registry_lookup_executed_in_freeze':True,'no_financial_or_account_calculations':True})
+# Preserve only a definition-availability backup for the old five-day hurdle axis; no commitment to continue it.
+coverage=copy.deepcopy(rd(P/'future_axis_definition_coverage_plan.json'));coverage.update(recorded_utc=now(),ordered_hurdle_pairs=[[.01,.0175],[.015,.025],[.02,.03]],rule='Future definition availability only,old five-day window;distinct from current21/25/29day main ROC batch and not a mandate to continue strength exploration.');put(R/'future_axis_definition_coverage_plan.json',coverage)
+base=rd(P/'next_future_direction_predeclaration.json');lookups=[];selected=None
+for pair in coverage['ordered_hurdle_pairs']:
+ rows=[]
+ for value in pair:
+  req=copy.deepcopy(next(x for x in base['complete_native_requests'] if x['asset']=='BTC'));req['value']=value;req['complete_parameters'].update(entry_directional_confirmation_lookback_days=5,entry_directional_confirmation_hurdle=value);matches=match(req);rows.append({'hurdle':value,'complete_matches':matches,'has_actual_or_active':any(z['result_available'] or z['status']=='reserved' for z in matches)})
+ lookups.append({'hurdle_pair':pair,'rows':rows})
+ if selected is None and not any(z['has_actual_or_active'] for z in rows):selected=pair
+assert selected is not None
+future=copy.deepcopy(base);future.update(recorded_utc=now(),choice_basis='Metadata-only old five-day strength backup before current window-batch outcomes;must choose next direction after reading current conclusions,not mechanically continue a plateau.',selection_uses_performance=False);future['ordered_definition_only_priorities'][0]['BTC_values']=sorted([.0025,*selected]);i=0
+for req in future['complete_native_requests']:
+ if req['asset']=='BTC':req['value']=selected[i];req['complete_parameters'].update(entry_directional_confirmation_lookback_days=5,entry_directional_confirmation_hurdle=selected[i]);i+=1
+put(R/'next_future_direction_predeclaration.json',future);put(R/'future_axis_definition_choice.json',{'passed':True,'recorded_utc':now(),'before_any_current_reservation_or_outcomes':True,'plan_sha256':sha(R/'future_axis_definition_coverage_plan.json'),'all_registry_IDs_read':len(records),'complete_definition_lookups':lookups,'selected_hurdle_pair':selected,'selection_uses_performance':False,'current_result_file_absent':True,'current_reserve_folder_absent':True,'next_declaration_sha256':sha(R/'next_future_direction_predeclaration.json'),'financial_or_account_or_publicGET_evaluations':0})
+source=R/'zero_funding_assumption_negative.py.txt';source.write_bytes((ROOT/'research/experiments/20261203T231126Z/boundary_units.py').read_bytes());cmd=['/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python','-B',str(source)];at=now();q=subprocess.run(cmd,cwd=ROOT,env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1'},capture_output=True,text=True);log=R/'funding_boundary_red.log';log.write_text(q.stdout+q.stderr);assert q.returncode==1 and 'AssertionError' in q.stderr and 'FileNotFoundError' not in q.stderr
+put(R/'funding_boundary_red.json',{'passed':True,'expected_negative':True,'started_utc':at,'finished_utc':now(),'command':cmd,'cwd':str(ROOT),'actual_exit_code':q.returncode,'log':rel(log),'source':rel(source),'source_sha256':sha(source),'prior_source':rel(ROOT/'research/experiments/20261203T231126Z/boundary_units.py'),'prior_source_sha256':sha(ROOT/'research/experiments/20261203T231126Z/boundary_units.py'),'scope':'Actual preserved Dec3 midnight mixed C/SMA daily1/Cfund6 fixture rejects current all-daily0/all-funding0 windows; metadata-only negative control before book execution.','before_any_current_reserve_or_outcomes':True,'new_financial_or_account_or_publicGET_evaluations':0})
+index=rd(R/'all_actual_funding_prebinding.json');real={z['key']:rd(ROOT/z['path']) for z in index['sources']};assert len(real)==index['source_count']==30
+fixture=ROOT/'research/experiments/20261203T190920Z/collect.py'
+def guard(path):
+ nodes=[n for n in ast.walk(ast.parse(path.read_text())) if isinstance(n,ast.Assert) and 'len(firsts)' in ast.unparse(n)];assert len(nodes)==1;return compile(ast.Module(body=nodes,type_ignores=[]),str(path)+'[source-count-only]','exec')
+ns={'firsts':real,'rd':rd,'R':R};exec(guard(R/'collect.py'),ns)
+try:exec(guard(R/'collect.py'),{**ns,'firsts':dict(list(real.items())[:-1])})
+except AssertionError:missing=True
+else:raise AssertionError('missing source was not rejected')
+try:exec(guard(fixture),ns)
+except AssertionError:stale=True
+else:raise AssertionError('prior stale29 assertion was not rejected')
+put(R/'source_count_guard_before_reserve.json',{'passed':True,'recorded_utc':now(),'before_any_reserve_or_evaluation':True,'actual_30_current_guard_passed':True,'missing_one_source_rejected':missing,'actual_prior_stale29_guard_rejected_real30':stale,'current_source':rel(R/'collect.py'),'current_source_sha256':sha(R/'collect.py'),'prior_fixture':rel(fixture),'prior_fixture_sha256':sha(fixture),'actual_funding_index_sha256':sha(R/'all_actual_funding_prebinding.json'),'new_financial_or_account_or_publicGET_evaluations':0})
+# Correct both actual axes before binding; retain and reject the original prior misleading table.
+lookup=rd(R/'combination_prior_lookup.json');rows=[x for x in lookup['rows'] if 'ETH_EWM_trend_window_days' in x];old=rd(ROOT/'research/experiments/20261203T190920Z/combination_prior_lookup.json');bad=[x for x in old['rows'] if 'BTC_entry_volatility_ceiling' in x];assert len(rows)==len(bad)==9
+def validate(row):assert row['BTC_ROC_lookback_days'] in [21,25,29] and row['BTC_directional_confirmation_lookback_days']==5 and row['BTC_directional_confirmation_hurdle']==.0025 and row['BTC_entry_volatility_ceiling']==.0275
+for row in rows:validate(row)
+rejected=0
+for row in bad:
+ try:validate(row)
+ except (KeyError,AssertionError):rejected+=1
+ else:raise AssertionError('prior bad label was not detected')
+assert rejected==9
+put(R/'lookup_axis_labels_before_reserve.json',{'passed':True,'recorded_utc':now(),'current_lookup':rel(R/'combination_prior_lookup.json'),'current_lookup_sha256':sha(R/'combination_prior_lookup.json'),'correct_current_axis_rows':rows,'prior_actual_bad_labels_rejected':rejected,'prior_fixture':rel(ROOT/'research/experiments/20261203T190920Z/combination_prior_lookup.json'),'prior_fixture_sha256':sha(ROOT/'research/experiments/20261203T190920Z/combination_prior_lookup.json'),'prior_erratum':rel(ROOT/'research/experiments/20261203T190920Z/lookup_axis_metadata_erratum.json'),'prior_erratum_sha256':sha(ROOT/'research/experiments/20261203T190920Z/lookup_axis_metadata_erratum.json'),'old_bound_files_not_rewritten':True,'before_any_current_reserve_or_evaluation':True,'new_financial_or_account_or_publicGET_evaluations':0})
+(R/'prebind_metadata_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'passed':True,'new_BTC_windows':[21,25],'ETH_existing_banks_reused':2,'real_first_sources':30,'prior_zero_activity_fixture_actual_negative_exit':1,'current_lookup_labels_verified':9,'old_bad_labels_rejected':9,'new_economic_or_account_calls':0}))

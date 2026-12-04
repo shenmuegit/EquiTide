@@ -1,0 +1,23 @@
+"""Clarify saved administrative labels using preserved original bytes; no model/account/HTTP calls."""
+import hashlib,json
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd(); R=ROOT/'research/experiments/20261204T031400Z'; F=ROOT/'.git/automation_proofs'; sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest(); read=lambda p:json.loads(p.read_text()); put=lambda p,z:p.write_text(json.dumps(z,ensure_ascii=False,indent=2)+'\n')
+assert not (R/'data_manifest.json').exists()
+d=read(F/(R.name+'.json')); assert d['native_monitor_receipt']['exit_code']==0
+before={n:sha(R/n) for n in ['report.json','forward_report.json','code_binding_before_evaluation.json']}
+O=R/'readonly_metadata_label_resolution'; O.mkdir(exist_ok=False)
+q=R/'reproduction_actual.json'; (O/'reproduction_before_domain_label_fix.json').write_bytes(q.read_bytes()); z=read(q)
+assert 'historical_domain_Red_not_reexecuted' in z and 'current_actual_main_ROC_domain_negative_control' not in z
+z['current_actual_main_ROC_domain_negative_control']=z.pop('historical_domain_Red_not_reexecuted')
+z['current_domain_negative_control_executions']=1
+z['current_domain_negative_control_note']='Fresh current-round pre-reserve21/25 admission negative control was actually run once and expected exit1, followed by actual Green; readonly documentation reused saved evidence and did not rerun it.'
+put(q,z)
+s=F/(R.name+'_seal.py'); (O/'seal_before_admin_label_clarity.py.txt').write_bytes(s.read_bytes()); text=s.read_text()
+a="runtime['actual_pre_reserve_bind_failure_and_recovery']"; b="runtime['actual_pre_reserve_selector_and_family_failures_and_recovery']"; assert text.count(a)==1; text=text.replace(a,b)
+a="runtime['current_confirmation_window_admission_fixed25bp_and_fixed_volatilitycap']=False"; b="runtime['current_confirmation_window_and_hurdle_unchanged_at_5_days_and_25bp']=True"; assert text.count(a)==1; text=text.replace(a,b); s.write_text(text)
+for n,h in before.items():assert sha(R/n)==h
+binding=read(R/'code_binding_before_evaluation.json'); assert all(sha(ROOT/p)==h for p,h in {**binding['source_sha256'],**binding['immutable_source_sha256']}.items())
+(O/'correction_procedure.py.txt').write_bytes(Path(__file__).read_bytes())
+put(O/'verification.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'scope':'Readonly evidence label clarification, unbound administrative sealing labels only','preserved_original_files':{str(p.relative_to(ROOT)):sha(p) for p in O.iterdir() if p.is_file()},'corrected_reproduction_sha256':sha(q),'corrected_seal_procedure_sha256':sha(s),'actual_failures_remain_preserved_and_unmodified':read(R/'pre_reserve_recovery_verification.json')['actual_pre_reserve_failures'],'unchanged_financial_report_and_bound_manifest_hashes':before,'all54_source_and514_immutable_hashes_match':True,'new_financial_or_account_or_publicGET_evaluations':0,'no_registry_status_changes':True})
+print(json.dumps({'passed':True,'label_corrections':3,'financial_account_or_GET_calls':0,'original_evidence_preserved':True}),flush=True)

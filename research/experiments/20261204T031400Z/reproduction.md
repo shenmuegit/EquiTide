@@ -1,0 +1,1 @@
+固定cwd /home/desktop/Documents/Codex/EquiTide；解释器与实际UTC/退出码见command_receipts。每项先reserve，run.py evaluate真实计算新BTC21/25原生银行并复用旧ETH/控制净值，按共同因果轴相加，不缩放旧q/NAV；audit.py独立核验真实策略/成本/资金费/保证金/逐折/完整净值，再finish。原四账户各续接一次。code_binding_before_evaluation.json保存完整源码、行情和旧账户哈希；registry_records.jsonl保留当前原字节登记事件。
