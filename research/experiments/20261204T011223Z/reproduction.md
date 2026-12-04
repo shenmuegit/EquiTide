@@ -1,0 +1,1 @@
+固定工作目录 /home/desktop/Documents/Codex/EquiTide；实际Python命令、UTC和退出码见command_receipts。所有新组合先独立reserve，再run.py evaluate只复用原完整银行状态段/净值和成本/资金费账本、按共同因果时间轴相加；没有新原生策略模拟或重跑旧图。audit.py独立核对所有保存来源、整段净值、逐折和费用；finish逐项留档。registry_records.jsonl保留本轮原始事件字节；source/data/frozen account SHA见code_binding_before_evaluation.json。
