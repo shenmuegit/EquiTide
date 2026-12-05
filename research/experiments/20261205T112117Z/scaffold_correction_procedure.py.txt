@@ -1,0 +1,50 @@
+import ast,hashlib,json,subprocess,os
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261205T112117Z';P=ROOT/'research/experiments/20261205T092146Z';F=ROOT/'.git/automation_proofs';rid=R.name
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2,allow_nan=False)+'\n');rel=lambda p:str(p.relative_to(ROOT));now=lambda:datetime.now(timezone.utc).isoformat()
+assert not (R/'reserve_batches').exists() and not (R/'report.json').exists()
+fail=R/'pre_reserve_failures/scaffold_copy_ETH_domain';fail.mkdir(parents=True,exist_ok=True)
+for src in [F/(rid+'_scaffold.py'),R/'audit.py',R/'engine_extended.py']:(fail/(src.name+'.failed.txt')).write_bytes(src.read_bytes())
+(fail/'actual_native_stderr.log').write_text('Native chunk f89a24 actual exit1. Traceback .git/automation_proofs/20261205T112117Z_scaffold.py line38: assert ast.dump(old_policy,include_attributes=False)==ast.dump(new_policy,include_attributes=False)\nAssertionError\n')
+put(fail/'failure.json',{'recorded_utc':now(),'native_chunk':'f89a24','actual_exit_code':1,'reason':'Global literal list replacement changed unrelated ETH L in [4,5,6] to [3,5,7];pre-reserve AST identity check rejected it','financial_or_account_or_reservation_calls':0,'fix':'Restore original templates and change only named BTC axes;independent ETH guard remains byteexact'})
+s=(F/(rid+'_scaffold.py')).read_text().replace(".replace('[4,5,6]','[3,5,7]')",'')
+s=s.replace(" hyp=", " hyp=")
+s=s.replace('BTC确认回看4/5/6日','BTC确认回看3/5/7日').replace('BTC3/7日各配ETH15/17日六个','BTC3/7日各配ETH15/16/17日六个').replace('BTCconfirmation4/5/6days','BTCconfirmation3/5/7days').replace('foundfour missing combinations','foundsix missing combinations').replace('lookback4/5/6days','lookback3/5/7days')
+s=s.replace("'actual_or_reserved':True","'actual_or_reserved':not z.get('new_native_required',False)")
+s=s.replace("'failed_current_adaptation_attempts':[]","'failed_current_adaptation_attempts':[{'failure':'research/experiments/20261205T112117Z/pre_reserve_failures/scaffold_copy_ETH_domain/failure.json','native_chunk':'f89a24','actual_exit_code':1,'no_financial_or_account_or_registry_calls':True}]")
+s=s.replace("current_admission_extensions':0","current_admission_extensions':4").replace('original engine/auditor admission validated without extension','four BTC admission guards explicitly extended and validated before reserve').replace("'policy_admission_guard_sites_extended':0","'policy_admission_guard_sites_extended':4").replace("'audit_policy_AST_unchanged_including_all_admission_lists':True","'audit_policy_arithmetic_AST_unchanged_except_four_documented_BTC_guard_lists':True").replace("'extended_guard_sites':0","'extended_guard_sites':4").replace('original engine and independent policy AST unchanged','arithmetic unchanged;four BTC admission literals extended;ETH admissions unchanged')
+q=F/(rid+'_scaffold_corrected.py');q.write_text(s);ast.parse(s)
+z=subprocess.run(['python3','-B',str(q)],cwd=ROOT,capture_output=True,text=True);print(z.stdout+z.stderr);assert z.returncode==0
+
+def edit(name,fn):
+ p=R/name;s=fn(p.read_text());ast.parse(s);p.write_text(s)
+# Restore and extend exactly four BTC admission guards;never touch ETH L.
+for name in ['engine_extended.py','audit.py']:
+ old=(P/name).read_text();s=old.replace('20261205T092146Z',rid).replace('20261205T072046Z',P.name)
+ if name=='engine_extended.py':
+  assert s.count('W in [1,2,3,4,5,6,8,9]')==1 and s.count('window in [0,1,2,3,4,5,6,8,9]')==1
+  s=s.replace('W in [1,2,3,4,5,6,8,9]','W in [1,2,3,4,5,6,7,8,9]').replace('window in [0,1,2,3,4,5,6,8,9]','window in [0,1,2,3,4,5,6,7,8,9]')
+  revert=s.replace('W in [1,2,3,4,5,6,7,8,9]','W in [1,2,3,4,5,6,8,9]').replace('window in [0,1,2,3,4,5,6,7,8,9]','window in [0,1,2,3,4,5,6,8,9]')
+ else:
+  s=s.replace('W in [1,2,3,4,5,6,8,9]','W in [1,2,3,4,5,6,7,8,9]').replace('W in [1,2,4,5,6,8,9]','W in [1,2,3,4,5,6,7,8,9]')
+  revert=s.replace('W in [1,2,3,4,5,6,7,8,9];recent','W in [1,2,3,4,5,6,8,9];recent').replace('if hgate:assert W in [1,2,3,4,5,6,7,8,9]','if hgate:assert W in [1,2,4,5,6,8,9]')
+ expected=old.replace('20261205T092146Z',rid).replace('20261205T072046Z',P.name);assert ast.dump(ast.parse(revert))==ast.dump(ast.parse(expected)),name
+ assert 'L in [4,5,6]' in s;ast.parse(s);(R/name).write_text(s)
+# Native requested specs were fully assembled by metadata-only inventory.
+insert=""" assert asset=='BTC' and value in [3,7] and req['new_native_required']
+ sp=copy.deepcopy(req['proposed_spec']);assert sp['parameters']==q
+ path=R/'specs'/(sp['name']+'.json');put(path,sp);fp=reg.fingerprint(sp);assert fp==req['fingerprint'] and fp not in rs
+ row={'scope':'native','role':'component','asset':'BTC','capital_usdt':3750,'N':1000,'W':value,'K':None,'readonly':False,'name':sp['name'],'fingerprint':fp,'spec':rel(path)};banks[asset][value]=row;batch.append(row);lookups.append({'asset':asset,'axis':axis,'value':value,'complete_parameter_matches':matches,'new_actual_native_required':True,'existing_actual_result_reused':False})"""
+edit('freeze_confirmation.py',lambda s:s.replace('WS=[4,5,6]','WS=[3,5,7]').replace(" raise AssertionError(('Every current native must have an actual result;no simulation admitted',asset,value,matches))",insert).replace('No native simulation:reuse eight existing actual complete native banks including matchedholds;compute only four genuinely new passive parents after reserve.','Simulate two genuinely missing BTC3/7day complete banks after successful reserve;reuse six existing complete native banks including matchedholds;compute six genuinely new passive parents after successful reserve.').replace('assert w in [4,6] and k in [15,17]','assert w in [3,7] and k in [15,16,17]').replace('actual_native_quantity_and_impact_reused=True','actual_native_quantity_and_impact_reused=False,all_actual_source_quantity_and_impact_used=True').replace('nnative==0 and nparent==4 and oldnative==8 and oldparents==6','nnative==2 and nparent==6 and oldnative==6 and oldparents==4').replace("z['W']==4 and z['K']==15","z['W']==3 and z['K']==15").replace("representative_preset={'W':4","representative_preset={'W':3").replace('lookback4/5/6days','lookback3/5/7days'))
+edit('sizing_units.py',lambda s:s.replace("['new_configs']==4","['new_configs']==8").replace("['new_native']==0","['new_native']==2").replace("['new_parents']==4","['new_parents']==6").replace("for c in batch)==0","for c in batch)==2").replace("references'])==14","references'])==10").replace("row['W'] in [.005,.0075]","row['W'] in [3,7]").replace('all4_new_parent_complete_params_checked','all6_new_parent_complete_params_checked').replace('zero_new_native_all8_actual_native_banks_reused','two_new_BTC_native_six_actual_native_banks_reused').replace('PASS0newnative/4newparents','PASS2newnative/6newparents'))
+edit('axis_units.py',lambda s:s.replace('[4,5,6]','[3,5,7]'))
+edit('exports.py',lambda s:s.replace('Existing BTC confirmation banks x existing ETH','New BTC confirmation banks x existing ETH').replace('confirmation4/5/6days','confirmation3/5/7days').replace('4 new graphs,5 old cells;0 native simulations,8 actual native banks reused','6 new graphs,3 old cells;2 new BTC simulations,6 actual native banks reused'))
+edit('metadata_label_units.py',lambda s:s.replace("['new_parents']==4","['new_parents']==6").replace("['read_only_existing_grid_points']==5","['read_only_existing_grid_points']==3").replace('4 new graphs,5 old cells','6 new graphs,3 old cells').replace('fourparents','sixparents').replace('counts4new5old','counts6new3old'))
+edit('domain_primitives.py',lambda s:s.replace('for window in [4,5,6]','for window in [3,5,7]').replace(" and eng.decide(sp,m,i,actual)==old.decide(sp,m,i,actual)","\n    if window!=7:assert eng.decide(sp,m,i,actual)==old.decide(sp,m,i,actual)\n    else:\n     try:old.decide(sp,m,i,actual)\n     except AssertionError:pass\n     else:raise AssertionError('Prior BTC7 admission unexpectedly succeeded')").replace('actual4_5_6_day','actual3_5_7_day').replace("'engine_and_independent_audit_already_admit_requested_confirmation_windows':True","'old7day_guard_rejected_and_current3_5_7_domain_admitted':True").replace("'guard_extension_sites':0","'guard_extension_sites':4").replace('confirmation4/5/6day','confirmation3/5/7day').replace('exactoriginalengine','samearithmetic_fouradmissionextensions'))
+edit('prepare.py',lambda s:s.replace('SMA/C Dec4_08:30..10:30,LF10:10..12:10','SMA/C Dec4_10:30..12:30,LF12:10..14:10'))
+x=rd(R/'source_adaptation.json');x.update(audit_policy_AST_unchanged_including_all_admission_lists=False,documented_BTC_admission_guard_extensions=4,all_nonadmission_signal_and_money_arithmetic_AST_unchanged=True,ETH_admission_lists_unchanged=True,current_new_native_models=2,current_new_parent_models=6);put(R/'source_adaptation.json',x)
+x=rd(R/'confirmation_guard_adaptation.json');x.update(extended_guard_sites=4,engine_extended_sha256=sha(R/'engine_extended.py'),audit_source_sha256=sha(R/'audit.py'),reverting_only_four_BTC_admission_literals_reproduces_prior_AST=True,ETH_L_domain_unchanged=[4,5,6],scaffold_failure_archived=rel(fail/'failure.json'));put(R/'confirmation_guard_adaptation.json',x)
+x=rd(R/'current_cap_admission_resolution.json');x['current_admission_extensions']=4;put(R/'current_cap_admission_resolution.json',x)
+a=rd(R/'pre_reserve_administrative_read_failures.json');a['actual_failures'].append({'native_chunk':'c655ba','actual_exit_code':1,'path':'.git/automation_proofs/20261205T092146Z_prebind.py','error':'FileNotFoundError;prior private helper cleaned by prior round;public exact procedure used','no_financial_or_account_or_GET_calls':True});put(R/'pre_reserve_administrative_read_failures.json',a)
+(R/'scaffold_correction_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('PASS metadata and four BTC-only admissions corrected;two new native/six new parent;0 financial/reserve/account executions')

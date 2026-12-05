@@ -1,0 +1,10 @@
+"""Observe normal sentinel release;the original launch tool session ID and native exit remain unknown."""
+import json,time
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();F=ROOT/'.git/automation_proofs';RID='20261205T112117Z';d=json.loads((F/(RID+'.json')).read_text());pid=d['broker_pid'];assert all(d[k]['exit_code']==0 for k in ['native_publication_receipt','native_shared6_under_original_flock_receipt']);assert Path('/proc/'+str(pid)).exists() and any('FLOCK' in l and str(pid) in l.split() for l in Path('/proc/locks').read_text().splitlines());sentinel=F/(RID+'.release');assert not sentinel.exists();started=datetime.now(timezone.utc).isoformat();sentinel.write_text('Release authorized after actual publication and shared6 verification\n')
+for _ in range(120):
+ if not Path('/proc/'+str(pid)).exists() and not any('FLOCK' in l and str(pid) in l.split() for l in Path('/proc/locks').read_text().splitlines()):break
+ time.sleep(.25)
+else:raise RuntimeError('Original PID/FLOCK did not release within30s')
+out={'passed':True,'observer_started_utc':started,'released_observed_utc':datetime.now(timezone.utc).isoformat(),'original_broker_pid':pid,'normal_release_sentinel':str(sentinel.relative_to(ROOT)),'original_PID_gone':True,'original_FLOCK_gone':True,'original_tool_session_id':None,'original_native_tool_exit_code':None,'scope':'Separate native observer exit verifies release;no original tool exit is inferred or fabricated'};p=F/(RID+'_original_release_observation.json');p.write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print(json.dumps(out,ensure_ascii=False),flush=True)

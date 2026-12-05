@@ -1,0 +1,1 @@
+固定workdir /home/desktop/Documents/Codex/EquiTide；实际命令、UTC、输出和退出码见command_receipts及reproduction_actual.json。八项金融配置先成功reserve后一次run.py evaluate，新测2个BTC完整银行、复用6个旧原生银行，再计算6个父组合；独立audit后全部finish。原四账户各预留新窗口并仅续接一次。源码、行情、旧账本和冻结规则哈希在code_binding_before_evaluation.json。公开只读监控须同一原始FLOCK执行；main普通快进push，核验所有blob/tree和六项共享文件，最后观察原PID/FLOCK释放。
