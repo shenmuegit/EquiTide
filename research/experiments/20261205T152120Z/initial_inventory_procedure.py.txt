@@ -1,0 +1,31 @@
+"""Exact native and parent graph lookup before any current financial calculation."""
+import copy,hashlib,json,sys
+from decimal import Decimal
+from pathlib import Path
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261205T152120Z';P=ROOT/'research/experiments/20261205T132119Z';sys.path.insert(0,str(ROOT/'research/automation'));import registry as reg
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');rs=reg.read_records(ROOT/'research/automation/registry.jsonl');old=rd(P/'plan.json');base={a:rs[old['baseline_BTC_native_fingerprint'] if a=='BTC' else old['baseline_native_fingerprint']]['spec'] for a in ['BTC','ETH']};banks={a:{} for a in base};native=[]
+for a,vs in [('BTC',[3,5,7]),('ETH',[13,16,19])]:
+ for v in vs:
+  q=copy.deepcopy(base[a]['parameters'])
+  if a=='BTC':q['entry_directional_confirmation_lookback_days']=v
+  else:q.update(trend_lookback_days=v,trend_window_days=v,trend_decay_numerator=v-1,trend_decay_denominator=v+1)
+  matches=[{'fingerprint':fp,'status':z['status'],'result_available':z.get('result_available',False),'report':z.get('report'),'report_sha256':z.get('report_sha256')} for fp,z in rs.items() if z.get('spec',{}).get('universe')==base[a]['universe'] and all(q.get(k)==z.get('spec',{}).get('parameters',{}).get(k) for k in set(q)|set(z.get('spec',{}).get('parameters',{})) if k not in ['persistence','prior_370day_source_fingerprint'])];active=[z for z in matches if z['result_available'] or z['status']=='reserved'];assert len(active)<=1 and all(z['result_available'] for z in active)
+  sp=None
+  if active:fp=active[0]['fingerprint'];assert sha(ROOT/active[0]['report'])==active[0]['report_sha256']
+  else:
+   assert a=='BTC' and v in [3,7];sp=copy.deepcopy(base[a]);sp.update(name=f'native_BTC_ROC29H003_E0005_V10Cap00275_Confirm{v}H00025_N1000C3750_391d',validation_plan=rel(R/'plan.json'));sp['parameters']=q;sp['logic']['signal']=f'BTC completed29dayROC strictentry>+.03 long/<-.03 short;otherwise actual long retained only ROC>-.005,actual short only ROC<.005,equality exits;unchanged same-direction q. New/reversed entry requires prior10completed daily unbiasedsamplelogvol<=.0275,then strict desired_direction*(C[i-1]/C[i-1-{v}]-1)>.0025 using {v} completed past days. Equality blocks. No fit, labels or future values.';sp['logic']['allocation']='Actual independent BTC bank C3750/N1000;fixed notional26.6667%initialcapital. No NAV/quantity scaling,transfer,rebalance,crossmargin or ETH account adoption.';sp['sources']=[{'path':old['read_only_references'][old['baseline_BTC_native_fingerprint']]['spec'],'sha256':sha(ROOT/old['read_only_references'][old['baseline_BTC_native_fingerprint']]['spec']),'role':'Actual5day baseline complete costs/accounting;only requested confirmation window changes. New native3/7 must execute after reserve;not copied NAV.'}];fp=reg.fingerprint(sp)
+  banks[a][v]=fp;native.append({'asset':a,'axis':'entry_directional_confirmation_lookback_days' if a=='BTC' else 'trend_lookback_days','value':v,'universe':base[a]['universe'],'complete_parameters':q,'matches':matches,'fingerprint':fp,'new_native_required':not bool(active),'proposed_spec':sp})
+def key(xs):
+ d={}
+ for x in xs:d[x['fingerprint']]=d.get(x['fingerprint'],Decimal(0))+Decimal(str(x['weight']))
+ return tuple(sorted(d.items()))
+index={}
+for fp,z in rs.items():
+ sp=z.get('spec',{});q=sp.get('parameters',{})
+ if sp.get('kind')=='combination' and q.get('start_utc')=='2025-10-19T00:01:00Z' and q.get('end_utc')=='2026-11-14T00:01:00Z' and (z.get('result_available') or z['status']=='reserved'):index.setdefault(key(sp['components']),[]).append({'fingerprint':fp,'status':z['status'],'result_available':z.get('result_available',False),'report':z.get('report'),'parameters':q,'logic':sp.get('logic')})
+grid=[]
+for w in [3,5,7]:
+ for k in [13,16,19]:
+  cs=[{'fingerprint':banks['BTC'][w],'weight':1},{'fingerprint':banks['ETH'][k],'weight':1}];matches=index.get(key(cs),[]);grid.append({'W':w,'K':k,'components':cs,'matches':matches,'new_graph_required':not matches})
+assert sum(x['new_native_required'] for x in native)==0 and sum(x['new_graph_required'] for x in grid)==4
+put(R/'initial_existing_bank_graph_inventory.json',{'passed':True,'all_registry_IDs_read':len(rs),'native_requests':native,'grid':grid,'new_parent_count':4,'new_native_count':0,'raw_weights':[1,1],'complete_existing_graph_logic_retained_for_scope_review':True,'selection_uses_current_performance':False,'new_financial_or_account_or_publicGET_evaluations':0});print(json.dumps({'new_native':0,'new_parents':4,'old_grid_cells':5,'new_financial_calls':0}),flush=True)

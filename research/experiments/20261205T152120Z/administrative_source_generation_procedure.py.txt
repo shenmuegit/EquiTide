@@ -1,0 +1,26 @@
+import ast,re
+from pathlib import Path
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261205T132119Z';R=ROOT/'research/experiments/20261205T152120Z';F=ROOT/'.git/automation_proofs';RID=R.name
+mapping={P.name:RID,'20261205T112117Z':P.name,'1120344':'1148599','32735':'28911','d5d433':'a6b411'}
+def maps(s):return re.sub('|'.join(mapping),lambda m:mapping[m[0]],s)
+def put(name,s):ast.parse(s);(F/(RID+'_'+name+'.py')).write_text(s.rstrip()+'\n')
+s=maps((P/'prebind_metadata_procedure.py.txt').read_text());s=s.replace('[13,16,19]','[12,16,20]').replace('xETH13/16/19','xETH12/16/20').replace('ETH13/19','ETH12/20').replace("'real_first_sources':34","'real_first_sources':35").replace('Prior132119Z all0 funding/daily,34sources must reject currentC0LF6 funding/daily0,35sources','Prior132119Z C0LF6 funding/daily0,35sources must reject currentC6LF0 funding/daily0,35sources').replace('currentC0LF6','currentC6LF0')
+s=s.replace("need=rd(prior/'next_round_account_rebinding_requirements.json')['new_actual_first_GET_provenance']","requirements=rd(prior/'next_round_account_rebinding_requirements.json');need=requirements.get('retained_Dec4_16_first_GET_provenance',requirements.get('new_actual_first_GET_provenance'))")
+put('prebind',s)
+files={'document':'readonly_documentation_procedure.py.txt','monitor':'monitor_orchestration_procedure.py.txt','seal':'seal_procedure.py','publish':'publish_procedure.py','postrelease':'postrelease_procedure.py','final_integrity':'final_integrity_procedure.py.txt','coverage':'existing_graph_coverage_procedure.py.txt','finalize_transport':'final_transport_evidence_procedure.py.txt','documentation_prepare':'documentation_prepare_procedure.py.txt','shared6_under_original_flock':'shared6_under_original_flock_procedure.py.txt'}
+for dest,src in files.items():
+ s=maps((P/src).read_text())
+ if dest in ['document','seal','final_integrity']:
+  s=s.replace("{'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}").replace("len(aw['current_own_funding_cashflows'])==12","len(aw['current_own_funding_cashflows'])==6").replace("x['account'] in ['l4h02','fewm'] for x in aw['current_own_funding_cashflows']","x['account']=='candidate' for x in aw['current_own_funding_cashflows']").replace("aw['actualDec4_16_unique_counts']=={'candidate':0,'l4h02':6,'fewm':6}","aw['actualDec4_16_unique_counts']=={'candidate':6,'l4h02':6,'fewm':6}").replace('[14,16,18]','[13,16,19]').replace('ETH14_16_18','ETH13_16_19').replace('C0LF6','C6LF0').replace("ETH_EWM_window_plus_lag_max']==21","ETH_EWM_window_plus_lag_max']==22")
+ if dest=='document':
+  s=s.replace('ETH18日相对14/16日收益与Sharpe/Calmar下降且回撤上升，保留','按实际相邻结果记录敏感性警告，保留').replace('共12行','共6行').replace('候选账户当前窗口尚未覆盖该事件。','候选账户本轮覆盖该事件；L4/FEWM上轮已记入，本轮不重复。').replace('不把LF已计入的事件跳过候选账户','各账户已完成的事件不重复').replace('日决策与资金费断言范围混用，以及旧ETH14/18冗余父标签仍为16','旧网格兼容数量断言，以及继承脚手架的上轮路径引用').replace('实际组件与新父参数始终使用14/18','实际组件与新父参数使用13/19').replace('BTC3/5/7 × ETH13/16/19；完整实际组件匹配','BTC3/5/7 × ETH12/16/20；完整实际组件匹配').replace('Immediate prior112117 all0funding/daily34sources','Immediate prior132119 C0LF6funding/daily0/35sources')
+  # Original Dec4_16 capture really belongs to112117Z, never relabel it as current/prior13.
+  s=s.replace('first captured by112117Z','first captured by112117Z')
+ if dest=='seal':
+  lines=s.splitlines()
+  for i,line in enumerate(lines):
+   if line.startswith("guard=rd(R/'source_count_guard_before_reserve.json')"):
+    lines[i]="guard=rd(R/'source_count_guard_before_reserve.json');assert guard['passed'] and guard['before_any_reserve_or_evaluation'] and guard['current_source_sha256']==b['source_sha256'][guard['current_source']]==sha(ROOT/guard['current_source']);runtime=rd(R/'runtime_note.json');runtime['canonical_required_phases_Green_does_not_mean_no_original_native_failures']=True;runtime['current_collector_cardinality_guard_before_any_reserve']=guard;runtime['current_BTC_confirmation3_5_7days_at25bp_ETH13_16_19_graphs_predeclared']=True;runtime['current_BTC_confirmation_day_specifications_fixed_before_outcomes']=rd(R/'next_direction_predeclaration.json');runtime['current_pre_reserve_checks_and_actual_failure_list']=rd(R/'pre_reserve_recovery_verification.json');put(R/'runtime_note.json',runtime)"
+  s='\n'.join(lines)
+ put(dest,s)
+print('Prepared current prebind and admin helpers; clean direct whole-source count SHA seal; no financial calls')

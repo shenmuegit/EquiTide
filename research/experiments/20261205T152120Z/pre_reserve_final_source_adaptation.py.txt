@@ -1,0 +1,31 @@
+import ast,json,hashlib,re
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261205T152120Z';P=ROOT/'research/experiments/20261205T132119Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT))
+assert not(R/'reserve_batches').exists() and not(R/'report.json').exists()
+def edit(n,fn):
+ p=R/n;s=fn(p.read_text());ast.parse(s);p.write_text(s.rstrip()+'\n')
+edit('freeze_confirmation.py',lambda s:s.replace('KS=[14,16,18]','KS=[13,16,19]').replace('k in [14,18]','k in [13,19]').replace("z['K']==14","z['K']==13").replace("'K':14","'K':13").replace('window14/16/18','window13/16/19'))
+edit('prepare.py',lambda s:s.replace('PID==1120344','PID==1148599').replace("{'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}").replace('SMA/C Dec4_12:30..14:30,LF14:10..16:10','SMA/C Dec4_14:30..16:30,LF16:10..18:10').replace('fundingC0_LF6','fundingC6_LF0'))
+edit('boundary_units.py',lambda s:s.replace("w[a]['expected_funding_records'] for a in names}=={'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","w[a]['expected_funding_records'] for a in names}=={'SMA':0,'candidate':6,'l4h02':0,'fewm':0}").replace("new16['prior_unique_counts']=={a:{'1796400000002000000':0} for a in ['candidate','l4h02','fewm']} and new16['expected_current_increment_counts']=={'candidate':{'1796400000002000000':0},'l4h02':{'1796400000002000000':6},'fewm':{'1796400000002000000':6}}","new16['prior_unique_counts']=={'candidate':{'1796400000002000000':0},'l4h02':{'1796400000002000000':6},'fewm':{'1796400000002000000':6}} and new16['expected_current_increment_counts']=={'candidate':{'1796400000002000000':6},'l4h02':{'1796400000002000000':0},'fewm':{'1796400000002000000':0}}").replace('len(flows) == 12 and all(','len(flows) == 6 and all(').replace("for a in ['l4h02','fewm'] for _ in range(6)","for a in ['candidate'] for _ in range(6)").replace("('account','candidate')","('account','l4h02')").replace('wrong_candidate_owner','wrong_L4_owner').replace('C0LF6','C6LF0'))
+edit('collect.py',lambda s:s.replace('len(flows)==12','len(flows)==6').replace("z['account'] in ['l4h02','fewm'] for z in flows","z['account']=='candidate' for z in flows").replace("{'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}").replace("last=={'candidate':0,'l4h02':6,'fewm':6}","last=={'candidate':6,'l4h02':6,'fewm':6}").replace('18+lag3=21','19+lag3=22').replace('EWM14/16/18','EWM13/16/19').replace('all34_first_sources','all35_first_sources'))
+# Derive exact, fingerprint-scoped legacy redundancy exceptions from complete actual child metadata.
+inv=rd(R/'initial_existing_bank_graph_inventory.json');req={(z['asset'],z['value']):z['complete_parameters'] for z in inv['native_requests']};compat={}
+for z in inv['grid']:
+ if not z['matches']:continue
+ m=z['matches'][0];q=m['parameters'];w,k=z['W'],z['K'];b=req['BTC',w];e=req['ETH',k]
+ expected={'BTC_entry_volatility_window_days':b['entry_volatility_window_days'],'BTC_entry_volatility_ceiling':b['entry_volatility_ceiling'],'BTC_entry_directional_confirmation_lookback_days':w,'BTC_lookback_days':29,'BTC_entry_directional_confirmation_hurdle':.0025,'BTC_return_hurdle':.03,'BTC_exit_buffer_fraction':.005,'ETH_trend_lookback_days':k}
+ missing=[x for x in expected if x not in q];diff={x:{'redundant_parent_value':q[x],'actual_child_value':v} for x,v in expected.items() if x in q and q[x]!=v}
+ if missing or diff:
+  assert w==5 and missing==['BTC_entry_directional_confirmation_lookback_days','BTC_entry_directional_confirmation_hurdle'];compat[m['fingerprint']]=diff
+assert len(compat)==1
+put(R/'legacy_readonly_parent_metadata_compatibility.json',{'passed':True,'before_reserve':True,'compatibility':compat,'old_rules_and_reports_unchanged':True,'derived_from_complete_actual_child_specs_and_exact_graph_fingerprints':True,'new_financial_or_account_evaluations':0})
+edit('axis_units.py',lambda s:s.replace('len(legacy)==3','len(legacy)==1'))
+# This note records actual current labels, with no stale-count repair required.
+put(R/'prebind_stdout_count_scope_note.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'current_stdout_actual_source_count':35,'actual_index_count':35,'authoritative_pre_reserve_index':rel(R/'all_actual_funding_prebinding.json'),'whole_source_guard_generated_after_final_source_edits':True,'financial_or_account_calls':0})
+for n in ['research_design.json','next_direction_predeclaration.json','predeclared_axis_metadata_resolution.json','current_cap_admission_resolution.json']:
+ p=R/n;s=p.read_text().replace('14/16/18','13/16/19').replace('ETH14/18','ETH13/19').replace('EWM_window_plus_lag_max": 21','EWM_window_plus_lag_max": 22');p.write_text(s)
+x=rd(R/'research_design.json');x['causal_warmup']['ETH_EWM_window_plus_lag_max']=22;put(R/'research_design.json',x)
+# Re-save exact final setup source used before binding, not an earlier draft.
+(R/'pre_reserve_final_source_adaptation.py.txt').write_bytes(Path(__file__).read_bytes())
+print('Final source setup:ETH13/16/19;dailyall0 and current fundingC6LF0 independent;old16 C0LF6 +incrementC6LF0;collector6candidate;legacy3diffs derived;nofinance')

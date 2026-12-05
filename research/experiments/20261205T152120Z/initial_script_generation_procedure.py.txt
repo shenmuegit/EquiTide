@@ -1,0 +1,21 @@
+import ast,json,re,hashlib
+from pathlib import Path
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261205T132119Z';R=ROOT/'research/experiments/20261205T152120Z';F=ROOT/'.git/automation_proofs';RID=R.name
+mapping={P.name:RID,'20261205T112117Z':P.name,'1120344':'1148599','32735':'28911','d5d433':'a6b411'}
+def maptext(s):return re.sub('|'.join(mapping),lambda m:mapping[m[0]],s)
+def save(p,s):ast.parse(s);p.write_text(s.rstrip()+'\n')
+s=maptext((P/'initial_inventory_procedure.py.txt').read_text()).replace('[14,16,18]','[13,16,19]');save(F/(RID+'_inventory.py'),s)
+s=maptext((P/'scaffold_procedure.py.txt').read_text())
+s=s.replace("expected={'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","expected={'SMA':0,'candidate':6,'l4h02':0,'fewm':0}").replace("WS=[3,5,7];KS=[14,16,18]","WS=[3,5,7];KS=[13,16,19]")
+# Advance only current/prior round references once, never recursively.
+s=s.replace(".replace('15/16/17','14/16/18')",".replace('14/16/18','13/16/19')").replace('EWM14/16/18','EWM13/16/19').replace('ETH14/18','ETH13/19').replace('EWM_window_plus_lag_max=21','EWM_window_plus_lag_max=22')
+lines=s.splitlines();lines=[l for l in lines if not any(l.startswith(x) for x in ["edit('prepare.py'","edit('boundary_units.py'","with (R/'boundary_units.py')","edit('collect.py'","with (R/'collect.py')"])];s='\n'.join(lines)
+s=s.replace('C0LF6','C6LF0').replace('current_expected_funding_before_fresh_GET\':expected','current_expected_funding_before_fresh_GET\':expected')
+s=s.replace(".replace('KS=[15,16,17]','KS=[14,16,18]')",".replace('KS=[14,16,18]','KS=[13,16,19]')")
+# Source copying regex originally names previous two rounds; map exactly to current and prior.
+# Existing final sources already have zero-native/four-parent accounting.
+s=s.replace("assert w in [3,7] and k in [14,18]","assert w in [3,7] and k in [13,19]")
+s=s.replace("z['K']==14","z['K']==13").replace("'K':14","'K':13")
+s=s.replace('Current source35','Current source35')
+save(F/(RID+'_scaffold.py'),s)
+print('Prepared metadata inventory/scaffold source only; no reserve/evaluation')
