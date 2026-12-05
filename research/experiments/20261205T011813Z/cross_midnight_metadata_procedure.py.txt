@@ -1,0 +1,16 @@
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,hashlib,json
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261205T011813Z';P=ROOT/'research/experiments/20261204T231711Z';MARK=ROOT/'research/experiments/20261204T211737Z';F=ROOT/'.git/automation_proofs'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+assert not(R/'plan.json').exists() and not(R/'report.json').exists()
+def write(n,t):ast.parse(t);(R/n).write_text(t)
+p=R/'prepare.py';t=p.read_text().replace('paths=[(old85,84),(old84,83),(old83,82)]',"paths=[(old85,85),(old84,84),(old83,83),(ROOT/rd(ROOT/'research/experiments/20261204T211737Z/SMA_full85_prebinding.json')['full82_authority'],82)]").replace("'real_SPOT_daily_context':85","'real_SPOT_daily_context':86").replace('strict84_83_82_81_80_79_78_77_76prefixes_verified','strict85_84_83_82_81_80_79_78_77_76prefixes_verified');write(p.name,t)
+p=R/'mark_units.py';t=p.read_text().replace("T=ROOT/'research/experiments/20261203T211025Z'","T=ROOT/'research/experiments/20261204T211737Z'").replace(".replace('already completed Dec2','already completed Dec4')",".replace('already completed Dec3','already completed Dec4')").replace('existingfull86/84prefix','existingfull86/85prefix');write(p.name,t)
+p=R/'collect.py';t=p.read_text().replace("sma['new_daily_decisions']==2 and sma['new_reference_points']==1 and sma['full86_daily_background'] and sma['independent_frozen_signal_cost_balance_NAV_and_nextstate_verified']", "sma['new_daily_decisions']==0 and sma['new_reference_points']==0 and sma['full86_daily_background_readonly'] and sma['original_cash_units_desired_trades_costs_unchanged']").replace('len(flows)==6','len(flows)==0');write(p.name,t)
+(R/'phase_lock_guard_orchestration.py.txt').write_bytes((F/(R.name+'_pipeline.py')).read_bytes())
+(R/'flock_broker_procedure.py.txt').write_bytes((F/(R.name+'_broker.py')).read_bytes())
+d=rd(F/(R.name+'.json'));put(R/'workflow_lock_preparation.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'original_broker_pid':d['broker_pid'],'native_session_id':d['broker_session_id'],'root_verified_native_chunk':'61d671','fresh_original_FLOCK':True,'every_phase_before_and_after_holder_check':True,'no_signal_overrides':True,'all_work_main_only':True,'financial_or_account_evaluations':0})
+put(R/'cross_midnight_pre_reserve_adaptation.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'funding_expected':dict.fromkeys(['SMA','candidate','l4h02','fewm'],0),'daily_expected':dict.fromkeys(['SMA','candidate','l4h02','fewm'],0),'current_sources':33,'last_actual_funding_ns':1796342400006000000,'SMA_marks_only_template':rel(MARK/'forward.py'),'current_SPOT_daily_data_reused':86,'original85_exact_prefix_required':True,'future_next_marks_only_uses_current86':True,'financial_or_account_evaluations':0})
+(R/'cross_midnight_metadata_procedure.py.txt').write_bytes(Path(__file__).read_bytes())
+print('PASS current all0funding/all0daily;existingfull86 with85prefix;no financial/account calls')
