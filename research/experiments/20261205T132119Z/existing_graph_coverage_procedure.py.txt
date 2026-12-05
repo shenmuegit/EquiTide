@@ -1,0 +1,27 @@
+"""Post-evaluation registry coverage only; no strategy, account, price or NAV calculation."""
+import copy,hashlib,json,sys
+from decimal import Decimal
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261205T132119Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));d=rd(F/(R.name+'.json'));assert any('FLOCK' in x and str(d['broker_pid']) in x.split() for x in Path('/proc/locks').read_text().splitlines());before={n:sha(R/n) for n in ['report.json','forward_report.json']};assert rd(R/'validation_gate.json')['passed'];sys.path.insert(0,str(ROOT/'research/automation'));import registry
+records=registry.read_records(ROOT/'research/automation/registry.jsonl');p=rd(R/'plan.json');base={a:rd(ROOT/p['read_only_references'][p['baseline_BTC_native_fingerprint'] if a=='BTC' else p['baseline_native_fingerprint']]['spec']) for a in ['BTC','ETH']};banks={a:{} for a in base};native=[]
+for a,axis,vs in [('BTC','entry_directional_confirmation_lookback_days',[1,2,3,4,5,6,7,8,9]),('ETH','trend_lookback_days',[14,15,16,17,18])]:
+ for v in vs:
+  q=copy.deepcopy(base[a]['parameters']);q[axis]=v
+  if a=='ETH':q.update(trend_window_days=v,trend_decay_numerator=v-1,trend_decay_denominator=v+1)
+  matches=[(fp,z) for fp,z in records.items() if z.get('result_available') and z.get('spec',{}).get('universe')==base[a]['universe'] and all(q.get(k)==z.get('spec',{}).get('parameters',{}).get(k) for k in set(q)|set(z.get('spec',{}).get('parameters',{})) if k not in ['persistence','prior_370day_source_fingerprint'])];assert len(matches)==1,(a,v,len(matches));fp,z=matches[0];assert sha(ROOT/z['report'])==z['report_sha256'];banks[a][v]=fp;native.append({'asset':a,'value':v,'fingerprint':fp,'actual_report':z['report'],'actual_report_sha256':z['report_sha256']})
+def key(xs):
+ z={}
+ for x in xs:z[x['fingerprint']]=z.get(x['fingerprint'],Decimal(0))+Decimal(str(x['weight']))
+ return tuple(sorted(z.items()))
+index={}
+for fp,z in records.items():
+ sp=z.get('spec',{});q=sp.get('parameters',{})
+ if z.get('result_available') and sp.get('kind')=='combination' and q.get('start_utc')=='2025-10-19T00:01:00Z' and q.get('end_utc')=='2026-11-14T00:01:00Z' and q.get('initial_capital_usdt')==18750:index.setdefault(key(sp['components']),[]).append((fp,z))
+rows=[];missing=[]
+for w in [1,2,3,4,5,6,7,8,9]:
+ for k in [14,15,16,17,18]:
+  matches=index.get(key([{'fingerprint':banks['BTC'][w],'weight':1},{'fingerprint':banks['ETH'][k],'weight':1}]),[])
+  if not matches:missing.append({'BTC_confirmation_days':w,'ETH_EWM_days':k});continue
+  assert len(matches)==1,(w,k,len(matches));fp,z=matches[0];assert sha(ROOT/z['report'])==z['report_sha256'];rows.append({'BTC_confirmation_days':w,'ETH_EWM_days':k,'parent_fingerprint':fp,'actual_status':z['status'],'result_available':True,'actual_report':z['report'],'actual_report_sha256':z['report_sha256'],'components':[banks['BTC'][w],banks['ETH'][k]],'raw_weights':[1,1]})
+assert len(rows)==33 and len(missing)==12 and all(sha(R/n)==h for n,h in before.items());source=R/'existing_graph_coverage_procedure.py.txt';source.write_bytes(Path(__file__).read_bytes());out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'source':rel(source),'source_sha256':sha(source),'source_created_after_current_evaluation_for_metadata_only':True,'complete_registry_IDs_read':len(records),'fixed_BTC_confirmation_hurdle':.0025,'fixed_bank_capitals_usdt':[3750,15000],'fixed_entry_notionals_usdt':[1000,4000],'scope':'Actual graph coverage for the nine already-actual BTC confirmation windows1/2/3/4/5/6/7/8/9 and five ETH finite EWM windows14/15/16/17/18;33actual and12missing exact graphs on the same391day development interval;not a global search or independent return evidence.','native_definitions':native,'grid_rows':rows,'missing_graph_cells':missing,'actual_complete_graph_cells':len(rows),'new_financial_variants_executed_here':0,'financial_and_SMA_reports_unchanged':before,'BTC3_and7_now_have_actual_results_and_must_be_reused':True,'new_financial_or_account_or_publicGET_evaluations':0};(R/'existing_graph_coverage.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print(json.dumps({'passed':True,'already_actual_graph_cells':len(rows),'missing_cells':len(missing),'new_evaluations':0,'BTC3_7_actual':True}))

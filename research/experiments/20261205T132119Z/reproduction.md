@@ -1,0 +1,1 @@
+固定workdir /home/desktop/Documents/Codex/EquiTide；实际解释器、UTC、命令、输出和退出码见command_receipts/reproduction_actual.json。四个新父图先成功reserve，一次run.py evaluate复用八个已有实际原生完整银行，只按共同因果轴相加，不缩放旧q/NAV，独立audit后逐项finish。原四账户各自新窗口reserve后续接一次；真实Dec4_16.002资金费仅LF当前窗口各6行，候选账户下轮6行，SMA现货无资金费。保留所有原始与失败证据，源码/数据/旧账本绑定见code_binding_before_evaluation.json。监控在原始同一FLOCK实际运行，main普通快进push并核验远端blob/tree及六共享文件。

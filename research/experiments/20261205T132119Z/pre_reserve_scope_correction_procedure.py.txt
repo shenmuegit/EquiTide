@@ -1,0 +1,26 @@
+import ast,copy,hashlib,json
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261205T132119Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');assert not(R/'reserve_batches').exists() and not(R/'report.json').exists();out=R/'pre_reserve_failures/daily_funding_scope';out.mkdir(parents=True,exist_ok=True)
+for n in ['boundary_units.py','collect.py','commands.py']:(out/(n+'.failed.txt')).write_bytes((R/n).read_bytes())
+relocated=[]
+for p in sorted((R/'command_receipts').glob('units_bound*')):
+ dest=out/p.name;h=sha(p);p.rename(dest);relocated.append({'original':rel(p),'saved':rel(dest),'sha256':h})
+put(out/'failure.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'actual_native_chunk':'351d30','native_exit_code':1,'root_cause':'Global replacement of identical all0 metadata dict changed daily-event assertion as well as funding assertion;daily0 and fundingC0LF6 are different quantities. Also reviewed inherited zero-flow-only collector timestamp assertions before any finance.','preserved_original_receipt_path_map':relocated,'no_financial_or_account_or_registry_calls':True,'full_source_and_original_stdout_stderr_preserved':True})
+p=R/'boundary_units.py';s=p.read_text().replace("len(w[a]['expected_daily_events_utc']) for a in names}=={'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","len(w[a]['expected_daily_events_utc']) for a in names}=={'SMA':0,'candidate':0,'l4h02':0,'fewm':0}");ast.parse(s);p.write_text(s)
+p=R/'collect.py';s=p.read_text().replace("all(z['actual_settlement_ns']==1796371200000000000 and z['account']=='candidate' for z in flows)","all(z['actual_settlement_ns']==1796400000002000000 and z['account'] in ['l4h02','fewm'] for z in flows)").replace("all(z['actual_settlement_ns']==1796371200000000000 for z in flows)","all(z['actual_settlement_ns']==1796400000002000000 for z in flows)");ast.parse(s);p.write_text(s)
+# Check collector's actual scope AST with timestamp/owner-only fixtures from real preflight metadata;no cashflow arithmetic.
+p=R/'boundary_units.py';s=p.read_text()+"""
+import ast,copy
+scopes=[x for x in ast.walk(ast.parse((R/'collect.py').read_text())) if isinstance(x,ast.Assert) and ast.unparse(x.test).startswith('len(flows) == 12 and all(')];assert len(scopes)==1
+code=compile(ast.Module(body=scopes,type_ignores=[]),'<actual collector timestamp and owner guard>','exec');time_ns=int(next(iter(new16['maximum_once_counts_by_timestamp'])));fixture=[{'actual_settlement_ns':time_ns,'account':a} for a in ['l4h02','fewm'] for _ in range(6)];exec(code,{'flows':fixture});rejected=[]
+for field,value in [('actual_settlement_ns',1796371200000000000),('account','candidate')]:
+ bad=copy.deepcopy(fixture);bad[0][field]=value
+ try:exec(code,{'flows':bad})
+ except AssertionError:rejected.append(field)
+ else:raise AssertionError('Actual collector accepted invalid owner/timestamp')
+assert len(rejected)==2
+put(R/'collector_event_scope_pre_reserve_verification.json',{'passed':True,'current_actual_timestamp_ns':time_ns,'timestamp_owner_only_fixture_count':len(fixture),'wrong_prior_timestamp_and_wrong_candidate_owner_rejected':rejected,'actual_collector_source_sha256':sha(R/'collect.py'),'daily_events_all0_checked_separately_from_funding_C0LF6':True,'financial_or_account_or_GET_or_cashflow_arithmetic':0})
+""";ast.parse(s);p.write_text(s)
+p=R/'definitions.py';s=p.read_text().replace("imm.update(account['sources_sha256'])","imm[rel(R/'collector_event_scope_pre_reserve_verification.json')]=sha(R/'collector_event_scope_pre_reserve_verification.json');imm[rel(R/'prebind_stdout_count_scope_note.json')]=sha(R/'prebind_stdout_count_scope_note.json');imm.update(account['sources_sha256'])");ast.parse(s);p.write_text(s)
+x=rd(R/'pre_reserve_edit_attempts.json');x['failed_current_adaptation_attempts'].append({'actual_native_chunk':'351d30','actual_exit_code':1,'preserved_failure':rel(out/'failure.json'),'before_any_reserve_or_financial_or_account_calls':True});put(R/'pre_reserve_edit_attempts.json',x);put(R/'prebind_stdout_count_scope_note.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'legacy_stdout_real_first_sources_34_is_stale_label_only':True,'actual_index_count':35,'authoritative_pre_reserve_index':rel(R/'all_actual_funding_prebinding.json'),'index_sha256':sha(R/'all_actual_funding_prebinding.json'),'executed_prebind_source_and_stdout_preserved':True,'financial_or_account_calls':0});(R/'pre_reserve_scope_correction_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('PASS independent daily0/fundingC0LF6 scopes;old08 candidate-only collector assertions corrected before any finance;failed native evidence retained')
