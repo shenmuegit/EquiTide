@@ -1,0 +1,130 @@
+from pathlib import Path
+import json
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261205T192320Z'
+def write(n,s):(R/n).write_text(s.rstrip()+'\n')
+for n in ['run.py','audit.py']:
+ s=(R/n).read_text()
+ if n=='run.py':s=s.replace("c.update(W=d['W'],K=d['K'],readonly=True,control_only=d.get('control_only',False))","c.update(W=d['W'],K=d['K'],N=d.get('N'),NB=d.get('NB'),NE=d.get('NE'),readonly=True,control_only=d.get('control_only',False))")
+ else:s=s.replace("c.update(W=g['W'],K=g['K'],readonly=True)","c.update(W=g['W'],K=g['K'],N=g.get('N'),NB=g.get('NB'),NE=g.get('NE'),readonly=True)")
+ write(n,s)
+write('size_units.py',r'''"""Pre-admission complete definitions and independent size-grid geometry, no simulation."""
+import ast,copy
+from common import *
+from run import neighbors
+rd=lambda p:json.loads(p.read_text());p=rd(R/'plan.json');b=rd(R/'batch.json');assert p['axes']=={'BTC_ENTRY_N':[750,1000,1250],'ETH_ENTRY_N':[3000,4000,5000]}
+assert len(b)==20 and sum(x['scope']=='native' for x in b)==6 and sum(x['role']=='benchmark' for x in b)==12 and len(p['read_only_references'])==10
+rows={x['fingerprint']:x for x in [*b,*p['read_only_references'].values()]};full={x['fingerprint']:x for x in [*p['grid'],*p['native_grid']]};assert core.START==33 and core.START-29-3>=0
+native=[]
+for x in rows.values():
+ if x['scope']!='native':continue
+ q=rd(ROOT/x['spec'])['parameters'];a=x['asset'];N=int(q['fixed_entry_notional_usdt']);C=int(q['initial_capital_usdt']);assert C=={'BTC':3750,'ETH':15000}[a] and N in p['axes'][a+'_ENTRY_N'] and 0<N<C
+ if x['role']!='benchmark':
+  base=rd(ROOT/rows[p['baseline_BTC_native_fingerprint'] if a=='BTC' else p['baseline_native_fingerprint']]['spec'])['parameters'];diff={k for k in set(q)|set(base) if q.get(k)!=base.get(k) and k not in ['persistence','prior_370day_source_fingerprint']};assert diff<={'fixed_entry_notional_usdt','raw_target_N_to_initial_C_ratio'},diff
+  if a=='BTC':assert q['entry_directional_confirmation_lookback_days']==5 and q['entry_directional_confirmation_hurdle']==.0025 and q['lookback_days']==29 and q['entry_volatility_window_days']==10 and q['entry_volatility_ceiling']==.0275
+  else:assert q['trend_window_days']==q['trend_lookback_days']==16 and q['trend_slope_lag_days']==3 and q['trend_decay_numerator']==15 and q['trend_decay_denominator']==17 and q['entry_funding_volatility_ratio']==.0075
+ else:assert q['signal_mode']=='constant_long_reference'
+ native.append({'asset':a,'N':N,'C':C,'role':x['role'],'readonly':x['readonly']})
+for x in [*p['grid'],*p['holding_grid']]:
+ sp=rd(ROOT/x['spec']);q=sp['parameters'];assert q['initial_capital_usdt']==18750 and q['component_capitals_usdt']==[3750,15000] and q['component_initial_entry_notionals_usdt']==[x['NB'],x['NE']] and [z['weight'] for z in sp['components']]==[1,1]
+ for a,fp,N in zip(['BTC','ETH'],x['source_fingerprints'],[x['NB'],x['NE']]):
+  ch=rd(ROOT/rows[fp]['spec'])['parameters'];assert ch['fixed_entry_notional_usdt']==N
+  for k,v in q.items():
+   if k.startswith(a+'_') and k[len(a)+1:] in ch:assert ch[k[len(a)+1:]]==v,(a,k)
+ for z in b:
+  assert reg.fingerprint(rd(ROOT/z['spec']))==z['fingerprint']
+for x in p['grid']:
+ ns,d=neighbors(x,p,full);assert d==2 and x['fingerprint'] in [z['fingerprint'] for z in ns]
+ want=[z for z in p['grid'] if abs(p['axes']['BTC_ENTRY_N'].index(z['NB'])-p['axes']['BTC_ENTRY_N'].index(x['NB']))<=1 and abs(p['axes']['ETH_ENTRY_N'].index(z['NE'])-p['axes']['ETH_ENTRY_N'].index(x['NE']))<=1];assert [z['fingerprint'] for z in ns]==[z['fingerprint'] for z in want]
+for n in ['engine.py','engine_extended.py','core391_tail_safe.py','market.py','portfolio.py','audit_native.py','observe_l4h02.py','observe_fewm.py','audit_incremental.py']:assert sha(R/n)==sha(ROOT/'research/experiments/20261205T172120Z'/n)
+put(R/'sizing_primitive_verification.json',{'passed':True,'new_native':6,'new_parents':14,'native_definitions':native,'all_complete_child_parameters_checked':True,'independent_9cell_geometry_checked':True,'exact_original_money_signal_and_policy_kernels':True,'no_NAV_or_quantity_scaling':True,'financial_or_account_or_GET_calculations':0})
+put(R/'parent_primitive_verification.json',{'passed':True,'raw_weights':[1,1],'fixed_capitals':[3750,15000],'matched_holding_cells':9,'full_child_parameters_and_actual_size_targets_checked':True,'financial_or_account_or_GET_calculations':0})
+print('PASS complete actual size definitions; 6 native/14 parent; fixed signals; raw1/1; 0 financial calls')
+''')
+write('size_schema_units.py',r'''"""Ensure metadata-only sizing adaptation leaves every original monetary/policy function unchanged."""
+import ast
+from common import *
+P=ROOT/'research/experiments/20261205T172120Z'
+def function(path,name):return next(ast.dump(x,include_attributes=False) for x in ast.parse(path.read_text()).body if isinstance(x,ast.FunctionDef) and x.name==name)
+assert function(R/'audit.py','policy')==function(P/'audit.py','policy')
+for n in ['engine.py','engine_extended.py','market.py','portfolio.py','audit_native.py']:assert sha(R/n)==sha(P/n)
+p=json.loads((R/'plan.json').read_text());assert len(p['benchmark_by_cell'])==9 and len(set(p['benchmark_by_cell'].values()))==9
+for g in p['grid']:
+ h=next(z for z in p['holding_grid'] if z['fingerprint']==p['benchmark_by_cell'][str(g['W'])+':'+str(g['K'])]);assert (g['NB'],g['NE'])==(h['NB'],h['NE'])
+put(R/'alias_schema_verification.json',{'passed':True,'independent_policy_AST_byteexact_to_previous_round':True,'actual_entry_size_supported_by_original_generic_quantity_code':True,'all9_matched_holding_targets_checked':True,'financial_or_account_or_GET_calculations':0})
+put(R/'metadata_label_verification.json',{'passed':True,'axis_semantics':p['axis_semantics'],'axes':p['axes'],'raw_weights':[1,1],'capital_usdt':18750,'entry_N_is_target_not_capital_or_normalized_weight':True,'financial_or_account_or_GET_calculations':0})
+print('PASS unchanged independent policy AST and monetary kernels; all9 matched-holding N cells; actual size-axis labels')
+''')
+write('review_joint_economics.py',r'''"""Read saved actual results: complete size surface, matched benchmarks and fixed center comparisons."""
+import csv
+from common import *
+rd=lambda p:json.loads(p.read_text());p=rd(R/'plan.json');r=rd(R/'report.json');center=r['all_current_grid'][p['base_parent_fingerprint']];rows=[]
+for c in r['configs'].values():
+ if c['scope']!='parent' or c['role']!='candidate':continue
+ for k in ['1','2','3']:
+  z={'fingerprint':c['fingerprint'],'BTC_entry_N_USDT':c['NB'],'ETH_entry_N_USDT':c['NE'],'cost':int(k),'old_baseline_fingerprint':center['fingerprint'],'full_NAV_hash_identical':c['scenes'][k]['NAV_sha256_f64le']==center['scenes'][k]['NAV_sha256_f64le']}
+  for f in ['net_return_pct','max_drawdown_pct','sharpe_365','calmar']:z[f]=c['scenes'][k][f];z['old_'+f]=center['scenes'][k][f];z['delta_'+f]=z[f]-z['old_'+f]
+  signs=[z['delta_net_return_pct'],-z['delta_max_drawdown_pct'],z['delta_sharpe_365'],z['delta_calmar']];z['strict_four_metric_improvement']=all(v>=-1e-10 for v in signs) and any(v>1e-10 for v in signs);z['old_weakly_dominates']=all(v<=1e-10 for v in signs) and any(v<-1e-10 for v in signs);rows.append(z)
+assert len(rows)==18
+with (R/'exports/actual_size_vs_fixed_center.csv').open('w',newline='') as f:w=csv.DictWriter(f,list(rows[0]),lineterminator='\n');w.writeheader();w.writerows(rows)
+allc={**r['all_current_native_grid'],**{c['fingerprint']:c for c in r['configs'].values()}};aliases=[]
+for c in r['configs'].values():
+ matches=[fp for fp,z in r['read_only_configs'].items() if z['scope']==c['scope'] and z['role']==c['role'] and z['asset']==c['asset'] and all(z['scenes'][k]['NAV_sha256_f64le']==c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3'])];aliases.append({'fingerprint':c['fingerprint'],'role':c['role'],'all3cost_saved_path_matches_with_predeclared_oldrefs':matches})
+put(R/'saved_size_path_review.json',{'passed':True,'rows':aliases,'scope':'Current 20 actual results versus the ten preregistered old actual references only; not a global historical search','new_financial_or_account_or_GET_evaluations':0})
+put(R/'joint_economic_review.json',{'passed':True,'saved_results_only':True,'default_comparison_rows':rows,'comparison_rows':rows,'new_financial_or_account_evaluations':0,'fixed_center_BTC_N':1000,'fixed_center_ETH_N':4000,'allcost_path_alias_new_graphs':sum(all(x['full_NAV_hash_identical'] for x in rows if x['fingerprint']==c['fingerprint']) for c in r['configs'].values() if c['scope']=='parent' and c['role']=='candidate'),'default_strict_improvement_rows':sum(z['strict_four_metric_improvement'] for z in rows),'default_old_dominates_rows':sum(z['old_weakly_dominates'] for z in rows),'no_result_dependent_grid_extension':True})
+print('PASS saved size/center/matched-holding review; 18 new-candidate cost rows; no simulation replay')
+''')
+# Keep independently tested collector accounting/calendar/HTTP blocks unchanged; render size semantics only.
+s=(R/'collect.py').read_text();s=s.replace("c['scope']=='parent' and c['status']=='passed' and all", "c['scope']=='parent' and c['role']=='candidate' and c['status']=='passed' and all")
+a=s.index("lines=['# BTC确认");b=s.index("\nq=rd(R/'account_window_verification.json')",a)
+s=s[:a]+r'''lines=['# BTC/ETH 固定信号、实际入场金额敏感性','',p['hypothesis'],'', '固定 BTC 确认5日、ETH有限EWM16日；BTC本金3750、ETH本金15000 USDT；raw[1,1]，完整独立银行相加，总18750USDT。BTC入场目标750/1000/1250，ETH3000/4000/5000，逐次以过去完整收盘换算真实lot数量。总入场目标3750..6250 USDT，占初始资本20%..33.333%；保留原权重，不归一化，不缩放旧数量或NAV，不发生父订单、转账或交叉保证金。','', 'Walk-forward：391天反复使用开发历史2025-10-19T00:01Z..2026-11-14T00:01Z，13个30日折+1日尾段、最近40日8个5日折、扩展21日5/5/5/6；33日完整过去成熟背景。固定规则与失败判据预先冻结，未拟合本轮OOS；历史并非未触碰最终测试集。','参数敏感性：完整3×3实际入场金额网格，邻接金额各自独立登记；已有4个策略原生银行和3个策略组合只读复用。另有4个新持有银行、8个新匹配持有组合及既有中心基准；基准敏感性不适用，不作为策略候选。','成本压力：1/2/3倍5bp手续费假设、1bp半价差、2bp滑点，订单量/滞后quoteADV和20日波动平方根冲击；tick/lot/minnotional、参与率<=.001、实际资金费支出放大而收入不放大；独立保证金与小时不利mark代理。线性永续空头无现货借币需求。不具备历史真实L2/TCA、全部保证金档位和逐tick强平证据。','',f"新增实际配置{p['expected_counts']['new_configs']}（策略8、基准12），原生6、组合14，60个成本场景；旧10个配置30场景只读。",'', '|名称|类别|状态|净收益1/2/3x %|连续整体DD3x %|淘汰理由|','|---|---|---|---|---|---|']
+for c in r['configs'].values():lines.append(f"|{c['name']}|{c['scope']}/{c['role']}|{c['status']}|"+'/'.join(f"{c['scenes'][k]['net_return_pct']:.8f}" for k in ['1','2','3'])+f"|{c['scenes']['3']['max_drawdown_pct']:.8f}|"+';'.join(c['failed_criteria'])+'|')
+lines+=['',f"新增策略父组合通过{len(r['summary']['passed'])}、淘汰{len(r['summary']['rejected'])}。各成本相对固定1000/4000中心四指标改善并通过的组合{len(qualified)}；这是一项比较诊断，不作事后最优选择或稳定实盘盈利声明。",'', '逐配置折与敏感性证据：']
+for c in r['configs'].values():lines.append(f"- {c['name']}：月正折{c['positive_complete_30d_folds_1x']}/13；最近40日各成本正5日折{c['recent40_positive_5d_folds_by_cost']}；局部严格比例{c['sensitivity']['local_recent_allcost_qualifying_fraction']:.3f}，维数{c['sensitivity']['dimension_count']}。逐折与逐成本数据见report.json，原生完整账本和父组合来源见results。")
+lines+=['', '冻结原账户各续接一次，保持现金/数量/规则及全NAV前缀：']
+for a,z in accounts.items():lines.append(f"- {a}：{z['window']}；新日决策{z['new_daily_events']}、资金费{z['new_funding_settlements']}、成交{z['new_fills']}，NAV点{z['NAV_points']}，累计收益{z['net_returns_pct']}。")
+lines+=['',f"原35份真实资金费首次来源和唯一账目保留，本轮新增资金费{counts}；SMA复用真实SPOT full86及85..76精确前缀。延迟SMA shadow单独标识，不等于十策略真实报价模拟。",f"下轮SMA/C {h['next_SMA_single_window_utc']}，LF {h['next_L4_FEWM_window_utc']}；下轮实际每日事件{next_daily}，真实资金费待计{nextfund}，首次来源{len(entries)}份。下轮元数据不提前记账或推进当前游标。",f"完整读取{ctx['registry_events']}事件/{ctx['registry_ids']}ID、{len(ctx['prior_conclusions_read'])}份结论；初始16条缺实际结果0。完成{p['expected_counts']['new_configs']+12}个新ID的reserve/finish。多重检验、DSR/PBO与独立未来显著性未证。"]
+(R/'result.md').write_text('\n'.join(lines)+'\n')
+(R/'reproduction.md').write_text('固定cwd /home/desktop/Documents/Codex/EquiTide；使用command_receipts记录的解释器、UTC及退出码，按commands.py阶段执行。prepare和freeze后完成metadata/synthetic检查与definitions.py绑定，然后reserve全部20配置，再唯一一次run.py evaluate：先6个真实金额原生银行，再14个组合，复用现有10个真实结果。audit.py独立核验信号、实际量、成本、资金费、保证金、逐折与全NAV；exports后finish。原四冻结账户各仅续接一次。重现应在历史registry快照或读取已有结果，不能向main重复reserve已有实际配置。完整输入哈希见data_hashes/code_binding，完整命令见command_receipts；仅publicGET无真实订单。\n')
+print(json.dumps({'collected':True,'new_native':p['expected_counts']['new_native'],'new_parents':p['expected_counts']['new_parents'],'finished_IDs':p['expected_counts']['new_configs']+12,'current_funding':counts,'next_pending':nextfund,'retained_first_sources':len(entries),'qualified_allcost_improving':len(qualified)},ensure_ascii=False))
+''' + s[b:];write('collect.py',s)
+# Independently expected current next-calendar: LF crosses Dec5 midnight; SMA/C remain marks-only.
+s=(R/'calendar_primitives.py').read_text();s=s.replace("want={'SMA':[],'candidate':[],'l4h02':[],'fewm':[]}","want={'SMA':[],'candidate':[],'l4h02':['2026-12-05T00:01:00Z'],'fewm':['2026-12-05T00:01:00Z']}")
+write('calendar_primitives.py',s)
+# Generic checks retain full protected-account/registry/data/ledger checks.
+s=(R/'checks.py').read_text();s=s.replace("assert len(own)==p['expected_counts']['new_configs']+12", "assert len(own)==p['expected_counts']['new_configs']+12")
+write('checks.py',s)
+write('definitions.py',r'''"""Bind complete code/spec/data/old-account inputs before any current reservation."""
+from common import *
+rd=lambda p:json.loads(p.read_text());p=rd(R/'plan.json');batch=rd(R/'batch.json');rs=reg.read_records(ROOT/'research/automation/registry.jsonl');assert len(batch)==20 and len(p['read_only_references'])==10
+for z in batch:assert reg.fingerprint(rd(ROOT/z['spec']))==z['fingerprint'] and z['fingerprint'] not in rs
+proofs=['sizing_primitive_verification.json','parent_primitive_verification.json','boundary_unit_verification.json','mark_input_verification.json','calendar_primitives_verification.json','next_SMA_contract_pre_reserve_verification.json','domain_primitives_verification.json','alias_schema_verification.json','metadata_label_verification.json','collector_event_scope_pre_reserve_verification.json']
+for n in proofs:assert rd(R/n)['passed']
+account=rd(R/'original_accounts_binding.json');assert all(sha(ROOT/k)==v for k,v in account['sources_sha256'].items())
+imm={rel(R/n):sha(R/n) for n in ['startup.json','context.json','plan.json','spec.json','batch.json','research_design.json','source_adaptation.json','source_copy_inventory.json','account_windows.json','original_accounts_binding.json','initial_sizing_inventory.json','SMA_full86_prebinding.json','sma65_prebinding_manifest.json','SMA_daily_kernel_identity.json','all_actual_funding_prebinding.json','registry_archive_plan.json','next_future_direction_predeclaration.json','pre_reserve_edit_attempts.json','startup_transport_record.json',*proofs]};imm.update(account['sources_sha256'])
+P=ROOT/'research/experiments/20261205T172120Z';prior=rd(P/'code_binding_before_evaluation.json')
+for path,h in prior['immutable_source_sha256'].items():assert sha(ROOT/path)==h,path;imm[path]=h
+for z in batch:imm[z['spec']]=sha(ROOT/z['spec'])
+for fp,z in p['read_only_references'].items():
+ assert rs[fp]['result_available'] and rs[fp]['report_sha256']==z['report_sha256']
+ for k in ['spec','report','archive']:assert sha(ROOT/z[k])==z[k+'_sha256'];imm[z[k]]=z[k+'_sha256']
+for a,xs in p['data']['assets'].items():
+ for z in xs:assert sha(ROOT/z['path'])==z['sha256'];imm[z['path']]=z['sha256']
+put(R/'code_binding_before_evaluation.json',{'recorded_utc':now(),'source_sha256':{rel(f):sha(f) for f in R.glob('*.py')},'immutable_source_sha256':imm,'new_native_models':6,'new_parent_models':14,'before_any_current_reserve':True,'no_financial_or_account_calculations_yet':True,'bound_first_actual_source_count':35,'all_transitive_previous_policy_inputs_reverified':True})
+put(R/'definition_check.json',{'passed':True,'new_configs':20,'new_native':6,'new_parents':14,'read_only_actual_refs':10,'complete_registry_and_actual_size_lookup':True})
+print('PASS complete source/spec/market/accounts/transitive inputs bound before reserve')
+''')
+# Future scheduling is metadata only and avoids repeating exact tested definitions.
+f=R/'next_future_direction_predeclaration.json';old=json.loads(f.read_text());f.write_text(json.dumps({'recorded_utc':'2026-12-05T19:42:00Z','next_work':'Read this completed actual-size surface before defining a new batch. Never rerun actual/reserved exact definitions. Preserve every positive and negative result. Keep original account rules unchanged.','next_batch_not_reserved_or_evaluated':True,'old_predeclaration_source':'research/experiments/20261205T172120Z/next_future_direction_predeclaration.json','no_result_dependent_extension_current_round':True},ensure_ascii=False,indent=2)+'\n')
+write('final_readonly_review.py',r'''"""Final saved evidence and Chinese rendering check; no financial/account/GET execution."""
+from common import *
+rd=lambda p:json.loads(p.read_text());p=rd(R/'plan.json');r=rd(R/'report.json');assert len(r['configs'])==20 and len(r['matched_hold_comparisons'])==27 and rd(R/'verification.json')['passed'] and rd(R/'validation_gate.json')['passed']
+assert len(r['summary']['passed'])+len(r['summary']['rejected'])==6
+text=(R/'result.md').read_text();assert '实际入场金额' in text and '固定 BTC 确认5日' in text and all(c['name'] in text for c in r['configs'].values());assert '20%..33.333%' in text
+for fp,z in p['read_only_references'].items():
+ for k in ['spec','report','archive']:assert sha(ROOT/z[k])==z[k+'_sha256']
+put(R/'final_readonly_review.json',{'passed':True,'saved_results':20,'new_candidate_parent_cells':6,'matched_hold_rows':27,'all_new_results_positive_or_negative_retained':True,'Chinese_size_semantics_complete':True,'new_financial_or_account_or_GET_evaluations':0,'report_sha256':sha(R/'report.json')})
+print('PASS final saved actual-size evidence and Chinese rendering; no replay')
+''')
+# Preserve exact adaptation procedure.
+(R/'sizing_adaptation_procedure.py.txt').write_bytes(Path(__file__).read_bytes())
+print('ADAPTED',R)

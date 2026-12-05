@@ -1,0 +1,11 @@
+import ast,json,subprocess
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();RID='20261205T192320Z';R=ROOT/'research/experiments'/RID;P=ROOT/'research/experiments/20261205T172120Z';F=ROOT/'.git/automation_proofs';master=F/(RID+'.json');rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');now=lambda:datetime.now(timezone.utc).isoformat();d=rd(master);assert d['broker_pid']==1207081 and any('FLOCK' in l and '1207081' in l.split() for l in Path('/proc/locks').read_text().splitlines());d.update(broker_session_id=52901,root_verified_native_chunk='3a1b62',startup_read_failures=[],startup_commands=[]);put(master,d)
+def run(args):
+ at=now();z=subprocess.run(args,cwd=ROOT,capture_output=True,text=True,timeout=90);d['startup_commands'].append({'argv':args,'cwd':str(ROOT),'started_utc':at,'recorded_utc':now(),'exit_code':z.returncode,'stdout':z.stdout,'stderr':z.stderr});put(master,d);assert z.returncode==0,(args,z.returncode,z.stderr);return z.stdout
+status=run(['git','status','--porcelain=v1']);assert status.strip()=='?? data/normalized';assert not run(['git','diff','--name-only']).strip();run(['git','fetch','origin']);heads=run(['git','ls-remote','--heads','origin']);assert len(heads.splitlines())==1 and heads.splitlines()[0].endswith('refs/heads/main');assert run(['git','branch','--format=%(refname:short)']).strip()=='main';counts=list(map(int,run(['git','rev-list','--left-right','--count','HEAD...origin/main']).split()));assert counts[0]==0,('unpublished commits require recovery first',counts)
+if counts[1]:run(['git','merge','--ff-only','origin/main'])
+d['base_sha']=run(['git','rev-parse','HEAD']).strip();d['remote_heads']=heads;d['initial_worktree_status']=status;put(master,d);assert not R.exists();R.mkdir()
+s=(P/'bootstrap.py').read_text().replace('20261205T152120Z',P.name).rstrip()+'\n';ast.parse(s);(R/'bootstrap.py').write_text(s);(R/'commands.py').write_bytes((P/'commands.py').read_bytes())
+s=(P/'phase_lock_guard_orchestration.py.txt').read_text().replace(P.name,RID);ast.parse(s);(F/(RID+'_pipeline.py')).write_text(s);print(json.dumps({'startup':True,'base':d['base_sha'],'remote_heads':heads.splitlines(),'broker_pid':d['broker_pid'],'original_native_session':52901,'no_unpushed_commits':True,'untracked_data_preserved':True}),flush=True)

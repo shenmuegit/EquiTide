@@ -1,0 +1,28 @@
+"""Copy already audited kernels and prepare the new sized-rule study without computing outcomes."""
+import ast,copy,hashlib,json,re
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();RID='20261205T192320Z';R=ROOT/'research/experiments'/RID;P=ROOT/'research/experiments/20261205T172120Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');now=lambda:datetime.now(timezone.utc).isoformat();d=rd(F/(RID+'.json'));assert rd(R/'command_receipts/bootstrap.json')['passed'];frozen=['engine.py','engine_extended.py','core391_tail_safe.py','market.py','portfolio.py','audit_native.py','observe_l4h02.py','observe_fewm.py','audit_incremental.py'];copies=[]
+for src in P.glob('*.py'):
+ if src.name in ['bootstrap.py','commands.py','seal_procedure.py','publish_procedure.py','postrelease_procedure.py']:continue
+ s=src.read_text() if src.name in frozen else re.sub('20261205T172120Z|20261205T152120Z',lambda m:RID if m[0]==P.name else P.name,src.read_text())
+ if src.name in frozen:(R/src.name).write_bytes(src.read_bytes())
+ else:ast.parse(s);(R/src.name).write_text(s.rstrip()+'\n')
+ copies.append({'source':rel(src),'sha256':sha(src),'destination':rel(R/src.name)})
+for n in ['prior_primitive_evidence_reuse.json','prior_alias_schema_evidence_reuse.json','prior_metadata_erratum_evidence_reuse.json','candidate_completed_fold_audit_plan.json','l4h02_completed_fold_audit_plan.json','next_L4_completed_fold_audit_contract.json','pre_reserve_transport_policy.json','prior_declaration_basis_erratum.json']:
+ x=rd(P/n);x['recorded_utc']=now();put(R/n,x)
+for n in ['candidate_completed_fold_audit_plan.json','l4h02_completed_fold_audit_plan.json']:
+ x=rd(R/n);x['planned_source_sha256']=sha(R/('audit_candidate_30day_recovery.py' if n.startswith('candidate') else 'audit_l4h02_30day_recovery.py'));put(R/n,x)
+put(R/'startup.json',{'round':RID,'recorded_utc':now(),'base_commit':d['base_sha'],'base_sha':d['base_sha'],'branch':'main','working_directory':str(ROOT),'branch_lock_broker_pid':1207081,'branch_lock_file':'research/automation/branch.lock','original_broker_session':52901,'no_real_orders':True,'no_subagents':True});put(R/'startup_transport_record.json',{'root_verified_native':'3a1b62','git_fetch_success':True,'remote_heads_only_main':True,'remote_heads_actual':d['remote_heads'].splitlines(),'base_sha':d['base_sha'],'original_untracked':['data/normalized'],'broker_pid':1207081,'broker_session':52901,'no_economic_or_account_work':True});put(R/'source_copy_inventory.json',{'recorded_utc':now(),'rows':copies,'frozen_kernel_byteexact':{n:sha(R/n) for n in frozen}})
+hyp='固定BTC主ROC29入场3%/退出.005、VW10cap.0275、确认5日且严格方向ROC>25bp；ETH主ROC5入场2%/退出.0075、有限正规化EWM16/lag3强度.0075、V6cap.05625、M4age36minlag1h/预算R.0075VW9/long-only。仅考察实际入场目标BTC750/1000/1250 × ETH3000/4000/5000 USDT；本金3750/15000不变，完整银行原权重[1,1]、资金20:80，初始目标总敞口随N变化。缺失规模重新计算真实q/lot/tick/impact/funding/margin，不缩放旧NAV、q或成本，不归一化、不转账、不跨行保证金或父订单。配套同目标买入持有也必须先登记后实算。'
+x=rd(P/'research_design.json');x.update(recorded_utc=now(),hypothesis=hyp,selection_uses_current_performance=False,prior_saved_interpretation=rel(P/'current_hypothesis_interpretation.json'),prior_direction_metadata=rel(P/'next_sizing_direction_metadata.json'),prior_direction_metadata_sha256=sha(P/'next_sizing_direction_metadata.json'));x['causal_warmup'].update(ETH_EWM_window_plus_lag_max=19,BTC_confirmation_lookback_days_values=[5]);put(R/'research_design.json',x)
+put(R/'source_adaptation.json',{'recorded_utc':now(),'before_any_current_reservation':True,'frozen_kernel_byteexact':{n:sha(R/n) for n in frozen},'money_and_signal_engine_formulas_unchanged':True,'audit_policy_AST_unchanged_including_all_admission_lists':True,'target_size_axes':{'BTC':[750,1000,1250],'ETH':[3000,4000,5000]},'financial_or_account_evaluations':0});put(R/'pre_reserve_edit_attempts.json',{'recorded_utc':now(),'failed_current_adaptation_attempts':[]});put(R/'pre_reserve_administrative_read_failures.json',{'actual_failures':[],'new_financial_or_account_or_publicGET_evaluations':0})
+p=R/'prepare.py';s=p.read_text().replace('PID==1175789','PID==1207081').replace('SMA/C Dec4_16:30..18:30,LF18:10..20:10','SMA/C Dec4_18:30..20:30,LF20:10..22:10');ast.parse(s);p.write_text(s.rstrip()+'\n')
+# Generic size axes in coordinators;monetary and signal kernels remain byteexact.
+for n in ['run.py','audit.py','exports.py']:
+ p=R/n;s=p.read_text().replace('BTC_CONFIRM_DAYS','BTC_ENTRY_N').replace('ETH_EWM_WINDOW','ETH_ENTRY_N');ast.parse(s);p.write_text(s.rstrip()+'\n')
+# Candidate summaries exclude matched-holding parents;all actual benchmarks still get independent finish.
+p=R/'run.py';s=p.read_text().replace("if c['scope']=='parent' and c['status']=='passed'","if c['scope']=='parent' and c['role']=='candidate' and c['status']=='passed'").replace("if c['scope']=='parent' and c['status']=='rejected'","if c['scope']=='parent' and c['role']=='candidate' and c['status']=='rejected'");ast.parse(s);p.write_text(s.rstrip()+'\n')
+(F/(RID+'_pipeline.py')).write_text((P/'phase_lock_guard_orchestration.py.txt').read_text().replace(P.name,RID).rstrip()+'\n')
+for src,dest in [(Path(__file__),'scaffold_procedure.py.txt'),(F/(RID+'_broker.py'),'flock_broker_procedure.py.txt'),(F/(RID+'_startup.py'),'startup_preparation_procedure.py.txt'),(F/(RID+'_inventory.py'),'initial_sizing_inventory_procedure.py.txt'),(F/(RID+'_pipeline.py'),'phase_lock_guard_orchestration.py.txt')]: (R/dest).write_text(src.read_text().rstrip()+'\n')
+print('Copied kernels byteexact;targetN-only study fixed;0 finance/account calculations',flush=True)

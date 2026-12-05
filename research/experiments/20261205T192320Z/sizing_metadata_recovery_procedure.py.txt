@@ -1,0 +1,16 @@
+from pathlib import Path
+import json
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261205T192320Z';F=ROOT/'.git/automation_proofs';src=F/'20261205T192320Z_adapt.py'
+def write(n,s):(R/n).write_text(s.rstrip()+'\n')
+s=src.read_text();s=s[s.index("f=R/'next_future_direction_predeclaration.json'"):];s=s.replace("old=json.loads(f.read_text());",'').replace("'recorded_utc':'2026-12-05T19:42:00Z'","'recorded_utc':datetime.now(timezone.utc).isoformat().replace('+00:00','Z')")
+exec(compile(s,str(src)+'[unexecuted tail only]','exec'),{**globals(),'__file__':str(src)})
+s=(R/'size_units.py').read_text().replace("'fixed_entry_notional_usdt','raw_target_N_to_initial_C_ratio'","'fixed_entry_notional_usdt','raw_target_N_to_initial_C_ratio','raw_entry_notional_fraction_of_initial_capital'");write('size_units.py',s)
+s=(R/'commands.py').read_text();s=s.replace("jobs['units_bound']=", "jobs['units_bound_retry']=[['size_units.py'],['boundary_units.py'],['mark_units.py']]\njobs['units_bound']=");write('commands.py',s)
+s=(R/'checks.py').read_text().replace("rd(R/'command_receipts/units_bound.json')['passed']","rd(R/'command_receipts/units_bound_retry.json')['passed']").replace("'freeze','units_bound','bind'","'freeze','units_bound_retry','bind'").replace("if not d['passed']:failed.append(d['phase'])","if not d['passed'] and d['phase'] not in ['units_bound']:failed.append(d['phase'])");write('checks.py',s)
+folder=R/'pre_reserve_failures';(folder/'sizing_adaptation_attempt2.json').write_text(json.dumps({'native_chunk':'36c855','exit_code':1,'administrative_repair_failure':'NameError write missing in continuation namespace','unit_failure':'size_units metadata field name raw_entry_notional_fraction_of_initial_capital not whitelisted','all_true_receipts_preserved':'command_receipts/units_bound.json','financial_or_account_evaluations':0,'recovered_before_reserve':True},indent=2)+'\n')
+a=R/'pre_reserve_edit_attempts.json';d=json.loads(a.read_text());d['failed_current_adaptation_attempts']=[{'native_chunk':'6fed83','exit_code':1,'reason':'missing definition-only metadata','evidence':str(folder.relative_to(ROOT))+'/sizing_adaptation_attempt1.json','resolved_before_any_reserve':True},{'native_chunk':'36c855','exit_code':1,'reason':'continuation helper namespace and exact size metadata field mismatch','evidence':str(folder.relative_to(ROOT))+'/sizing_adaptation_attempt2.json','resolved_before_any_reserve':True}];a.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n')
+missing=[n for n in ['startup_transport_record.json','sma65_prebinding_manifest.json','SMA_daily_kernel_identity.json','registry_archive_plan.json','source_copy_inventory.json'] if not (R/n).exists()];print('missing_binder_files',missing)
+if not (R/'startup_transport_record.json').exists():
+ m=json.loads((F/(R.name+'.json')).read_text());(R/'startup_transport_record.json').write_text(json.dumps({'recorded_utc':datetime.now(timezone.utc).isoformat(),'base_commit':json.loads((R/'startup.json').read_text())['base_commit'],'startup_master_native_commands':m.get('startup',m.get('commands',[])),'actual_fetch_before_definitions':True,'unrelated_untracked_data_preserved':True},ensure_ascii=False,indent=2)+'\n')
+(R/'sizing_metadata_recovery_procedure.py.txt').write_bytes(Path(__file__).read_bytes())

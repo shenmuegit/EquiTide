@@ -1,0 +1,16 @@
+from pathlib import Path
+ROOT=Path.cwd();F=ROOT/'.git/automation_proofs';P=ROOT/'research/experiments/20261205T172120Z';R=ROOT/'research/experiments/20261205T192320Z'
+for old,new in [('publish_procedure.py','publish'),('shared6_under_original_flock_procedure.py.txt','shared6'),('monitor_orchestration_procedure.py.txt','monitor'),('postrelease_procedure.py','postrelease')]:
+ s=(P/old).read_text().replace('20261205T172120Z','20261205T192320Z').replace('research: validate BTC confirmation and ETH EWM cross combinations','research: validate actual BTC ETH entry sizes and matched holding banks').replace("final_saved_result_review.json","final_readonly_review.json")
+ if new=='postrelease':
+  a=s.index("for suffix in [");b=s.index("# These prior-valid monitor copies",a)
+  s=s[:a]+'''for suffix,public in [('adapt.py','sizing_adaptation_procedure.py.txt'),('repair_metadata.py','sizing_metadata_recovery_procedure.py.txt'),('inventory.py','initial_sizing_inventory_procedure.py.txt'),('scaffold.py','scaffold_procedure.py.txt')]:
+ p=F/(R.name+'_'+suffix);q=R/public
+ if p.exists() and q.exists() and sha(p)==sha(q):removed_bytes+=p.stat().st_size;p.unlink();removed.append(str(p.relative_to(ROOT)))
+'''+s[b:]
+  s=s.replace("qa.exists():","qa.exists() and 'visual_QA' in json.loads((R/'runtime_note.json').read_text()):")
+ (F/(R.name+'_'+new+'.py')).write_text(s.rstrip()+'\n')
+# Publication, lock, and cleanup procedures are retained exactly as actually executed.
+for n in ['publish','shared6','monitor','postrelease']:(R/(n+'_procedure.py.txt')).write_bytes((F/(R.name+'_'+n+'.py')).read_bytes())
+(R/'publication_admin_setup_procedure.py.txt').write_bytes(Path(__file__).read_bytes())
+print('Prepared original-FLOCK monitor/publication/shared-six/cleanup; no financial/account/GET/Git mutations')

@@ -1,0 +1,2 @@
+固定cwd /home/desktop/Documents/Codex/EquiTide；使用command_receipts记录的解释器、UTC及退出码，按commands.py阶段执行。prepare和freeze后完成metadata/synthetic检查与definitions.py绑定，然后reserve全部20配置，再唯一一次run.py evaluate：先6个真实金额原生银行，再14个组合，复用现有10个真实结果。audit.py独立核验信号、实际量、成本、资金费、保证金、逐折与全NAV；exports后finish。原四冻结账户各仅续接一次。重现应在历史registry快照或读取已有结果，不能向main重复reserve已有实际配置。完整输入哈希见data_hashes/code_binding，完整命令见command_receipts；仅publicGET无真实订单。
+exports/daily_NAV.csv已无损gzip保存，解压后的SHA必须与export_verification.json对应original CSV SHA一致；完整账本、冻结输入及原始结果不删除。冻结描述性轴名称更正见frozen_metadata_erratum.json，实际计算规则和spec不变。
