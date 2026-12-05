@@ -1,0 +1,6 @@
+from pathlib import Path
+ROOT=Path.cwd();F=ROOT/'.git/automation_proofs';P=ROOT/'research/experiments/20261205T192320Z';R=ROOT/'research/experiments/20261205T212448Z'
+for name in ['publish','shared6','monitor','postrelease']:
+ s=(P/(name+'_procedure.py.txt')).read_text().replace(P.name,R.name).replace('research: validate actual BTC ETH entry sizes and matched holding banks','research: stress expanded entry sizes and audit first FEWM month').replace("'sizing_adaptation_procedure.py.txt'","'sizing_midnight_adaptation_procedure.py.txt'")
+ (F/(R.name+'_'+name+'.py')).write_text(s.rstrip()+'\n');(R/(name+'_procedure.py.txt')).write_bytes((F/(R.name+'_'+name+'.py')).read_bytes())
+(R/'publication_admin_setup_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared main-only FF publication and original-broker monitor/shared-six/release checks')

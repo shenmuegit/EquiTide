@@ -1,0 +1,33 @@
+"""Full sized strategy/holding parameter and exact bank graph lookup;no market arithmetic."""
+import copy,hashlib,json,sys
+from decimal import Decimal
+from pathlib import Path
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261205T192320Z';R=ROOT/'research/experiments/20261205T212448Z';sys.path.insert(0,str(ROOT/'research/automation'));import registry
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rs=registry.read_records(ROOT/'research/automation/registry.jsonl');p=rd(P/'plan.json');base={'strategy':{'BTC':rs[p['baseline_BTC_native_fingerprint']]['spec'],'ETH':rs[p['baseline_native_fingerprint']]['spec']},'holding':{}}
+for fp,z in p['read_only_references'].items():
+ if z['scope']=='native' and z['role']=='benchmark':base['holding'][z['asset']]=rs[fp]['spec']
+assert set(base['holding'])=={'BTC','ETH'};banks={mode:{a:{} for a in ['BTC','ETH']} for mode in base};requests=[]
+for mode in base:
+ for asset,values in [('BTC',[500,1000,1500]),('ETH',[2000,4000,6000])]:
+  for n in values:
+   sp=base[mode][asset];q=copy.deepcopy(sp['parameters']);q.update(fixed_entry_notional_usdt=n,raw_entry_notional_fraction_of_initial_capital=n/q['initial_capital_usdt']);matches=[]
+   for fp,z in rs.items():
+    other=z.get('spec',{});old=other.get('parameters',{})
+    if other.get('universe')==sp['universe'] and all(q.get(k)==old.get(k) for k in set(q)|set(old) if k not in {'persistence','prior_370day_source_fingerprint'}):matches.append({'fingerprint':fp,'status':z['status'],'result_available':z.get('result_available',False),'report':z.get('report'),'report_sha256':z.get('report_sha256')})
+   active=[z for z in matches if z['result_available'] or z['status']=='reserved'];assert len(active)<=1 and all(z['result_available'] for z in active)
+   if active:assert sha(ROOT/active[0]['report'])==active[0]['report_sha256'];banks[mode][asset][n]=active[0]['fingerprint']
+   requests.append({'mode':mode,'asset':asset,'N':n,'capital_usdt':q['initial_capital_usdt'],'universe':sp['universe'],'complete_parameters':q,'baseline_spec':sp,'complete_matches':matches,'actual_fingerprint':active[0]['fingerprint'] if active else None,'new_native_required':not bool(active)})
+def key(xs):
+ d={}
+ for x in xs:d[x['fingerprint']]=d.get(x['fingerprint'],Decimal(0))+Decimal(str(x['weight']))
+ return tuple(sorted(d.items()))
+index={}
+for fp,z in rs.items():
+ sp=z.get('spec',{});q=sp.get('parameters',{})
+ if sp.get('kind')=='combination' and q.get('start_utc')=='2025-10-19T00:01:00Z' and q.get('end_utc')=='2026-11-14T00:01:00Z' and q.get('initial_capital_usdt')==18750 and (z.get('result_available') or z['status']=='reserved'):index.setdefault(key(sp['components']),[]).append({'fingerprint':fp,'status':z['status'],'result_available':z.get('result_available',False),'report':z.get('report'),'parameters':q})
+grid=[]
+for mode in base:
+ for nb in [500,1000,1500]:
+  for ne in [2000,4000,6000]:
+   known=nb in banks[mode]['BTC'] and ne in banks[mode]['ETH'];components=[{'fingerprint':banks[mode]['BTC'][nb],'weight':1},{'fingerprint':banks[mode]['ETH'][ne],'weight':1}] if known else None;matches=index.get(key(components),[]) if known else [];assert len(matches)<=1 and all(z['result_available'] for z in matches);grid.append({'mode':mode,'NB':nb,'NE':ne,'components_if_actual':components,'exact_actual_graph_matches':matches,'missing_graph_if_missing_components_tested':not bool(matches)})
+out={'passed':True,'all_registry_IDs_read':len(rs),'native_requests':requests,'graph_grid':grid,'raw_bank_weights':[1,1],'bank_capitals_usdt':[3750,15000],'new_native_by_mode':{mode:sum(z['mode']==mode and z['new_native_required'] for z in requests) for mode in base},'new_parents_by_mode':{mode:sum(z['mode']==mode and z['missing_graph_if_missing_components_tested'] for z in grid) for mode in base},'no_market_account_or_economic_calculations':True};(R/'initial_sizing_inventory.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print(json.dumps({k:out[k] for k in ['all_registry_IDs_read','new_native_by_mode','new_parents_by_mode']}),flush=True)

@@ -1,0 +1,61 @@
+import ast,json
+from pathlib import Path
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261205T212448Z';P=ROOT/'research/experiments/20261205T192320Z'
+def write(n,s):ast.parse(s) if n.endswith('.py') else None;(R/n).write_text(s.rstrip()+'\n')
+s=(R/'freeze_sizing.py').read_text().replace('NB=[750,1000,1250];NE=[3000,4000,5000]','NB=[500,1000,1500];NE=[2000,4000,6000]').replace("P/'next_sizing_direction_metadata.json'","P/'research_design.json'")
+s=s.replace('EntrytargetsNB750/1000/1250 andNE3000/4000/5000','EntrytargetsNB500/1000/1500 andNE2000/4000/6000').replace('==(20,6,14,6,10)','==(22,7,15,5,8)').replace("'new_strategy_native':2","'new_strategy_native':3").replace("'new_strategy_parents':6","'new_strategy_parents':7")
+s=s.replace("p['grid_index_semantics']=p['axis_semantics']", "p['grid_index_semantics']=p['axis_semantics'];p['sensitivity']['axes']=['BTC_ENTRY_N','ETH_ENTRY_N']")
+write('freeze_sizing.py',s)
+s=(R/'size_units.py').read_text().replace("[750,1000,1250]","[500,1000,1500]").replace("[3000,4000,5000]","[2000,4000,6000]").replace("len(b)==20","len(b)==22").replace("for x in b)==6","for x in b)==7").replace("len(p['read_only_references'])==10","len(p['read_only_references'])==8").replace("'observe_l4h02.py',",'').replace("'new_native':6,'new_parents':14","'new_native':7,'new_parents':15").replace('6 native/14 parent','7 native/15 parent');write('size_units.py',s)
+s=(R/'review_joint_economics.py').read_text().replace('len(rows)==18','len(rows)==21').replace('Current 20 actual results versus the ten','Current 22 actual results versus the eight').replace('18 new-candidate cost rows','21 new-candidate cost rows');write('review_joint_economics.py',s)
+s=(R/'exports.py').read_text().replace('targets750/1000/1250','targets500/1000/1500').replace('targets3000/4000/5000','targets2000/4000/6000');write('exports.py',s)
+s=(R/'definitions.py').read_text().replace('len(batch)==20','len(batch)==22').replace("len(p['read_only_references'])==10","len(p['read_only_references'])==8").replace("'new_native_models':6,'new_parent_models':14","'new_native_models':7,'new_parent_models':15").replace("'bound_first_actual_source_count':35","'bound_first_actual_source_count':36").replace("'new_configs':20,'new_native':6,'new_parents':14,'read_only_actual_refs':10","'new_configs':22,'new_native':7,'new_parents':15,'read_only_actual_refs':8")
+s=s.replace("'collector_event_scope_pre_reserve_verification.json']", "'collector_event_scope_pre_reserve_verification.json','prebound_LF_input_verification.json']");s=s.replace("'initial_sizing_inventory.json'","'initial_sizing_inventory.json','fewm_completed_fold_audit_plan.json','candidate_completed_fold_audit_plan.json','l4h02_completed_fold_audit_plan.json'")
+write('definitions.py',s)
+# Collect each account's actual own midnight flows and decisions; do not assert the old zero-event regime.
+s=(R/'collect.py').read_text().replace("['source_count']==35","['source_count']==36").replace("=={'SMA':0,'candidate':0,'l4h02':0,'fewm':0}","=={'SMA':0,'candidate':0,'l4h02':6,'fewm':6}")
+s=s.replace('len(flows)==0 and not flows','len(flows)==sum(counts.values())').replace('assert not flows','assert len(flows)==sum(counts.values())').replace('assert len(flows)==0','assert len(flows)==sum(counts.values())').replace("'all35_first_sources_prior_plus_own_once_counts_checked'","'all36_first_sources_prior_plus_own_once_counts_checked'")
+s=s.replace("'mode':'marks_only_with_existing_full86'","'mode':'next_original_daily_requires_new_real_full87_and_exact86_prefix'").replace("'required_full_daily_context':86","'required_full_daily_context':87").replace("'next_is_marks_only_adapt_real_full86_and_this_state_to_mark_only_template':True","'next_is_marks_only_adapt_real_full86_and_this_state_to_mark_only_template':False").replace("'future_Dec5_daily_requires_new_real_closed_full87':True};assert next_daily['SMA']==[]", "'future_Dec5_daily_requires_new_real_closed_full87':True,'new_real_full87_capture_required_before_next_reserve':True,'next_daily_capture_must_preserve_original_Float_and_all86_exact_prefix':True};assert next_daily['SMA']==['2026-12-05T00:01:00Z']")
+s=s.replace('BTC入场目标750/1000/1250，ETH3000/4000/5000','BTC入场目标500/1000/1500，ETH2000/4000/6000').replace('总入场目标3750..6250 USDT，占初始资本20%..33.333%','总入场目标2500..7500 USDT，占初始资本13.333%..40%').replace('已有4个策略原生银行和3个策略组合只读复用。另有4个新持有银行、8个新匹配持有组合及既有中心基准','已有3个策略原生银行和2个策略组合只读复用。另有4个新持有银行、8个新匹配持有组合及既有中心基准').replace('（策略8、基准12），原生6、组合14，60个成本场景；旧10个配置30场景只读','（策略10、基准12），原生7、组合15，66个成本场景；旧8个配置24场景只读').replace('原35份真实资金费首次来源','原36份真实资金费首次来源').replace('reserve全部20配置','reserve全部22配置').replace('先6个真实金额原生银行，再14个组合，复用现有10个真实结果','先7个真实金额原生银行，再15个组合，复用现有8个真实结果')
+s+=r'''
+# Current Dec5_00 settlement belongs to LF only; source-specific actual timestamps remain authoritative.
+proof=rd(ROOT/next(z['path'] for z in rd(R/'all_actual_funding_prebinding.json')['sources'] if z['key'].startswith('Dec5_00@')));times=[str(int(z['fundingTime'])*1000000) for xs in proof['actual_public_fields'].values() for z in xs];actual_counts={a:{t:fullcounts[a]['funding'].get(t,0) for t in set(times)} for a in fullcounts}
+for a in actual_counts:
+ for t,n in actual_counts[a].items():assert n==(0 if a=='candidate' else proof['maximum_once_counts_by_timestamp'][t])
+daily_t='1796428860000000000';actual_daily={a:fullcounts[a]['daily'].get(daily_t,0) for a in fullcounts};assert actual_daily=={'candidate':0,'l4h02':6,'fewm':6}
+q=rd(R/'account_window_verification.json');q.update(actualDec5_00_own_counts=actual_counts,actualDec5_00_daily_once_counts=actual_daily,own_actualDec5_00_cashflows=flows);put(R/'account_window_verification.json',q)
+''';write('collect.py',s)
+# Dynamic current-next metadata keeps the old nonzero fixture test while recognizing SMA/C's upcoming daily turn.
+s=(R/'calendar_primitives.py').read_text().replace("want={'SMA':[],'candidate':[],'l4h02':['2026-12-05T00:01:00Z'],'fewm':['2026-12-05T00:01:00Z']}","want={'SMA':['2026-12-05T00:01:00Z'],'candidate':['2026-12-05T00:01:00Z'],'l4h02':[],'fewm':[]}")
+s=s.replace("cc['required_full_daily_context']==86","cc['required_full_daily_context']==87").replace("not cc['new_real_full86_capture_required_before_next_reserve']","cc['new_real_full87_capture_required_before_next_reserve']").replace("'required_next_full_daily_context':86","'required_next_full_daily_context':87").replace("'next_window_is_marks_only':True","'next_window_is_marks_only':False").replace("'existing_real_full86_must_be_reused':True","'existing_real_full86_must_be_exact_prefix_of_new87':True")
+write('calendar_primitives.py',s)
+s=(R/'checks.py').read_text().replace("if not d['passed'] and d['phase'] not in ['units_bound','units_bound_retry']", "if not d['passed']")
+s+=r'''
+fm=rd(R/'fewm_30day_recovery_verification.json');assert fm['passed'] and fm['planned_first_audit_attempt'] and len(fm['independently_verified_completed_30day_folds'])==9 and rd(R/'fewm_verification.json')['complete30day_folds']==1
+assert rd(R/'prebound_LF_input_verification.json')['passed'] and sha(ROOT/rd(R/'prebound_LF_input_verification.json')['packet'])==rd(R/'prebound_LF_input_verification.json')['packet_sha256']
+assert rd(R/'plan.json')['sensitivity']['axes']==['BTC_ENTRY_N','ETH_ENTRY_N']
+''';write('checks.py',s)
+s=(R/'final_readonly_review.py').read_text().replace("len(r['configs'])==20","len(r['configs'])==22").replace("==6","==7").replace('20%..33.333%','13.333%..40%').replace("'saved_results':20,'new_candidate_parent_cells':6","'saved_results':22,'new_candidate_parent_cells':7").replace('all_new_results_positive_or_negative_retained','all_new_results_positive_or_negative_retained');write('final_readonly_review.py',s)
+# Actual read-only adapter identity and own-boundary negative control, with zero financial calls.
+write('boundary_units.py',r'''from common import *
+import copy
+from datetime import datetime
+rd=lambda p:json.loads(p.read_text());w=rd(R/'account_windows.json');f=rd(R/'all_actual_funding_prebinding.json');assert f['source_count']==36
+expected={'SMA':0,'candidate':0,'l4h02':6,'fewm':6};assert {a:w[a]['expected_funding_records'] for a in expected}==expected and {a:len(w[a]['expected_daily_events_utc']) for a in expected}=={'SMA':0,'candidate':0,'l4h02':1,'fewm':1}
+def own(proof):
+ for a,ts in proof['prior_unique_counts'].items():
+  lo=int(datetime.fromisoformat(w[a]['start_utc'].replace('Z','+00:00')).timestamp())*1000000000;hi=int(datetime.fromisoformat(w[a]['cutoff_utc'].replace('Z','+00:00')).timestamp())*1000000000
+  for t,prior in ts.items():
+   maximum=proof['maximum_once_counts_by_timestamp'][t];inc=proof['expected_current_increment_counts'][a][t];assert inc==(maximum if lo<int(t)<=hi else 0) and prior+inc==(maximum if int(t)<=hi else 0)
+for item in f['sources']:
+ assert sha(ROOT/item['path'])==item['sha256'];own(rd(ROOT/item['path']))
+x=rd(ROOT/next(z['path'] for z in f['sources'] if z['key'].startswith('Dec5_00@')));own(x);bad=copy.deepcopy(x);t=next(iter(bad['maximum_once_counts_by_timestamp']));bad['expected_current_increment_counts']['candidate'][t]=bad['maximum_once_counts_by_timestamp'][t]
+try:own(bad)
+except AssertionError:rejected=True
+else:raise AssertionError('Wrong C owner accepted settlement outside its own window')
+for n in ['engine.py','engine_extended.py','core391_tail_safe.py','market.py','portfolio.py','audit_native.py','observe_fewm.py','audit_incremental.py']:assert sha(R/n)==sha(ROOT/'research/experiments/20261205T192320Z'/n)
+assert rd(R/'prebound_LF_input_verification.json')['passed'];bg=rd(R/'SMA_full86_prebinding.json');assert bg['full86_exact_original85_prefix'] and bg['current_original_daily_event_count']==0
+put(R/'boundary_unit_verification.json',{'passed':True,'current_expected_funding_records':expected,'source_count':36,'all_source_actual_timestamps_and_per_owner_increment_checked':True,'wrong_C_owner_outside_current_window_rejected':True,'all8_frozen_money_signal_audit_kernels_byteexact':True,'prebound_real_LF_inputs_before_reserve':True,'no_financial_or_account_evaluations':True});put(R/'collector_event_scope_pre_reserve_verification.json',{'passed':True,'real_current_counts':expected,'wrong_owner_fixture_rejected':True,'financial_or_account_or_GET_calculations':0});print('PASS36 real funding sources/own-window increments/wrong-owner rejection/full86/original kernels')
+''')
+# Persist the executed preparation source, with no outcome-dependent tuning.
+(R/'sizing_midnight_adaptation_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared22 new definitions, complete size-axis metadata, LF midnight accounting and fresh FEWM full-month audit')
