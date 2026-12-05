@@ -1,0 +1,1 @@
+固定workdir /home/desktop/Documents/Codex/EquiTide；实际解释器、UTC、命令、stdout及退出码见command_receipts/reproduction_actual.json。四个新组合逐项reserve后一次run.py evaluate，复用八个实际完整原生银行，再独立audit和finish；BTC变量为确认4/5/6日，门槛固定25bp，原始完整银行权重[1,1]。原四账户逐个reserve新窗口后延续原现金/q/desired/费用；本轮各账户没有新资金费，三原永续账户已计Dec4_08各6行保持一次。SMA复用真实full86及85精确前缀，仅追加闭合分钟。公开只读监控在同一原始FLOCK运行，向main普通快进push并核验文件、树和共享指针。
