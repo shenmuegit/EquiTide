@@ -1,0 +1,15 @@
+import fcntl,json,os,subprocess,time
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();assert str(ROOT)=='/home/desktop/Documents/Codex/EquiTide';assert subprocess.check_output(['git','rev-parse','--show-toplevel'],cwd=ROOT,text=True).strip()==str(ROOT)
+F=ROOT/'.git/automation_proofs';rid='20261205T052044Z';release=F/(rid+'.release');assert not release.exists();master=F/(rid+'.json');assert not master.exists()
+with (ROOT/'research/automation/branch.lock').open('a+') as lock:
+ print('Waiting for exclusive shared main branch FLOCK',flush=True);fcntl.flock(lock,fcntl.LOCK_EX)
+ d={'round':rid,'working_directory':str(ROOT),'branch':'main','broker_pid':os.getpid(),'started_utc':datetime.now(timezone.utc).isoformat(),'status':'locked_startup','commands':[],'native_receipts':[]}
+ master.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n');print(json.dumps({'locked':True,'pid':os.getpid(),'round':rid,'root':str(ROOT)}),flush=True)
+ last=time.monotonic()
+ while not release.exists():
+  time.sleep(.5)
+  if time.monotonic()-last>=30:print('exclusive main FLOCK held pid='+str(os.getpid()),flush=True);last=time.monotonic()
+ d=json.loads(master.read_text());assert d['native_publication_receipt']['exit_code']==0 and d['native_shared6_under_original_flock_receipt']['exit_code']==0
+ fcntl.flock(lock,fcntl.LOCK_UN);print('original FLOCK released',flush=True)
