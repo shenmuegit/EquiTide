@@ -1,0 +1,25 @@
+import ast,re
+from pathlib import Path
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261205T152120Z';R=ROOT/'research/experiments/20261205T172120Z';F=ROOT/'.git/automation_proofs';RID=R.name
+mp={P.name:RID,'20261205T132119Z':P.name,'20261205T112117Z':'20261205T132119Z','1148599':'1175789','28911':'34438','a6b411':'a6d2b3'}
+def advance(s):return re.sub('|'.join(mp),lambda m:mp[m[0]],s)
+def save(n,s):ast.parse(s);(F/(RID+'_'+n+'.py')).write_text(s.rstrip()+'\n')
+s=advance((P/'prebind_metadata_procedure.py.txt').read_text()).replace('[12,16,20]','[11,16,21]').replace('xETH12/16/20','xETH11/16/21').replace('ETH12/20','ETH11/21');s=s.replace('Prior112117Z all0 funding/daily,34sources must reject currentC6LF0 funding/daily0,35sources','Prior152120Z fundingC6LF0/daily0/35sources must reject currentfundingall0/daily0/35sources').replace('# Actual immediate-prior031914 C0/LF0 fixture must reject currentall0 boundaries.','# Actual prior152120 fundingC6LF0 fixture must reject current all0 funding metadata before finance.');save('prebind',s)
+files={'document':'readonly_documentation_procedure.py.txt','monitor':'monitor_orchestration_procedure.py.txt','seal':'seal_procedure.py','publish':'publish_procedure.py','postrelease':'postrelease_procedure.py','final_integrity':'final_integrity_procedure.py.txt','coverage':'existing_graph_coverage_procedure.py.txt','finalize_transport':'final_transport_evidence_procedure.py.txt','documentation_prepare':'documentation_prepare_procedure.py.txt','shared6_under_original_flock':'shared6_under_original_flock_procedure.py.txt'}
+for dest,src in files.items():
+ s=advance((P/src).read_text())
+ if dest in ['document','seal','final_integrity']:
+  s=s.replace("{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}","{'SMA':0,'candidate':0,'l4h02':0,'fewm':0}").replace("len(aw['current_own_funding_cashflows'])==6 and all(x['actual_settlement_ns']==1796400000002000000 and x['account']=='candidate' for x in aw['current_own_funding_cashflows'])","len(aw['current_own_funding_cashflows'])==0 and not aw['current_own_funding_cashflows']").replace("len(aw['current_own_funding_cashflows'])==6","len(aw['current_own_funding_cashflows'])==0").replace('[13,16,19]','[12,16,20]').replace('ETH13_16_19','ETH12_16_20').replace('C6LF0','all0').replace("ETH_EWM_window_plus_lag_max']==22","ETH_EWM_window_plus_lag_max']==23")
+ if dest=='document':
+  lines=[]
+  for line in s.splitlines():
+   if line.startswith("text+='本轮日决策/新成交均0"):
+    line="text+='本轮日决策/新成交均0；当前资金费'+str(aw['current_funding_records_by_account'])+'，本轮没有任何资金费现金流。已知Dec4_16:00:00.002 UTC在原三个永续账户此前各按其自身原q和三档替代成本场景记入一次，本轮不得重复。35份首次来源原UTC/成功GET UTC/费率/mark/SHA保持，不重新宣称首次捕获。下轮SMA/C '+str(h['next_SMA_single_window_utc'])+'，LF '+str(h['next_L4_FEWM_window_utc'])+'；资金费待计'+str(pending)+'，仅按真实来源和各自窗口入账。旧延迟shadow与paper10真实报价模拟分开。\\n'"
+   elif line.startswith("text+='预登记前辅助失败"):
+    line="text+='预登记前辅助失败'+str(len(eng['failed_current_adaptation_attempts']))+'次：旧完整历史读取器把gzip压缩留档当UTF8文本读取。原失败源码、真实退出和日志保留；现已完整解压读取并分别保存原字节和解压文本哈希。其余实际失败见留档。全部Green后才绑定和reserve，金融和各账户窗口仅执行一次。公开GET实际失败'+str(fail['all_actual_failed_GET_count'])+'次。\\n'"
+   else:
+    line=line.replace('BTC3/5/7 × ETH12/16/20；完整实际组件匹配','BTC3/5/7 × ETH11/16/21；完整实际组件匹配').replace('实际组件与新父参数使用13/19','实际组件与新父参数使用12/20').replace("'current_source_axis':[13,16,19]","'current_source_axis':[12,16,20]").replace("'immediate_prior_round':'20261205T152120Z'","'immediate_prior_round':'20261205T152120Z'").replace('Immediate prior132119 C0LF6funding/daily0/35sources fixture rejects currentdaily0/fundingall0/35sources.','Immediate prior152120 C6LF0funding/daily0/35sources fixture rejects currentdaily0/fundingall0/35sources.')
+   lines.append(line)
+  s='\n'.join(lines)
+ save(dest,s)
+print('Prepared prebind future11/16/21 and current zero-funding docs/seal/publish helpers;0financial/account/GET')

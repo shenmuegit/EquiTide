@@ -1,0 +1,31 @@
+import ast,re
+from pathlib import Path
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261205T152120Z';R=ROOT/'research/experiments/20261205T172120Z';F=ROOT/'.git/automation_proofs';RID=R.name
+maps={P.name:RID,'20261205T132119Z':P.name,'20261205T112117Z':'20261205T132119Z','1148599':'1175789','28911':'34438','a6b411':'a6d2b3'}
+def advance(s):return re.sub('|'.join(maps),lambda m:maps[m[0]],s)
+def put(suffix,s):ast.parse(s);(F/(RID+'_'+suffix+'.py')).write_text(s.rstrip()+'\n')
+s=advance((P/'initial_inventory_procedure.py.txt').read_text()).replace('[13,16,19]','[12,16,20]');put('inventory',s)
+s=advance((P/'corrected_scaffold_reference_not_executed.py.txt').read_text());assert "re.sub('20261205T152120Z|20261205T132119Z'" in s
+lines=[];skip=False
+for line in s.splitlines():
+ if line.startswith('compat={}'):skip=True;continue
+ if skip and line.startswith("edit('domain_primitives.py'"):skip=False
+ if skip or line.startswith('edit('):continue
+ if "if n not in frozen:s=re.sub(" in line:
+  line=" if n not in frozen:s=re.sub('20261205T152120Z|20261205T132119Z',lambda m:RID if m[0]==P.name else P.name,s).replace('13/16/19','12/16/20')"
+ else:line=line.replace('13/16/19','12/16/20').replace('14/16/18','12/16/20').replace('ETH13/19','ETH12/20').replace('KS=[13,16,19]','KS=[12,16,20]').replace("expected={'SMA':0,'candidate':6,'l4h02':0,'fewm':0}","expected={'SMA':0,'candidate':0,'l4h02':0,'fewm':0}").replace('EWM_window_plus_lag_max=22','EWM_window_plus_lag_max=23').replace('C6LF0','all0')
+ line=line.replace("'failed_current_adaptation_attempts':[]","'failed_current_adaptation_attempts':[{'actual_native_chunk':'48d839','actual_exit_code':1,'preserved_failure':rel(R/'pre_reserve_failures/bootstrap_compressed_evidence/failure.json'),'before_any_reserve_or_financial_or_account_calls':True}]")
+ lines.append(line)
+s='\n'.join(lines)
+compat="""
+req={(z['asset'],z['value']):z['complete_parameters'] for z in inv['native_requests']};compat={}
+for cell in inv['grid']:
+ if not cell['matches']:continue
+ m=cell['matches'][0];q=m['parameters'];w,k=cell['W'],cell['K'];expected_labels={'BTC_entry_volatility_window_days':10,'BTC_entry_volatility_ceiling':.0275,'BTC_entry_directional_confirmation_lookback_days':w,'BTC_lookback_days':29,'BTC_entry_directional_confirmation_hurdle':.0025,'BTC_return_hurdle':.03,'BTC_exit_buffer_fraction':.005,'ETH_trend_lookback_days':k};missing=[a for a in expected_labels if a not in q];diff={a:{'redundant_parent_value':q[a],'actual_child_value':v} for a,v in expected_labels.items() if a in q and q[a]!=v}
+ if missing or diff:
+  assert missing==['BTC_entry_directional_confirmation_lookback_days','BTC_entry_directional_confirmation_hurdle'];compat[m['fingerprint']]=diff
+put(R/'legacy_readonly_parent_metadata_compatibility.json',{'passed':True,'before_reserve':True,'compatibility':compat,'derived_from_complete_actual_child_specs_and_exact_graph_fingerprints':True,'old_rules_and_reports_unchanged':True,'new_financial_or_account_evaluations':0})
+edit('axis_units.py',lambda t:re.sub(r'assert len\\(legacy\\)==[0-9]+','assert len(legacy)=='+str(len(compat)),t))
+"""
+s=s.replace('# Bind new compatibility evidence before evaluating anything.',compat+'\n# Bind exact current compatibility before evaluating anything.')
+put('scaffold',s);print('Prepared one-pass current/prior references and metadata-derived compatibility;no financial calls')

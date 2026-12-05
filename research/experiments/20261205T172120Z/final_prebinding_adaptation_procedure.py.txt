@@ -1,0 +1,41 @@
+"""Finish all current axis/window/narrative source edits before prebinding and reserve."""
+import ast,hashlib,json,re
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261205T172120Z';P=ROOT/'research/experiments/20261205T152120Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');assert not(R/'reserve_batches').exists() and not(R/'report.json').exists()
+def edit(n,fn):
+ p=R/n;s=fn(p.read_text());ast.parse(s);p.write_text(s.rstrip()+'\n')
+fund_old="{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}";fund_zero="{'SMA':0,'candidate':0,'l4h02':0,'fewm':0}"
+edit('freeze_confirmation.py',lambda s:s.replace('KS=[13,16,19]','KS=[12,16,20]').replace('k in [13,19]','k in [12,20]').replace("z['K']==13","z['K']==12").replace("'K':13","'K':12"))
+edit('prepare.py',lambda s:s.replace('PID==1148599','PID==1175789').replace(fund_old,fund_zero).replace('SMA/C Dec4_14:30..16:30,LF16:10..18:10','SMA/C Dec4_16:30..18:30,LF18:10..20:10').replace('fundingC6_LF0','fundingall0'))
+guard="len(flows)==6 and all(z['actual_settlement_ns']==1796400000002000000 and z['account']=='candidate' for z in flows)"
+edit('collect.py',lambda s:s.replace(guard,'len(flows)==0 and not flows').replace('len(flows)==6','len(flows)==0').replace(fund_old,fund_zero).replace("assert all(z['actual_settlement_ns']==1796400000002000000 for z in flows)",'assert not flows').replace('19+lag3=22','20+lag3=23'))
+s=(R/'boundary_units.py').read_text().split('\nimport ast,copy\n')[0].replace(fund_old,fund_zero).replace('C6LF0','all0')
+lines=[]
+for l in s.splitlines():
+ if l.startswith("new16=rd(ROOT/next(z['path'] for z in f['sources'] if z['key']=='Dec4_16@"):
+  l="new16=rd(ROOT/next(z['path'] for z in f['sources'] if z['key']=='Dec4_16@1796400000002000000'));assert new16['prior_unique_counts']=={a:{'1796400000002000000':6} for a in ['candidate','l4h02','fewm']} and new16['expected_current_increment_counts']=={a:{'1796400000002000000':0} for a in ['candidate','l4h02','fewm']}"
+ lines.append(l)
+s='\n'.join(lines)+"""
+import ast
+scopes=[x for x in ast.walk(ast.parse((R/'collect.py').read_text())) if isinstance(x,ast.Assert) and ast.dump(x.test)==ast.dump(ast.parse('len(flows)==0 and not flows',mode='eval').body)];assert len(scopes)==1
+code=compile(ast.Module(body=scopes,type_ignores=[]),'<actual zero-current-flow collector guard>','exec');exec(code,{'flows':[]});rejected=[]
+for row in [{'actual_settlement_ns':1796400000002000000,'account':'candidate'},{'actual_settlement_ns':1796371200000000000,'account':'l4h02'}]:
+ try:exec(code,{'flows':[row]})
+ except AssertionError:rejected.append(row)
+ else:raise AssertionError('Zero-flow guard accepted an unexpected event')
+assert len(rejected)==2
+for a in ['candidate','l4h02','fewm']:
+ lo=int(datetime.fromisoformat(w[a]['start_utc'].replace('Z','+00:00')).timestamp())*1000000000;assert 1796400000002000000<=lo
+put(R/'collector_event_scope_pre_reserve_verification.json',{'passed':True,'current_expected_record_count':0,'accepted_empty_fixture':True,'unexpected_event_fixtures_rejected':rejected,'prior_actual_timestamp_ns':1796400000002000000,'prior_event_already_once_booked_for_all3_and_outside_current_windows':True,'rejections_are_no_event_cardinality_checks_not_claimed_owner_semantics':True,'actual_collector_source_sha256':sha(R/'collect.py'),'daily_and_funding_all0_verified_independently':True,'financial_or_account_or_GET_or_cashflow_arithmetic':0})
+"""
+ast.parse(s);(R/'boundary_units.py').write_text(s.rstrip()+'\n')
+# The old producer's prose-axis typo is corrected before current binding,not after current results.
+edit('final_handoff_note.py',lambda s:s.replace('BTC确认门槛 × ETH EWM窗口','BTC确认回看天数 × ETH EWM窗口，确认门槛固定25bp'))
+edit('final_readonly_review.py',lambda s:s.replace('（可能含本轮新控制，标识见比较行）','（本轮控制均为只读旧结果，标识见比较行）'))
+put(R/'prebind_stdout_count_scope_note.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'current_stdout_actual_source_count':35,'actual_index_count':35,'whole_source_guard_to_be_generated_after_all_current_source_edits':True,'current_funding_all0_independent_of_daily_all0':True,'new_financial_or_account_calls':0})
+(R/'final_prebinding_adaptation_procedure.py.txt').write_text(Path(__file__).read_text().rstrip()+'\n')
+# Bound actual adaptation code and prior compressed read recovery before financial calculations.
+edit('definitions.py',lambda s:s.replace("imm.update(account['sources_sha256'])","imm[rel(R/'final_prebinding_adaptation_procedure.py.txt')]=sha(R/'final_prebinding_adaptation_procedure.py.txt');imm.update(account['sources_sha256'])"))
+assert "P=ROOT/'research/experiments/20261205T152120Z'" in (R/'prepare.py').read_text();assert 'KS=[12,16,20]' in (R/'freeze_confirmation.py').read_text();assert (R/'collect.py').read_text().count('len(flows)==0 and not flows')==2
+print('PASS final pre-reserve sources:BTC3/5/7 xETH12/16/20;35sources;daily0/funding0;Dec4_16 priorall6/current0;empty-flow positive/negative fixture setup;prose axes fixed;0 finance/account/GET')
