@@ -1,0 +1,13 @@
+from pathlib import Path
+import ast
+R=Path.cwd()/'research/experiments/20261206T203709Z'
+def domain(path):
+ tree=ast.parse(path.read_text());found=[]
+ for n in ast.walk(tree):
+  if isinstance(n,ast.Compare) and len(n.ops)==1 and isinstance(n.ops[0],ast.In) and isinstance(n.comparators[0],ast.List):
+   try:v=ast.literal_eval(n.comparators[0])
+   except ValueError:continue
+   if isinstance(v,list) and v[:5]==[21,25,28,29,30]:found.append(set(v))
+ assert len(found)==1
+ return found[0]
+a=domain(R/'engine_extended.py');b=domain(R/'audit.py');assert a==b and 31 in a and 32 not in a,'predeclared BTC31 must be admitted by both real engine and independent auditor, BTC32 remains rejected';print('PASS real engine/auditor domains agree, BTC31 admitted, BTC32 rejected;0 money calls')
