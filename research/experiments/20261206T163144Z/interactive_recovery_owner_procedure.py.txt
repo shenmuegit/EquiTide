@@ -1,0 +1,11 @@
+import fcntl,json,os,sys
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();assert str(ROOT)=='/home/desktop/Documents/Codex/EquiTide';R=ROOT/'research/experiments/20261206T163144Z';F=ROOT/'.git/automation_proofs';m=F/(R.name+'.json');assert not Path('/proc/1453254').exists()
+with (ROOT/'research/automation/branch.lock').open('a+') as lock:
+ print('Waiting for actual interactive recovery FLOCK',flush=True);fcntl.flock(lock,fcntl.LOCK_EX);d=json.loads(m.read_text());assert d['broker_pid']==1453254;d['original_broker_pid']=1453254;d['original_broker_native_exit']={'chunk_id':'3be9f2','session_id':80587,'exit_code':143,'cause':'Observed termination;cause not established'};d['interrupted_accounts_outer_native']={'chunk_id':'bd8740','session_id':2194,'exit_code':1,'stopped_after_completed_stage':'l4'};d['broker_pid']=os.getpid();d['recovery_lock_acquired_utc']=datetime.now(timezone.utc).isoformat();d['status']='interactive_recovery_FLOCK_held_no_completed_evaluation_replay';m.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n');print(json.dumps({'locked':True,'recovery_pid':os.getpid(),'old_pid_exit143':1453254,'root':str(ROOT)}),flush=True)
+ for line in sys.stdin:
+  if line.strip()=='release':
+   d=json.loads(m.read_text());assert d['native_publication_receipt']['exit_code']==0 and d['native_shared6_under_original_flock_receipt']['exit_code']==0;break
+ else:raise RuntimeError('Interactive ownership input closed before verified publication')
+ fcntl.flock(lock,fcntl.LOCK_UN);print('actual interactive publication recovery FLOCK released',flush=True)
