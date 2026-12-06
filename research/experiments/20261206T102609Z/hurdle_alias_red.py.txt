@@ -1,0 +1,6 @@
+from pathlib import Path
+import json
+R=Path('research/experiments/20261206T102609Z')
+for c in json.loads((R/'batch.json').read_text()):
+ if c['scope']=='native' and c['asset']=='ETH':
+  q=json.loads(Path(c['spec']).read_text())['parameters'];assert q['long_entry_return_hurdle']==q['short_entry_return_hurdle']==q['return_hurdle'],'entry-hurdle alias inconsistency detected before reserve: '+c['name']

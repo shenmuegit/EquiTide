@@ -1,0 +1,29 @@
+"""Pre-reserve scaffold:entry-threshold-only grid,original books mark-only;money kernels unchanged."""
+from pathlib import Path
+import ast,hashlib,json
+from datetime import datetime,timezone
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261206T082843Z';R=ROOT/'research/experiments/20261206T102609Z'
+sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+assert any('FLOCK' in l and '1407525' in l.split() for l in Path('/proc/locks').read_text().splitlines())
+unchanged=['audit_incremental.py','engine_extended.py','engine.py','core391_tail_safe.py','audit_helpers_complete.py','audit_native.py','portfolio.py','observe_fewm.py','market.py']
+for p in P.glob('*.py'):
+ if p.name in ['bootstrap.py','commands.py']:continue
+ q=R/p.name;assert not q.exists();s=p.read_text().replace('20261206T062613Z','20261206T082843Z');q.write_text(s)
+def edit(n,f):
+ p=R/n;s=p.read_text();t=f(s);ast.parse(t);p.write_text(t)
+edit('prepare.py',lambda s:s.replace('PID==1392447','PID==1407525').replace("{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}","{'SMA':0,'candidate':0,'l4h02':0,'fewm':0}").replace('Continue original books once:SMA/C Dec5_06:30..08:30,LFDec5_08:10..10:10;actual fundingC6 at Dec5_08_00_00.003,LFalreadybooked andcurrent0,no daily events','Continue original books once:SMA/C Dec5_08:30..10:30,LFDec5_10:10..12:10;all actual Dec5_08 settlements already booked once by each perp,current funding0,no daily events'))
+edit('signal_inventory.py',lambda s:s.replace("axes={'BTC':[21,25,29],'ETH':[4,5,6]};keys={'BTC':'lookback_days','ETH':'lookback_days'}","axes={'BTC':[.025,.03,.035],'ETH':[.0175,.02,.0225]};keys={'BTC':'return_hurdle','ETH':'return_hurdle'}").replace('3b6729451be120a0eab4f2d161ef00701354d734eabf058e37a63ff2caddbe5a','29344c1076ad1eaf1092b6caca1f4bf0ef31b08ab56a15a5d539653de526aace'))
+edit('signal_units.py',lambda s:s.replace("{'BTC_ROC_L':[21,25,29],'ETH_ROC_L':[4,5,6]}","{'BTC_entry_H':[.025,.03,.035],'ETH_entry_H':[.0175,.02,.0225]}").replace("len(p['read_only_references'])==6","len(p['read_only_references'])==8").replace("{'lookback_days'}","{'return_hurdle'}").replace('BTC_ROC_L','BTC_entry_H').replace('ETH_ROC_L','ETH_entry_H').replace("{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}","{'SMA':0,'candidate':0,'l4h02':0,'fewm':0}").replace("bad['candidate']['expected_funding_records']=0","bad['candidate']['expected_funding_records']=6").replace("bad['candidate']['expected_funding_records']==6","bad['candidate']['expected_funding_records']==0").replace('stale_previous_C0_funding_rejected','stale_previous_C6_funding_rejected'))
+for n in ['run.py','audit.py','exports.py']:
+ edit(n,lambda s:s.replace('BTC_ROC_L','BTC_entry_H').replace('ETH_ROC_L','ETH_entry_H'))
+edit('exports.py',lambda s:s.replace('ETH fast reversal return horizon (days)','ETH reversal entry ROC hurdle (fraction)').replace('BTC trend return horizon (days)','BTC trend entry ROC hurdle (fraction)').replace('trend/reversal return-horizon','trend/reversal entry-hurdle'))
+edit('checks.py',lambda s:s.replace("{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}","{'SMA':0,'candidate':0,'l4h02':0,'fewm':0}"))
+edit('collect.py',lambda s:s.replace("{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}","{'SMA':0,'candidate':0,'l4h02':0,'fewm':0}").replace("assert len(flows)==6 and all(z['account']=='candidate' and str(z['actual_settlement_ns'])==t8 for z in flows)","assert len(flows)==0 # all owners booked actual08 earlier;no current funding").replace('# Actual Dec5_08 is newly booked by C in this window;LF already booked it and must not repeat.','# Actual Dec5_08 was already booked once by every perp;no repeats.').replace('# BTC 趋势收益期限 × ETH 快速反转收益期限','# BTC 趋势入场阈值 × ETH 快速反转入场阈值').replace('预定3×3网格：BTC核心趋势ROC期限21/25/29日，阈值.03、退出.005；ETH快速反转ROC期限4/5/6日，阈值.02、退出.0075。','预定3×3网格：BTC核心趋势ROC期限25日、入场阈值.025/.03/.035、退出.005；ETH快速反转ROC期限5日、入场阈值.0175/.02/.0225、退出.0075。').replace('已有真实中心及匹配持有结果只读复用','已有实际25日阈值中心、较强29日旧中心及匹配持有结果只读复用'))
+edit('review_joint_economics.py',lambda s:s.replace("p['base_parent_fingerprint']","p['original_stronger_parent_fingerprint']").replace("c['W']==29 and c['K']==5","c['W']==.03 and c['K']==.02").replace('BTC_ROC_lookback_days','BTC_entry_return_hurdle').replace('ETH_fast_reversal_ROC_lookback_days','ETH_entry_reversal_return_hurdle'))
+for n in unchanged:assert sha(R/n)==sha(P/n),n
+def fn(path,name):return ast.dump(next(z for z in ast.parse(path.read_text()).body if isinstance(z,ast.FunctionDef) and z.name==name),include_attributes=False)
+assert fn(R/'audit.py','policy')==fn(P/'audit.py','policy')
+for p in R.glob('*.py'):ast.parse(p.read_text())
+put(R/'source_adaptation.json',{'passed':True,'snapshot_scope':'Initial scaffold before final binding;BTC25/ETH5 entry-hurdle axes;all original accounts0 current funding/daily','frozen_kernels_sha256':{n:sha(R/n) for n in unchanged},'prior_round':P.name,'new_round':R.name,'original_Float_full87_mark_only_rebound_to_latest_state':True})
+put(R/'source_copy_inventory.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'prior_round':P.name,'files':{p.name:{'source':str((P/p.name).relative_to(ROOT)),'original_sha256':sha(P/p.name),'current_scaffold_sha256':sha(p)} for p in R.glob('*.py') if (P/p.name).exists()},'no_financial_or_account_calculations':True})
+print('SCAFFOLD complete;all9 frozen kernels and independent policy AST unchanged',flush=True)
