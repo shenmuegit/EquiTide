@@ -1,0 +1,35 @@
+"""Read only saved documentation, exports and bound inputs; no research/account reruns."""
+import ast,csv,gzip,hashlib,json
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261206T082843Z';F=ROOT/'.git/automation_proofs'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+d=rd(F/(R.name+'.json'));v=rd(R/'final_documentation_verification.json');assert v['passed']
+assert any('FLOCK' in l and str(d['broker_pid']) in l.split() for l in Path('/proc/locks').read_text().splitlines())
+assert sha(R/'result.md')==v['Chinese_report_sha256']
+b=rd(R/'code_binding_before_evaluation.json');assert all(sha(ROOT/p)==h for p,h in {**b['source_sha256'],**b['immutable_source_sha256']}.items())
+assert sha(R/'report.json')==d['first_financial_report_sha256'] and sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256']
+ev=rd(R/'export_verification.json');rows={}
+for z in ev['files']:
+ p=ROOT/z['path'];assert sha(p)==z['sha256'];raw=gzip.decompress(p.read_bytes()) if p.suffix=='.gz' else p.read_bytes()
+ if 'uncompressed_sha256' in z:assert hashlib.sha256(raw).hexdigest()==z['uncompressed_sha256']
+ rows[p.name]=len(list(csv.DictReader(raw.decode().splitlines())));assert rows[p.name]==z['rows']
+assert not(R/'exports/daily_NAV.csv').exists();assert sha(ROOT/ev['plot'])==ev['plot_sha256']
+rv=rd(R/'retention_verification.json');assert rv['passed'] and sha(ROOT/rv['retained_lossless_gzip'])==rv['compressed_sha256']
+r=rd(R/'report.json');p=rd(R/'plan.json');cs=r['configs'];assert len(cs)==12 and all(c['status']=='rejected' for c in cs.values())
+assert len(r['all_current_grid'])==9 and len(r['matched_hold_comparisons'])==27
+assert len({tuple(c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']) for c in r['all_current_grid'].values()})==9
+assert len(ev['cliffs_over_two_std'])==5
+z=rd(R/'core_horizon_robustness_diagnostic.json');assert z==v['original_centre_current_core_horizon_diagnostic']
+assert z['original_historical_status_preserved']=='passed' and z['current_centre_core_horizon_neighbourhood']['local_strict_recent_fraction']==.5 and not z['centre_satisfies_current_core_horizon_local_recent_rule']
+assert z['all_new_criteria_failures']=={c['name']:c['failed_criteria'] for c in cs.values()}
+aw=rd(R/'account_window_verification.json');assert aw['current_funding_records_by_account']=={'SMA':0,'candidate':6,'l4h02':0,'fewm':0}
+assert len(aw['current_own_funding_cashflows'])==6 and all(x['account']=='candidate' and x['actual_settlement_ns']==1796457600003000000 for x in aw['current_own_funding_cashflows'])
+assert aw['actualDec5_08_unique_counts']=={'candidate':6,'l4h02':6,'fewm':6}
+nh=rd(R/'next_research_state.json');nf=rd(R/'next_funding_handoff_verification.json');assert nf['passed'] and nf['actual_per_account_next_pending_counts']==nh['UTC_midnight_handoff']['next_new_actual_funding_pending_by_own_window']
+tv=rd(R/'next_template_role_verification.json');assert tv['passed'] and all(sha(ROOT/path)==h for path,h in tv['source_sha256'].items())
+t=tv['template_sources'];funcs=lambda p:{n.name for n in ast.parse((ROOT/p).read_text()).body if isinstance(n,ast.FunctionDef)}
+assert {'simulate','validate','reserve'}<=funcs(t['daily']) and 'simulate' not in funcs(t['mark_only_base']) and 'main' in funcs(t['mark_only_base'])
+assert rd(R/'validation_gate.json')['passed'] and rd(R/'final_readonly_review.json')['passed']
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'original_documentation_completion_marker_verified':True,'fresh_readonly_postcheck_with_native_receipt':True,'export_rows':rows,'all_bound_sources_and_original_reports_unchanged':True,'all12_rejections_and_centre50pct_diagnostic_verified':True,'all_four_original_account_once_and_own_Cfunding6_verified':True,'next_template_AST_roles_and_first_source_handoff_verified':True,'financial_or_account_or_GET_executions':0}
+(R/'documentation_postcheck_verification.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print(json.dumps(out,ensure_ascii=False),flush=True)
