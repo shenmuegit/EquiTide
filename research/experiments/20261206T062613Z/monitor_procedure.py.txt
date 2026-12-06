@@ -1,0 +1,17 @@
+"""Generate readonly monitoring under the existing FLOCK, restoring last valid bytes on failure."""
+import hashlib,json,subprocess,sys,os
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path('/home/desktop/Documents/Codex/EquiTide');R=ROOT/'research/experiments/20261206T062613Z';F=ROOT/'.git/automation_proofs';proof=F/(R.name+'.json');rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');now=lambda:datetime.now(timezone.utc).isoformat()
+d=rd(proof);assert rd(R/'validation_gate.json')['passed'] and rd(R/'final_readonly_review.json')['passed'] and rd(R/'command_receipts/checks.json')['passed'];assert any('FLOCK' in x and str(d['broker_pid']) in x.split() for x in Path('/proc/locks').read_text().splitlines());backups=[]
+for name in ['latest.json','configs.json.gz']:
+ source=ROOT/'research/monitor'/name;dest=F/(R.name+'_monitor_previous_'+name);assert not dest.exists();dest.write_bytes(source.read_bytes());backups.append({'source':str(source.relative_to(ROOT)),'backup':str(dest.relative_to(ROOT)),'sha256':sha(dest),'bytes':dest.stat().st_size})
+d['monitor_previous_valid_files']=backups;put(proof,d);receipts=[];out=[];dest=R/'command_receipts/monitor.json';assert not dest.exists();code=0;started=now()
+for i,script in enumerate(['research/monitor/snapshot.py','checks/monitor_snapshot.py']):
+ cmd=['python3','-B',script];at=now();z=subprocess.run(cmd,cwd=ROOT,env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1'},capture_output=True,text=True);log=R/'command_receipts'/f'monitor_{i}.log';log.write_text(z.stdout+z.stderr);row={'command':cmd,'cwd':str(ROOT),'started_utc':at,'finished_utc':now(),'exit_code':z.returncode,'log':str(log.relative_to(ROOT))};receipts.append(row);out.append(z.stdout+z.stderr);put(dest,{'phase':'monitor','commands':receipts,'passed':all(x['exit_code']==0 for x in receipts)});print(z.stdout+z.stderr,flush=True)
+ if z.returncode:code=z.returncode;break
+if code:
+ for item in backups:
+  target=ROOT/item['source'];target.write_bytes((ROOT/item['backup']).read_bytes());assert sha(target)==item['sha256']
+ put(R/'monitor_generation_failure.json',{'exit_code':code,'previous_valid_bytes_restored':True,'commands':receipts})
+d=rd(proof);d['commands'].append({'stage':'monitor','started_utc':started,'finished_utc':now(),'exit_code':code,'actual_system_python3_commands':receipts,'stdout':'\n'.join(out)});d['monitor_wrapper']={'started_utc':started,'finished_utc':now(),'exit_code':code,'last_valid_restored':bool(code)};put(proof,d);raise SystemExit(code)
