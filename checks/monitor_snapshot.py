@@ -20,6 +20,9 @@ def main():
         "research/paper10/plan.json", "research/paper10/state.json",
         "research/automation/registry.jsonl", "research/paper10/run.py",
     )]
+    base = snapshot.paper_base(ROOT)
+    if base.name == "top10":
+        protected.extend(base / name for name in ("plan.json", "state.json"))
     before = {p: snapshot.sha(p.read_bytes()) for p in protected}
     data = snapshot.build_snapshot(ROOT)
     assert data["source_repository"] == "https://github.com/shenmuegit/EquiTide/tree/main"
@@ -28,6 +31,12 @@ def main():
     assert paper["status"] == "ready", paper.get("errors")
     assert len(paper["accounts"]) == 10
     assert len({a["id"] for a in paper["accounts"]}) == 10
+    if base.name == "top10":
+        plan = snapshot.load(base / "plan.json")
+        assert len(plan["selection"]["ranks"]) == 10
+        assert [(a["id"], a["source_fingerprint"]) for a in paper["accounts"]] == [
+            (f"N{p['rank']:02}", p["fingerprint"]) for p in plan["selection"]["ranks"]
+        ]
     assert paper["observation_count"] == len(paper["history"])
     assert sum(Decimal(a["capital_usdt"]) for a in paper["accounts"]) == Decimal("20000")
     for cost in ("1", "2", "3"):
@@ -80,7 +89,7 @@ def main():
     assert snapshot.is_observation({"family": "paper-live-portfolio-observation"})
     assert snapshot.is_observation({"parameters": {"observation_terminal_action": "mark only"}})
     # A torn journal must never become the latest valuation.
-    original = ROOT / "research/paper10/observations" / paper["observation_id"]
+    original = base / "observations" / paper["observation_id"]
     with TemporaryDirectory() as tmp:
         folder = Path(tmp)
         for name in ("report.json", "state_after.json", "complete.json"):

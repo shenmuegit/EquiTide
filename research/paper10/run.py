@@ -4,11 +4,10 @@ from datetime import datetime,timedelta,timezone
 from decimal import Decimal as D
 from pathlib import Path
 R=Path(__file__).resolve().parents[2];T=Path(__file__).resolve().parent
+TOP10=T/'top10'
 sys.path.insert(0,str(R/'research/automation'));import registry
-PIN='4e8f986601e8e0fafb15c521dcfd9d657dc7ccc2';DAY=86400000
+DAY=86400000
 DEFAULT_COSTS={'fee_per_side':.001,'slippage':.0002,'impact_coefficient':.5,'max_ADV_participation':.001}
-SOURCES=[('20261002T174933Z','channel_2026_combo_e15_x30_btc0.75'),('20261002T195003Z','channel_asma_2026_BTC_CHANNEL_ETH_ASMA_e0.015_d15'),('20261005T214041Z','filtered_span_2026_combo_e15_b0.03_x30_s25_btc0.675'),('20261002T154903Z','channel_2026_combo_e20_x30_btc0.75'),('20261002T215033Z','channel_ema_2026_BTC_CHANNEL_ETH_EMA_s65_d15'),('20261007T123850Z','filtered_span_2026_combo_e15_b0.03_x30_s29_btc0.675'),('20261002T195003Z','channel_asma_2026_BTC_CHANNEL_ETH_ASMA_e0.0125_d15'),('20261005T214041Z','filtered_span_2026_combo_e20_b0.03_x30_s25_btc0.675'),('20261002T174933Z','channel_2026_combo_e15_x40_btc0.75'),('20261002T195003Z','channel_asma_2026_BTC_ASMA_ETH_CHANNEL_e0.0125_d15')]
-LABELS=['两币收盘通道15/30','BTC通道15/30；ETH SMA65 +1.5%/-0.5%','两币通道15/30+EMA25±3%','两币通道20/30','BTC通道15/30；ETH EMA65±1.5%','两币通道15/30+EMA29±3%','BTC通道15/30；ETH SMA65 +1.25%/-0.5%','两币通道20/30+EMA25±3%','两币通道15/40','BTC SMA65 +1.25%/-0.5%；ETH通道15/30']
 def utc():return datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
 def dt(s):return datetime.fromisoformat(s.replace('Z','+00:00'))
 def iso_ms(x):return datetime.fromtimestamp(x/1000,timezone.utc).isoformat().replace('+00:00','Z')
@@ -32,23 +31,51 @@ def module(name,path):
 kernel=module('paper10_lot',R/'research/experiments/20261001T133655Z/kernel.py')
 SIGNAL_FILES={'daily-close-range-breakout':('20261002T174933Z','close_channel'),'daily-sma-asymmetric-hysteresis':('20261002T094655Z','asymmetric_sma_hysteresis'),'daily-ema-hysteresis':('20261001T234032Z','ema_hysteresis'),'daily-channel-ema-confirmation':('20261007T123850Z','filtered_channel')}
 SIGNALS={family:module('paper10_signal_'+str(i),R/'research/experiments'/folder/'signals.py') for i,(family,(folder,fn)) in enumerate(SIGNAL_FILES.items())}
-def signal_step(sp,values,previous):
+TOP10_SIGNAL_DIR=R/'research/experiments/20261012T035429Z'
+VOLUME_SIGNAL=module('paper10_volume',TOP10_SIGNAL_DIR/'volume_signals.py')
+VOLUME_EMA_SIGNAL=module('paper10_volume_ema',TOP10_SIGNAL_DIR/'volume_ema_signals.py')
+ASYMMETRIC_EMA_SIGNAL=module('paper10_asymmetric_ema',TOP10_SIGNAL_DIR/'signals.py')
+
+
+def signal_step(sp,values,previous,*,daily_rows=None):
  """values ends in the REAL unfinished daily candle; it never enters a decision."""
  p=sp['parameters'];family=sp['family'];i=len(values)-1;assert i>=66
+ if family in ('daily-close-range-relative-quote-volume','daily-channel-volume-asymmetric-ema-confirmation'):
+  args=(daily_rows,p['entry_lookback_days'],p['exit_lookback_days'],p['volume_lookback_days'],p['minimum_volume_ratio'])
+  if family=='daily-close-range-relative-quote-volume':
+   z=VOLUME_SIGNAL.volume_channel(*args,start=i,end=i+1)[0]
+  else:
+   z=VOLUME_EMA_SIGNAL.volume_ema_channel(*args,p['EMA_span_days'],p['EMA_entry_band_fraction'],p['EMA_exit_band_fraction'],start=i,end=i+1)[0]
+  up=z['price_breakout'] and z['volume_eligible'] and z.get('EMA_entry',True)
+  down=D(values[i-1])<D(z['exit_channel_prior']) or z.get('EMA_exit',False)
+ elif family=='daily-channel-asymmetric-ema-confirmation':
+  z=ASYMMETRIC_EMA_SIGNAL.asymmetric_filtered_channel(values,p['entry_lookback_days'],p['exit_lookback_days'],p['EMA_span_days'],p['EMA_entry_band_fraction'],p['EMA_exit_band_fraction'],start=i,end=i+1)[0]
+  up=z['channel_entry'] and z['EMA_entry'];down=z['channel_exit'] or z['EMA_exit']
+ else:
+  return legacy_signal_step(family,p,values,i,previous)
+ return signal_context(z,previous,up,down,False if down else True if up else previous)
+
+
+def signal_context(z,previous,up,down,want):
+ z.update(long=bool(want),previous_desired_long=bool(previous),forcing_entry=bool(up),forcing_exit=bool(down),action='entry' if want and not previous else 'exit' if previous and not want else 'hold');return z
+
+
+def legacy_signal_step(family,p,values,i,previous):
  fn=getattr(SIGNALS[family],SIGNAL_FILES[family][1])
  if family=='daily-close-range-breakout':args=(p['entry_lookback_days'],p['exit_lookback_days'])
  elif family=='daily-sma-asymmetric-hysteresis':args=(p['lookback_days'],p['entry_band_fraction'],p['exit_band_fraction'])
  elif family=='daily-ema-hysteresis':args=(p['span_days'],p['symmetric_band_fraction'])
  else:args=(p['entry_lookback_days'],p['exit_lookback_days'],p['EMA_span_days'],p['EMA_symmetric_band'])
- z=fn(values,*args,start=i,end=i+1)[0];last=D(values[i-1]);want=previous
+ z=fn(values,*args,start=i,end=i+1)[0];last=D(values[i-1])
  if family=='daily-close-range-breakout':up=last>D(z['entry_channel_prior']);down=last<D(z['exit_channel_prior'])
  elif family=='daily-sma-asymmetric-hysteresis':up=last>D(z['SMA_prior'])*(1+D(str(p['entry_band_fraction'])));down=last<D(z['SMA_prior'])*(1-D(str(p['exit_band_fraction'])))
  elif family=='daily-ema-hysteresis':up=float(last)>z['EMA_prior']*(1+p['symmetric_band_fraction']);down=float(last)<z['EMA_prior']*(1-p['symmetric_band_fraction'])
  else:up=z['channel_entry'] and z['EMA_entry'];down=z['channel_exit'] or z['EMA_exit']
+ want=previous
  if family=='daily-channel-ema-confirmation' and down:want=False
  elif up:want=True
  elif down:want=False
- z.update(long=bool(want),previous_desired_long=bool(previous),forcing_entry=bool(up),forcing_exit=bool(down),action='entry' if want and not previous else 'exit' if previous and not want else 'hold');return z
+ return signal_context(z,previous,up,down,want)
 
 def paper_fill(cash,units,buy,quote,adv,sigma,mult,filters,avg_price,costs=None):
  costs=costs or DEFAULT_COSTS;bid,ask=D(quote['bid']),D(quote['ask'])
@@ -113,7 +140,7 @@ def advance(plan,prior,market,observation_id):
     if new_day:
      if st['last_signal_open_ms'] is not None and latest['open_ms']-st['last_signal_open_ms']>DAY:
       decisions.append({'portfolio':p['id'],'cost_multiplier':k,'asset':asset,'unprocessed_daily_bars':(latest['open_ms']-st['last_signal_open_ms'])//DAY-1,'action':'process latest closed day only;no backfilled orders'})
-     z=signal_step(sp,[x['close'] for x in rows],st['desired_long']);st['desired_long']=z['long'];st['last_signal_open_ms']=latest['open_ms']
+     z=signal_step(sp,[x['close'] for x in rows],st['desired_long'],daily_rows=rows);st['desired_long']=z['long'];st['last_signal_open_ms']=latest['open_ms']
      decisions.append({'portfolio':p['id'],'cost_multiplier':k,'asset':asset,'signal_available_at_utc':iso_ms(latest['available_ms']),'simulated_decision_at_utc':observed,'execution_delay_seconds':(dt(observed)-dt(iso_ms(latest['available_ms']))).total_seconds(),'context':z})
     if terminal:st['desired_long']=False
     cash,units=D(st['cash_usdt']),D(st['units']);want=st['desired_long']
@@ -146,14 +173,17 @@ def advance(plan,prior,market,observation_id):
  report={'observation_id':observation_id,'mode':market['mode'],'already_applied':False,'plan_sha256':plan['_sha256'],'cohort_started_at_utc':state['cohort_started_at_utc'],'cohort_end_utc':state['cohort_end_utc'],'observed_at_utc':observed,'configs':configs,'trades':trades,'decisions':decisions,'new_gap':gap,'coverage_gaps':copy.deepcopy(state['coverage_gaps']),'new_filled_virtual_orders':sum(t['status']=='filled' for t in trades),'real_orders':0,'interpretation':'real public market quotes with virtual funds;no historical fills,no exchange execution guarantee;unmatured paper results do not qualify stable profit'}
  report['state_before_sha256']=digest(prior);report['state_after_sha256']=digest(state);report['market_sha256']=digest(market)
  report['source_hashes']={str(q.relative_to(R)):sha(q) for q in [T/'run.py',T/'check.py',R/'research/automation/registry.py']}
+ if 'selection' in plan:
+  report['source_hashes'].update({str(q.relative_to(R)):sha(q) for q in (T/'validation/curl_public_get.py',T/'validation/launch_curl_transport.py')})
  return state,report
 
 PUBLIC={'/api/v3/time','/api/v3/exchangeInfo','/api/v3/klines','/api/v3/avgPrice','/api/v3/ticker/bookTicker'}
-def get_public(path,params,folder,name,provenance):
+def get_public(path,params,folder,name,provenance,opener=None):
  if path not in PUBLIC:raise ValueError('Only allowlisted public GET market endpoints are permitted')
  url='https://data-api.binance.vision'+path+('?' +urllib.parse.urlencode(params) if params else '');started=utc()
  request=urllib.request.Request(url,method='GET',headers={'User-Agent':'EquiTide-Paper10/1.0','Cache-Control':'no-cache'})
- with urllib.request.urlopen(request,timeout=25) as response:raw=response.read();status=response.status;header_date=response.headers.get('Date')
+ response=opener(request,timeout=25,folder=folder) if opener else urllib.request.urlopen(request,timeout=25)
+ with response:raw=response.read();status=response.status;header_date=response.headers.get('Date')
  received=utc();assert status==200;target=folder/(name+'.json.gz')
  with target.open('wb') as f:
   with gzip.GzipFile(filename='',fileobj=f,mode='wb',mtime=0) as gz:gz.write(raw)
@@ -161,53 +191,42 @@ def get_public(path,params,folder,name,provenance):
  atomic(folder/'http_provenance.json',provenance)
  return json.loads(raw),received
 
-def capture(plan,folder):
- provenance=[];before,_=get_public('/api/v3/time',{},folder,'time_before',provenance)
- meta,_=get_public('/api/v3/exchangeInfo',{'symbols':json.dumps(['BTCUSDT','ETHUSDT'],separators=(',',':'))},folder,'exchange_info',provenance)
+def capture(plan,folder,opener=None):
+ provenance=[]
+ def get(path,params,name):return get_public(path,params,folder,name,provenance,opener)
+ before,_=get('/api/v3/time',{},'time_before')
+ meta,_=get('/api/v3/exchangeInfo',{'symbols':json.dumps(['BTCUSDT','ETHUSDT'],separators=(',',':'))},'exchange_info')
  daily={};filters={};average={};quotes={};seed=plan['warmup_seed_open_ms'];day=int(before['serverTime'])//DAY
  for asset in ('BTC','ETH'):
   item=next(x for x in meta['symbols'] if x['symbol']==asset+'USDT');assert item['status']=='TRADING' and item.get('isSpotTradingAllowed',True)
   filters[asset]={x['filterType']:x for x in item['filters']}
-  bars,_=get_public('/api/v3/klines',{'symbol':asset+'USDT','interval':'1d','startTime':seed,'limit':1000},folder,asset+'_daily',provenance)
+  bars,_=get('/api/v3/klines',{'symbol':asset+'USDT','interval':'1d','startTime':seed,'limit':1000},asset+'_daily')
   assert bars[0][0]==seed and len(bars)>66 and len(bars)<1000
   assert [b[0] for b in bars]==list(range(seed,day*DAY+1,DAY)) and all(b[6]+1==b[0]+DAY for b in bars)
   for b in bars:
    assert all(D(str(b[i])).is_finite() for i in (1,2,3,4,5,7)) and 0<D(b[3])<=D(b[4])<=D(b[2]) and D(b[5])>=0 and D(b[7])>=0
   daily[asset]=[{'open_ms':b[0],'available_ms':b[6]+1,'close':b[4],'quote_volume':b[7]} for b in bars]
-  avg,_=get_public('/api/v3/avgPrice',{'symbol':asset+'USDT'},folder,asset+'_average',provenance);assert D(avg['price'])>0;average[asset]=avg['price']
+  avg,_=get('/api/v3/avgPrice',{'symbol':asset+'USDT'},asset+'_average');assert D(avg['price'])>0;average[asset]=avg['price']
   percent=filters[asset].get('PERCENT_PRICE_BY_SIDE') or filters[asset].get('PERCENT_PRICE')
   if percent and int(percent['avgPriceMins'])>0:assert int(avg['mins'])==int(percent['avgPriceMins'])
  for asset in ('BTC','ETH'):
-  q,received=get_public('/api/v3/ticker/bookTicker',{'symbol':asset+'USDT'},folder,asset+'_quote',provenance)
+  q,received=get('/api/v3/ticker/bookTicker',{'symbol':asset+'USDT'},asset+'_quote')
   assert q['symbol']==asset+'USDT' and 0<D(q['bidPrice'])<=D(q['askPrice']) and D(q['bidQty'])>0 and D(q['askQty'])>0
   quotes[asset]={'bid':q['bidPrice'],'ask':q['askPrice'],'bid_qty':q['bidQty'],'ask_qty':q['askQty'],'observed_at_utc':received,'provider_event_time':'not supplied by bookTicker;receipt timestamp is recorded'}
- after,received=get_public('/api/v3/time',{},folder,'time_after',provenance);assert int(after['serverTime'])//DAY==day
+ after,received=get('/api/v3/time',{},'time_after');assert int(after['serverTime'])//DAY==day
  assert abs(int(after['serverTime'])-int(dt(received).timestamp()*1000))<=10000,'Exchange/local clock mismatch'
  evaluated=utc();assert all(0<=(dt(evaluated)-dt(q['observed_at_utc'])).total_seconds()<=30 for q in quotes.values())
  market={'mode':'live_public_quotes','quote_capture_start_utc':min(q['observed_at_utc'] for q in quotes.values()),'evaluated_at_utc':evaluated,'server_time_before_ms':before['serverTime'],'server_time_after_ms':after['serverTime'],'daily':daily,'filters':filters,'average_prices':average,'quotes':quotes,'provenance':provenance}
  write_once(folder/'market.json',market);return market
 
-def ensure_plan():
- path=T/'plan.json'
- if path.exists():plan=json.loads(path.read_text());plan['_sha256']=sha(path);return plan
- records=registry.read_records(R/'research/automation/registry.jsonl');components={};portfolios=[]
- for n,((stamp,name),label) in enumerate(zip(SOURCES,LABELS),1):
-  source='research/experiments/'+stamp+'/specs/'+name+'.json';raw=subprocess.check_output(['git','show',PIN+':'+source],cwd=R);sp=json.loads(raw);assert (R/source).read_bytes()==raw and registry.fingerprint(sp) in records
-  refs=[]
-  for comp in sp['components']:
-   fp=comp['fingerprint'];rec=records[fp];cs=copy.deepcopy(rec['spec']);assert registry.fingerprint(cs)==fp and rec['result_available'];asset=cs['universe'][0].split('/')[0]
-   old=json.loads((R/rec['report']).read_text());row=next(x for x in old['configs'].values() if x['fingerprint']==fp);cp=row['spec'];cr=subprocess.check_output(['git','show',PIN+':'+cp],cwd=R);assert json.loads(cr)==cs
-   components[fp]={**cs,'asset':asset,'source_path':cp,'source_sha256':hashlib.sha256(cr).hexdigest()}
-   assert D(cs['parameters']['initial_capital_usdt'])==D(2000)*D(str(comp['weight']))
-   refs.append({'source_fingerprint':fp,'asset':asset,'weight':comp['weight']})
-  portfolios.append({'id':f'P{n:02}','label':label,'capital_usdt':2000,'source_path':source,'source_sha256':hashlib.sha256(raw).hexdigest(),'source_fingerprint':registry.fingerprint(sp),'source_spec':sp,'components':refs})
- assert len(portfolios)==10
- seed=int(datetime(2025,9,16,tzinfo=timezone.utc).timestamp()*1000)
- plan={'schema':1,'created_at_utc':utc(),'registry_at_cohort_freeze':{'sha256':sha(R/'research/automation/registry.jsonl'),'rows':len((R/'research/automation/registry.jsonl').read_bytes().splitlines()),'preserved_ids':len(records)},'source_pin':PIN,'mode':'real Binance public spot quotes plus virtual funds','start_policy':'first valid quote receipt in initial successful observation;warmup never creates old trades','warmup_seed_open_ms':seed,'duration_days':180,'fold_days':30,'cost_multipliers':[1,2,3],'costs':DEFAULT_COSTS,'maximum_observation_gap_seconds':10800,'quote_max_age_seconds':30,'initial_state':'Each sleeve begins cash and desired-cash;process latest closed daily bar only;no warmup trade/state replay','execution':'Actual observed bid/ask around mid,estimated slip/impact and fee simultaneously scaled1/2/3;adverse PRICE tick and LOT floor;independent original sleeve funds,no transfer/rebalance. All fills simulated at actual calculation timestamp after quotes/reservation;no historical fill price. Immediate full IOC is an assumption,not exchange acceptance.','qualification':'Observe at least180days and6x30day windows;all costs net-positive,>=4 positive1x folds,sampled3xDD<=25%,>=2 roundtrips,no negative balances,terminal liquidation and>=95percent expected observation coverage. No stable-live or minute-risk proof from sampled virtual accounts. Fixed historical sensitivity retained only as prior reference.','components':components,'portfolios':portfolios,'frozen_reused_code_sha256':{str(p.relative_to(R)):sha(p) for p in [R/'research/experiments'/x[0]/'signals.py' for x in SIGNAL_FILES.values()]+[R/'research/experiments/20261001T133655Z/kernel.py']}}
- write_once(path,plan);plan['_sha256']=sha(path);return plan
+def ensure_plan(base):
+ raw=(base/'plan.json').read_bytes();plan=json.loads(raw)
+ for source,want in plan['frozen_reused_code_sha256'].items():
+  if sha(R/source)!=want:raise ValueError('Frozen signal or accounting code differs: '+source)
+ plan['_sha256']=hashlib.sha256(raw).hexdigest();return plan
 
 def audit_observation(folder):
- plan=json.loads((T/'plan.json').read_text());plan['_sha256']=sha(T/'plan.json')
+ plan=ensure_plan(folder.parent.parent)
  before=json.loads((folder/'state_before.json').read_text());after=json.loads((folder/'state_after.json').read_text());report=json.loads((folder/'report.json').read_text());market=json.loads((folder/'market.json').read_text())
  assert report['mode']=='live_public_quotes' and report['plan_sha256']==plan['_sha256']
  assert report['state_before_sha256']==digest(before) and report['state_after_sha256']==digest(after) and report['market_sha256']==digest(market)
@@ -216,16 +235,16 @@ def audit_observation(folder):
   if sha(source)!=h:
    archived=T/'executors'/(h+'.py');assert archived.exists() and sha(archived)==h
  assert json.loads((folder/'trade_ledger.json').read_text())==report['trades']
- for path,h in plan['frozen_reused_code_sha256'].items():assert sha(R/path)==h
  for pr in market['provenance']:
   raw=gzip.decompress((R/pr['archive']).read_bytes());assert hashlib.sha256(raw).hexdigest()==pr['raw_response_sha256'] and sha(R/pr['archive'])==pr['archive_sha256'] and pr['method']=='GET' and pr['status']==200
   assert urllib.parse.urlparse(pr['url']).path in PUBLIC
  for a in ('BTC','ETH'):
   raw=json.loads(gzip.decompress((folder/(a+'_quote.json.gz')).read_bytes()));q=market['quotes'][a];assert q['bid']==raw['bidPrice'] and q['ask']==raw['askPrice']
   assert all(x['available_ms']<=market['server_time_before_ms'] for x in market['daily'][a][:-1])
+ rows=registry.read_events(R/'research/automation/registry.jsonl')
  for b in json.loads((folder/'batch.json').read_text()):
-  rows=registry.read_events(R/'research/automation/registry.jsonl');ev=[x for x in rows if x['fingerprint']==b['fingerprint'] and x['status']=='reserved'];assert len(ev)==1
-  assert ev[0]['recorded_at_utc']<min(x['requested_at_utc'] for x in market['provenance'])<market['evaluated_at_utc']
+  ev=[x for x in rows if x['fingerprint']==b['fingerprint'] and x['status']=='reserved'];assert len(ev)==1
+  assert dt(ev[0]['recorded_at_utc'])<min(dt(x['requested_at_utc']) for x in market['provenance'])<dt(market['evaluated_at_utc'])
  for tr in report['trades']:
   assert dt(tr['simulated_at_utc'])>=dt(tr['quote_observed_at_utc']) and dt(tr['simulated_at_utc'])>=dt(tr['signal_available_at_utc'])
   if tr['status']!='filled':assert tr['cash_before']==tr['cash_after'] and tr['units_before']==tr['units_after'];continue
@@ -268,15 +287,17 @@ def finish_batch(folder,report):
   if x.returncode:raise RuntimeError('Finish failed: '+x.stdout+x.stderr)
 
 def promote(folder):
- after=json.loads((folder/'state_after.json').read_text());before=json.loads((folder/'state_before.json').read_text());current=json.loads((T/'state.json').read_text()) if (T/'state.json').exists() else None
+ state_path=folder.parent.parent/'state.json'
+ after=json.loads((folder/'state_after.json').read_text());before=json.loads((folder/'state_before.json').read_text());current=json.loads(state_path.read_text()) if state_path.exists() else None
  if current==after:return
  if current!=before:raise ValueError('State continuity conflict;do not reset or overwrite')
- atomic(T/'state.json',after)
+ atomic(state_path,after)
 
-def recover():
- for folder in sorted((T/'observations').glob('*')) if (T/'observations').exists() else []:
+def recover(base):
+ state_path=base/'state.json'
+ for folder in sorted((base/'observations').glob('*')):
   if (folder/'complete.json').exists():
-   current=json.loads((T/'state.json').read_text()) if (T/'state.json').exists() else None;after=json.loads((folder/'state_after.json').read_text());before=json.loads((folder/'state_before.json').read_text())
+   current=json.loads(state_path.read_text()) if state_path.exists() else None;before=json.loads((folder/'state_before.json').read_text())
    if current==before and (current is None or current.get('last_observation_id')!=folder.name):promote(folder)
    continue
   if not (folder/'batch.json').exists():continue
@@ -288,39 +309,59 @@ def recover():
    blocked={'mode':'blocked','observation_id':folder.name,'configs':{b['name']:{'status':'blocked','reason':'Interrupted before a complete actual evaluation/report;do not execute old captured quotes'} for b in json.loads((folder/'batch.json').read_text())},'real_orders':0};write_once(folder/'report.json',blocked);finish_batch(folder,blocked)
 
  # The current account must be exactly the last completed journal, never a reset/new cash account.
- completed=sorted((T/'observations').glob('*/complete.json')) if (T/'observations').exists() else []
+ completed=sorted((base/'observations').glob('*/complete.json'))
  if completed:
   expected=json.loads((completed[-1].parent/'state_after.json').read_text())
-  if not (T/'state.json').exists() or json.loads((T/'state.json').read_text())!=expected:raise ValueError('Current state does not match latest completed journal')
+  if not state_path.exists() or json.loads(state_path.read_text())!=expected:raise ValueError('Current state does not match latest completed journal')
+ elif state_path.exists():raise ValueError('Current state has no completed journal')
 
 def document(folder,report):
  lines=['# 十策略实盘行情＋模拟资金：'+folder.name,'', '真实Binance现货公开买卖报价；每组主账户2000USDT，2x/3x为独立成本压力副本；没有真实下单。','',f"账户起点UTC {report['cohort_started_at_utc']}；本轮观察UTC {report['observed_at_utc']}。实际观察次数见state_after.json。本轮虚拟成交{report['new_filled_virtual_orders']}笔，真实订单0笔。历史日线仅用于指标暖机，未产生开始之前的交易。",'', '|账户|技术指标与参数|BTC/ETH原始比例|主账户净收益%|主账户总盈亏USDT|主账户采样回撤%|1x/2x/3x净收益%|累计主账户成交数|主账户累计成本USDT|主账户持仓|','|---|---|---|---|---|---|---|---|---|---|']
  for name,c in sorted(report['configs'].items(),key=lambda item:-item[1]['scenes']['1']['net_return_pct']):
   z=c['scenes']['1'];positions=', '.join(a+':'+st['units'] for a,st in z['sleeves'].items());weights='/'.join(f'{100*w:g}%' for w in c['raw_weights']);returns='/'.join(f"{c['scenes'][k]['net_return_pct']:.6f}" for k in ('1','2','3'))
   lines.append(f"|{name}|{c['label']}|{weights}|{z['net_return_pct']:.6f}|{z['net_PnL_usdt']}|{z['observed_sample_max_drawdown_pct']:.6f}|{returns}|{z['executions']}|{z['cost_usdt']}|{positions}|")
- lines+=['', '净收益含未实现盈亏；费用/点差/滑点/成交量冲击/取整分别保存。回撤仅来自本次及后续实际报价快照采样，不是分钟或逐tick最大回撤。手续费按默认10bp/侧，无真实账户费率校准；即刻全额IOC为虚拟模型假设。', '', '当前不足180天与6个30天窗口；登记rejected仅表示这段实际观察不具长期资格，账户保持连续、不淘汰或重启。固定参数敏感性只引用历史来源，不用前向观察改参数/择优换组。', '', f"覆盖缺口数{len(report['coverage_gaps'])}；延迟日线决策与实际报价时间完整保存。行情不可用或机器离线时不倒填交易。旧回测收益及原SMA延迟shadow结果均未计入本账本。", '', f"离线重放：`.venv/bin/python research/paper10/run.py --reproduce {folder.name}`；实际数据审计：`.venv/bin/python research/paper10/check.py {folder.relative_to(R)}`。所有失败、零交易和负收益均保留。"]
+ if folder.parent.parent==TOP10:
+  lines.insert(2,'N01–N10 依照冻结的历史通过榜排名编号，独立于原 P01–P10 账本。')
+  coverage=next(iter(report['configs'].values()))['observation_coverage_fraction']
+  lines.extend(['',f'已观察 {report["configs"]["N01"]["observed_elapsed_seconds"]/86400:.4f} 天，覆盖率 {coverage:.2%}。'])
+ lines+=['', '净收益含未实现盈亏；费用/点差/滑点/成交量冲击/取整分别保存。回撤仅来自本次及后续实际报价快照采样，不是分钟或逐tick最大回撤。手续费按默认10bp/侧，无真实账户费率校准；即刻全额IOC为虚拟模型假设。', '', '180天与6个30天窗口达到前，登记rejected仅表示观察不具长期资格。固定参数敏感性只引用历史来源。', '', f"覆盖缺口数{len(report['coverage_gaps'])}；延迟日线决策与实际报价时间完整保存。行情不可用或机器离线时不倒填交易。旧回测收益及原SMA延迟shadow结果均未计入本账本。", '', f"离线重放：`python3 research/paper10/run.py --reproduce {folder.name}`；实际数据审计：`python3 research/paper10/check.py {folder.relative_to(R)}`。所有失败、零交易和负收益均保留。"]
  write_once(folder/'result.md','\n'.join(lines))
 
 
-def main():
- ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--reproduce');ap.add_argument('--hold-lock',action='store_true');args=ap.parse_args()
- if args.reproduce:audit_observation(T/'observations'/args.reproduce);return
+def main(opener=None):
+ ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--reproduce');ap.add_argument('--hold-lock',action='store_true');ap.add_argument('--sync',action='store_true',help='Fast-forward to origin/main under the branch lock before observing');args=ap.parse_args()
+ if args.reproduce:
+  if Path(args.reproduce).name!=args.reproduce:ap.error('--reproduce expects an observation ID')
+  latest=TOP10/'observations'/args.reproduce
+  audit_observation(latest if latest.is_dir() else T/'observations'/args.reproduce);return
+ if Path.cwd()!=R or R!=Path('/home/desktop/Documents/Codex/EquiTide') or subprocess.check_output(['git','rev-parse','--show-toplevel'],text=True).strip()!=str(R):ap.error('Run in the configured EquiTide checkout')
  lock=R/'research/automation/branch.lock'
  with lock.open('a') as f:
-  fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB);plan=ensure_plan();recover();before=json.loads((T/'state.json').read_text()) if (T/'state.json').exists() else None
-  folder=T/'observations'/datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ');folder.mkdir(parents=True);write_once(folder/'state_before.json',before)
+  print('Waiting for research/automation/branch.lock',flush=True)
+  fcntl.flock(f,fcntl.LOCK_EX)
+  if subprocess.check_output(['git','branch','--show-current'],text=True).strip()!='main':ap.error('Paper observations require main')
+  if args.sync:
+   old_code=sha(T/'run.py')
+   for git_args in (['diff','--quiet'],['diff','--cached','--quiet'],['fetch','origin','main'],['merge','--ff-only','--no-stat','origin/main']):
+    subprocess.run(['git',*git_args],env={**os.environ,'GIT_TERMINAL_PROMPT':'0'},check=True,timeout=60)
+   if old_code!=sha(T/'run.py'):ap.error('Executor changed during sync. Restart the command before observing.')
+   if subprocess.check_output(['git','rev-list','--count','origin/main..HEAD']).strip()!=b'0':ap.error('Publish pending commits before observing')
+  plan=ensure_plan(TOP10);recover(TOP10);state_path=TOP10/'state.json'
+  before=json.loads(state_path.read_text()) if state_path.exists() else None
+  folder=TOP10/'observations'/datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ');folder.mkdir(parents=True);write_once(folder/'state_before.json',before)
   batch=reserve_observations(plan,folder,before)
-  try:market=capture(plan,folder)
+  try:
+   market=capture(plan,folder,opener)
+   assert all(dt(market['evaluated_at_utc'])<=dt(json.loads((R/b['spec']).read_text())['parameters']['capture_deadline_utc']) for b in batch)
   except Exception as error:
    blocked={'mode':'blocked','observation_id':folder.name,'configs':{b['name']:{'status':'blocked','reason':type(error).__name__+': '+str(error)} for b in batch},'real_orders':0};write_once(folder/'report.json',blocked);finish_batch(folder,blocked);raise
-  assert all(dt(market['evaluated_at_utc'])<=dt(json.loads((R/b['spec']).read_text())['parameters']['capture_deadline_utc']) for b in batch)
   after,report=advance(plan,before,market,folder.name);write_once(folder/'state_after.json',after);write_once(folder/'report.json',report)
   write_once(folder/'trade_ledger.json',report['trades']);document(folder,report)
   with (folder/'audit.log').open('w') as out:
    x=subprocess.run([sys.executable,str(T/'check.py'),str(folder)],cwd=R,stdout=out,stderr=subprocess.STDOUT)
   if x.returncode:raise RuntimeError('Actual observation audit failed;state not promoted;see '+str(folder/'audit.log'))
   finish_batch(folder,report);write_once(folder/'complete.json',{'report_sha256':sha(folder/'report.json'),'state_after_sha256':sha(folder/'state_after.json')});promote(folder)
-  print(dumps({'started':True,'observation':str(folder.relative_to(R)),'cohort_started_at_utc':after['cohort_started_at_utc'],'portfolios':len(after['portfolios']),'cost_scenes':30,'filled_virtual_orders':report['new_filled_virtual_orders'],'real_orders':0,'state_sha256':sha(T/'state.json'),'report_sha256':sha(folder/'report.json'),'lock_held':args.hold_lock}),flush=True)
+  print(dumps({'started':True,'observation':str(folder.relative_to(R)),'cohort_started_at_utc':after['cohort_started_at_utc'],'portfolios':len(after['portfolios']),'cost_scenes':30,'filled_virtual_orders':report['new_filled_virtual_orders'],'real_orders':0,'state_sha256':sha(state_path),'report_sha256':sha(folder/'report.json'),'lock_held':args.hold_lock}),flush=True)
   if args.hold_lock:
    print('PAPER10_READY_LOCK_HELD: publish only paper10 evidence and registry;send release to finish.',flush=True)
    for line in sys.stdin:

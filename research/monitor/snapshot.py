@@ -136,8 +136,15 @@ def paper_totals(accounts):
     return result
 
 
+def paper_base(root):
+    legacy = root / "research/paper10"
+    top10 = legacy / "top10"
+    # Switch the public feed only after the new executor promotes its first complete journal.
+    return top10 if (top10 / "state.json").is_file() else legacy
+
+
 def build_paper(root):
-    base = root / "research/paper10"
+    base = paper_base(root)
     plan_raw = (base / "plan.json").read_bytes()
     plan, plan_hash = json.loads(plan_raw), sha(plan_raw)
     journals, operations, errors = [], [], []
@@ -198,6 +205,7 @@ def build_paper(root):
         errors.append("完整观察数量与账户记录不一致")
     market = load(folder / "market.json")
     return {"status": "degraded" if errors else "ready", "errors": errors,
+            "plan": (base / "plan.json").relative_to(root).as_posix(),
             "observation_id": folder.name, "observed_at_utc": latest["observed_at_utc"],
             "start_utc": state["cohort_started_at_utc"], "end_utc": state["cohort_end_utc"],
             "elapsed_seconds": max(c["observed_elapsed_seconds"] for c in latest["configs"].values()),

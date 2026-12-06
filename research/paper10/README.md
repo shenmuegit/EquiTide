@@ -1,14 +1,16 @@
 # 十策略实盘行情＋模拟资金
 
-本模块固定测试用户10行榜单的P01–P10；每组主账户2000USDT，另有2x/3x独立成本压力副本。plan.json不可变；state.json为连续账户，observations/为不可变的每轮账本。只访问Binance公开GET行情，不调用真实资金或订单接口。
+当前运行 [N01–N10](top10/plan.json)，对应用户选定的历史通过榜前十项。来源固定为提交 `c3a626f6582a46adf26e9225707a6bd437e37fd0` 中的榜单，筛选 2026-03-18 至 2026-09-14、2,000 USDT 的历史合格组合，按 3 倍成本净收益降序，平手沿用榜单顺序。N01–N02 在该历史区间产生相同净值，N03–N10 也产生相同净值。前向账户仍按十项原参数各自记账。原 [P01–P10](plan.json) 已归档，冻结计划、最后状态和全部观察留在本目录。
 
-每轮先在干净或已保留他人工作的研究分支运行：
+新组每组主账户初始 2,000 USDT，另有同本金的 2 倍和 3 倍成本副本。`top10/plan.json` 固定源配置、代码哈希及原权重，`top10/state.json` 保存跨轮账户，`top10/observations/` 保存逐轮证据。使用已闭合 UTC 日线产生信号，现货公开买卖报价用于虚拟成交。第一次从空仓开始，以首个成功观察的报价收取时间起算，历史日线用于指标暖机。
+
+每轮在 `/home/desktop/Documents/Codex/EquiTide` 的 `main` 执行以下命令。先处理上轮未提交或未推送的证据。
 
 ```sh
-.venv/bin/python research/paper10/run.py --hold-lock
+python3 research/paper10/validation/launch_curl_transport.py --sync
 ```
 
-环境说明（2026-10-12）：连续 `SSLEOFError` 出现在 Python `urllib` TLS 握手，未取到行情的两次观察均已 `blocked` 留档、未改账户。此运行环境可由 `curl` 访问同一 Binance 数据主机；后续需使用 `./.venv/bin/python research/paper10/validation/launch_curl_transport.py` 启动同一冻结 `run.py`。传输适配器只允许 executor 已有的五个公开 GET 路径，最多重试五次 TLS/网络错误，逐请求记录时间、状态和响应 SHA256 到观察目录的 `transport.jsonl`。它不改变 `plan.json`、策略信号、成本、下单模型或持仓；`run.py` 仍负责 lock、reserve、市场校验、Decimal 核算、审计、finish 和状态提升。连接仍失败时观察按 blocked 保存，不用诊断 curl 报价替代执行器采样。
+命令会先取得共享锁并同步远端 `main`。Binance 请求限于已有的五个公开 GET 路径，连接故障会重试，逐请求凭证留在对应观察目录。报价或日线校验失败时按 blocked 留档，保留最后有效账户状态。
 
 看到PAPER10_READY_LOCK_HELD后，保留该进程持有的research/automation/branch.lock，完成必要检查、相关证据提交和非强制push。API上传亦在该锁的保护期内。确认远端完整树和SHA后，向原执行会话stdin发送release及换行释放锁；EOF也会安全释放。取不到锁时等待，不能覆盖并行任务。不要为新的轮询再次创建账户或改plan。
 
@@ -23,9 +25,10 @@
 检查与离线重放：
 
 ```sh
-.venv/bin/python research/paper10/check.py
-.venv/bin/python research/paper10/run.py --reproduce <观察目录名>
-.venv/bin/python checks/strategy_registry.py
+python3 research/paper10/check.py
+python3 checks/paper10_top10.py
+python3 research/paper10/run.py --reproduce <观察目录名>
+python3 checks/strategy_registry.py
 ```
 
 check.py默认仅运行明确标注的合成账务/时序夹具，不是业绩证据；--reproduce只核对已有真实输入/成交/状态，不HTTP、不写登记、不生成新成交。改执行器后必须保留旧版本及既有账本，先通过必要检查，不得静默重写历史。

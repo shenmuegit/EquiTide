@@ -1,10 +1,9 @@
-"""Invoke the frozen paper10 executor with a GET-only curl transport shim."""
-import runpy,sys,urllib.request
+"""Run the paper executor with its GET-only curl transport."""
+import runpy,sys
 from pathlib import Path
 T=Path(__file__).resolve().parents[1]
-ROOT=T.parents[1]
-sys.path.insert(0,str(Path(__file__).resolve().parent))
 import curl_public_get
-urllib.request.urlopen=curl_public_get.urlopen
-sys.argv=[str(T/'run.py'),'--hold-lock']
-runpy.run_path(str(T/'run.py'),run_name='__main__')
+if __name__=='__main__':
+    if '--hold-lock' not in sys.argv:
+        sys.argv.append('--hold-lock')
+    runpy.run_path(str(T/'run.py'))['main'](opener=curl_public_get.urlopen)

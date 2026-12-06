@@ -15,7 +15,7 @@ class Response:
  def read(self):return self._body
  def __enter__(self):return self
  def __exit__(self,*args):return False
-def urlopen(request,timeout=25):
+def urlopen(request,timeout=25,*,folder=None):
  url=request.full_url;parsed=urllib.parse.urlsplit(url)
  if request.get_method()!='GET' or parsed.scheme!='https' or parsed.netloc!='data-api.binance.vision' or parsed.path not in PUBLIC:
   raise ValueError('curl transport denied non-allowlisted request')
@@ -27,17 +27,16 @@ def urlopen(request,timeout=25):
  ended=utc()
  if proc.returncode!=0:
   record={'url':url,'method':'GET','transport':'curl_public_allowlist','started_utc':begun,'ended_utc':ended,'elapsed_seconds':time.monotonic()-started,'curl_exit':proc.returncode,'error':proc.stderr.decode('utf-8','replace')[-1000:]}
-  _record(record)
+  _record(record,folder)
   raise urllib.error.URLError(record['error'])
  body,sep,tail=proc.stdout.rpartition(marker)
  if not sep:raise urllib.error.URLError('missing HTTP status marker from curl')
  try:status=int(tail.decode().strip())
  except ValueError as error:raise urllib.error.URLError('invalid HTTP status from curl') from error
  record={'url':url,'method':'GET','transport':'curl_public_allowlist','started_utc':begun,'received_utc':ended,'elapsed_seconds':time.monotonic()-started,'status':status,'response_sha256':hashlib.sha256(body).hexdigest(),'retry_policy':'curl --retry 5 --retry-all-errors;GET only'}
- _record(record)
+ _record(record,folder)
  return Response(body,status)
-def _record(record):
- roots=sorted((ROOT/'research/paper10/observations').glob('*'))
- if not roots:return
- folder=roots[-1];path=folder/'transport.jsonl'
+def _record(record,folder):
+ if folder is None:return
+ path=folder/'transport.jsonl'
  with path.open('a',encoding='utf-8')as out:out.write(json.dumps(record,ensure_ascii=False,separators=(',',':'))+'\n');out.flush()
