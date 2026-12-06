@@ -1,0 +1,8 @@
+import fcntl,json,os,time,hashlib,subprocess
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();assert str(ROOT)=='/home/desktop/Documents/Codex/EquiTide';R=ROOT/'research/experiments/20261206T143144Z';F=ROOT/'.git/automation_proofs';m=F/(R.name+'.json');release=F/(R.name+'.recovery.release');assert not release.exists() and not Path('/proc/1436666').exists()
+with (ROOT/'research/automation/branch.lock').open('a+') as lock:
+ print('Waiting for honest recovery main FLOCK',flush=True);fcntl.flock(lock,fcntl.LOCK_EX);d=json.loads(m.read_text());assert d['broker_pid']==1436666;d['original_broker_pid']=1436666;d['original_broker_native_exit']={'chunk_id':'404175','session_id':96356,'exit_code':143,'cause':'observed termination;cause unknown;not a normal release'};d['interrupted_accounts_outer_native']={'chunk_id':'08b02e','session_id':8210,'exit_code':1,'completed_stage_before_guard_stop':'l4'};d['broker_pid']=os.getpid();d['recovery_lock_acquired_utc']=datetime.now(timezone.utc).isoformat();d['status']='recovery_lock_held_no_completed_evaluation_replay';m.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n');print(json.dumps({'locked':True,'recovery_pid':os.getpid(),'old_pid_terminated143':1436666,'root':str(ROOT)}),flush=True)
+ while not release.exists():time.sleep(.5)
+ d=json.loads(m.read_text());assert d['native_publication_receipt']['exit_code']==0 and d['native_shared6_under_original_flock_receipt']['exit_code']==0;fcntl.flock(lock,fcntl.LOCK_UN);print('actual publication recovery FLOCK released',flush=True)
