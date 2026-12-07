@@ -1,0 +1,12 @@
+from pathlib import Path
+import ast,hashlib
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261207T063415Z';R=ROOT/'research/experiments/20261207T084345Z';T=ROOT/'research/experiments/20261207T043945Z';assert any('FLOCK' in z and '1601135' in z.split() for z in Path('/proc/locks').read_text().splitlines())
+for f in P.glob('*.py'):
+ if f.name in ['bootstrap.py','commands.py']:continue
+ q=R/f.name;assert not q.exists();q.write_text(f.read_text().replace('20261207T043945Z',P.name).replace('BTC_confirmation_H','BTC_confirmation_W'))
+for n in ['signal_inventory.py','freeze_signal.py']:
+ s=(T/n).read_text().replace('20261207T023540Z',P.name)
+ if n=='signal_inventory.py':s=s.replace("axes={'BTC':[4,5,6]","axes={'BTC':[3,5,7]")
+ ast.parse(s);(R/n).write_text(s)
+sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();fixed=['audit_incremental.py','engine_extended.py','engine.py','core391_tail_safe.py','audit_helpers_complete.py','audit_native.py','portfolio.py','observe_fewm.py','market.py'];assert all(sha(R/n)==sha(P/n) for n in fixed);assert len(list(R.glob('*.py')))==42
+(R/'initial_source_copy_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('Copied42 latest sources with original9 kernels exact;definition inventory W3/5/7 x ETH4/5/6 only;0 calculations',flush=True)
