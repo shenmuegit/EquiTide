@@ -1,0 +1,31 @@
+from pathlib import Path
+import ast,json
+R=Path('research/experiments/20261207T003340Z')
+s=(R/'prepare.py').read_text().replace('PID==1511755','PID==1527741').replace("{'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}").replace("{'SMA':0,'candidate':0,'l4h02':1,'fewm':1}","{'SMA':1,'candidate':1,'l4h02':0,'fewm':0}")
+lines=s.splitlines();rules='Continue original books once:SMA/C Dec5_22:30..Dec6_00:30;SMA/C daily1,actual Dec6_00 funding6 C only. LF Dec6_00:10..02:10 mark-only,daily0fund0,Dec6_00 alreadybooked6each. Fresh real SPOTfull88 exact87prefix before any reserve. Original Float SMA65/1% raw75:25 10bp unchanged,no reset/adoption/forced close/duplicate funding.';lines=["windows.update(recorded_utc=now(),rules="+repr(rules)+")" if x.startswith('windows.update(recorded_utc=now(),rules=') else x for x in lines];s='\n'.join(lines)+'\n'
+a=s.index("contract=rd(P/'next_research_state.json')");b=s.index("\nfor a in ['candidate','l4h02','fewm']:",a)
+block=r'''contract=rd(P/'next_research_state.json')['next_SMA_rebinding_contract'];assert contract['required_full_daily_context']==88 and contract['new_real_full88_capture_required_before_next_reserve'] and contract['expected_original_daily_events_utc']==windows['SMA']['expected_daily_events_utc']==['2026-12-06T00:01:00Z']
+prefixes={k:ROOT/contract[k+'_authority'] for k in ['full87','full86','full85','full84']};assert all(sha(path)==contract[k+'_sha256'] for k,path in prefixes.items());prior87=gz(prefixes['full87']);cur={};provenance=[]
+begin=ms(windows['SMA']['start_utc']);cut=ms(windows['SMA']['cutoff_utc']);day=86400000;daycut=cut//day*day
+for asset in ['BTC','ETH']:
+ cur[asset]={}
+ for interval,startms,endms in [('1d',daycut-88*day,daycut-1),('1m',begin-60000,cut-1)]:
+  url='https://api.binance.com/api/v3/klines?'+urllib.parse.urlencode({'symbol':asset+'USDT','interval':interval,'startTime':startms,'endTime':endms,'limit':1000});body,item=get(asset+'_SMA_'+interval,url);bars=json.loads(body);cur[asset][interval]=bars
+  provenance.append({'asset':asset,'interval':interval,'url':url,'status':item['http_status'],'retrieved_utc':item['retrieved_utc'],'timestamp_unit':'milliseconds','raw_gzip_path':item['raw'],'raw_gzip_sha256':item['sha256'],'raw_response_sha256':item['raw_body_sha256']})
+ daily=cur[asset]['1d'];minutes=cur[asset]['1m'];assert len(daily)==88 and daily[:87]==prior87[asset]['1d'] and len(minutes)==121
+ assert [v[0] for v in daily]==list(range(daycut-88*day,daycut,day)) and all(v[6]+1==v[0]+day and v[6]+1<=daycut for v in daily)
+ oldinputs=gz(ROOT/rd(P/'forward_report.json')['source_inputs_path']);oldminutes=oldinputs[asset];oldminutes=oldminutes['1m'] if isinstance(oldminutes,dict) else oldminutes;assert minutes[0]==oldminutes[-1] and [v[0] for v in minutes]==list(range(begin-60000,cut,60000))
+ assert all(v[6]+1==v[0]+60000 and v[6]+1<=cut and 0<D(v[3])<=D(v[4])<=D(v[2]) for v in minutes)
+ assert daily[-1][4]==next(v[4] for v in minutes if v[0]==daycut-60000)
+for key,path in prefixes.items():
+ count=int(key[4:]);old=gz(path);assert all(len(old[a]['1d'])==count and cur[a]['1d'][:count]==old[a]['1d'] for a in ['BTC','ETH']);sources[rel(path)]=sha(path)
+authority=R/'sma65_prebinding_inputs.json.gz';authority.write_bytes(gzip.compress(json.dumps(cur,sort_keys=True,separators=(',',':')).encode(),mtime=0))
+full=R/'SMA_full88_prebinding.json';put(full,{'passed':True,'recorded_utc':now(),'authority':rel(authority),'sha256':sha(authority),**{field:value for key,path in prefixes.items() for field,value in [(key+'_authority',rel(path)),(key+'_sha256',sha(path))]},'full88_exact_original87_prefix':True,'all_original_87_86_85_84_prefixes_verified':True,'current_original_daily_event_count':1,'new_real_closed_SPOT_day_utc':'2026-12-05T00:00:00Z','real_SPOT_daily_context':88,'before_any_current_reservation':True,'prior_state_and_report_rebound':True})
+identity=R/'SMA_daily_kernel_identity.json';put(identity,{'passed':True,'recorded_utc':now(),'mode':'original_Float_daily_template_with_fresh_full88_and_current_state','before_any_current_reservation':True,'monetary_formulas_unchanged':True,'exact_source_transformations':rd(R/'source_adaptation.json'),'original_Float_SMA65_raw75_25_10bp_preserved':True})
+meta=R/'sma65_prebinding_manifest.json';put(meta,{'recorded_utc':now(),'input_path':rel(authority),'input_sha256':sha(authority),'provenance':provenance,'fresh_real_full88_before_any_reserve':True,'no_new_daily_capture':False,'prior_state':rel(P/'forward_state.json'),'prior_state_sha256':sha(P/'forward_state.json'),'prior_report':rel(P/'forward_report.json'),'prior_report_sha256':sha(P/'forward_report.json')})
+for path in [authority,full,identity,meta]:sources[rel(path)]=sha(path)
+for name in ['forward.py','audit_forward.py','forward_registry.py']:
+ path=ROOT/'research/experiments/20261205T232548Z'/name;sources[rel(path)]=sha(path)
+'''
+s=s[:a]+block+s[b:];s=s.replace("'SMA_current_full_daily_context':87","'SMA_current_full_daily_context':88").replace("'SMA_existing_real_full87_reused_mark_only':True","'SMA_fresh_real_full88_captured_exact87prefix':True");ast.parse(s);(R/'prepare.py').write_text(s)
+print('Fresh real full88 SPOT prebinding source prepared;no execution or reservation yet',flush=True)

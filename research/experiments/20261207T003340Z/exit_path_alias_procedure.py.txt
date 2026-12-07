@@ -1,0 +1,15 @@
+"""Compare saved real economic ledgers and NAVs; no strategy/account/GET execution."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,gzip,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261207T003340Z';rd=lambda p:json.loads(p.read_text());gz=lambda p:json.loads(gzip.decompress(p.read_bytes()));sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();digest=lambda x:hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':')).encode()).hexdigest();p=rd(R/'plan.json');r=rd(R/'report.json');before=sha(R/'report.json');base=p['read_only_references'][p['baseline_BTC_native_fingerprint']];old=gz(ROOT/base['archive']);rows=[]
+for c in r['configs'].values():
+ if c['scope']!='native':continue
+ new=gz(ROOT/c['archive'])
+ for k in ['1','2','3']:
+  a,b=new['scenes'][k],old['scenes'][k];assert a['summary']['NAV_sha256_f64le']==b['summary']['NAV_sha256_f64le'];fields={name:a[name]==b[name] for name in ['trades','funding_events','state_segments']};signature=lambda z:[{key:d[key] for key in ['decision_index','signal_available_ts_ns','execution_ts_ns','desired_direction','state_before','state_after']} for d in z['decisions']];fields['economic_decision_transitions']=signature(a)==signature(b);rows.append({'new_fingerprint':c['fingerprint'],'old_fingerprint':base['fingerprint'],'cost':int(k),'full_NAV_hash_equal':True,'saved_ledger_arrays_equal':fields,'saved_ledger_array_sha256':{name:digest(a[name]) for name in ['trades','funding_events','state_segments']}})
+parents=[]
+for c in r['configs'].values():
+ if c['scope']!='parent':continue
+ oldc=next(x for x in r['all_current_grid'].values() if x['W']==.005 and x['K']==c['K']);equal=all(c['scenes'][k]['NAV_sha256_f64le']==oldc['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']);assert equal;parents.append({'new_fingerprint':c['fingerprint'],'old_fingerprint':oldc['fingerprint'],'ETH_L':c['K'],'all3cost_full_NAV_equal':True})
+assert len(rows)==6 and len(parents)==6 and sha(R/'report.json')==before;out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'native_cost_ledger_comparisons':rows,'parent_configuration_comparisons':parents,'all_native_economic_ledger_arrays_equal':all(all(x['saved_ledger_arrays_equal'].values()) for x in rows),'all8_new_configurations_match_predeclared_old_NAV_paths':True,'new_effective_NAV_paths_beyond_these_old_controls':0,'exit_domain_observationally_inactive_on_this_history':True,'not_global_definition_equivalence_proof':True,'original_report_sha256':before,'new_financial_or_account_or_GET_executions':0};(R/'exit_path_alias_verification.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print(json.dumps({'passed':True,'native_cost_ledger_comparisons':len(rows),'new_parent_comparisons':len(parents),'all_economic_arrays_equal':out['all_native_economic_ledger_arrays_equal'],'new_effective_paths':0,'report_unchanged':True}),flush=True)
