@@ -1,0 +1,25 @@
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,hashlib
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261207T104114Z';R=ROOT/'research/experiments/20261207T124345Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+assert any('FLOCK' in z and '1639344' in z.split() for z in Path('/proc/locks').read_text().splitlines()) and not(R/'report.json').exists() and not(R/'source_adaptation.json').exists()
+def edit(n,f):
+ q=R/n;s=f(q.read_text());ast.parse(s);q.write_text(s)
+edit('freeze_signal.py',lambda s:s.replace("old['prior_wider_window_evidence']={'path':rel(P/'confirmation_robustness_diagnostic.json'),'sha256':sha(P/'confirmation_robustness_diagnostic.json')}","old['prior_even_window_evidence']={'path':rel(P/'confirmation_robustness_diagnostic.json'),'sha256':sha(P/'confirmation_robustness_diagnostic.json')}"))
+edit('signal_units.py',lambda s:s.replace("'BTC_confirmation_W':[2,5,8]","'BTC_confirmation_W':[1,5,9]").replace("read_text().replace('20261207T063415Z',P.name)","read_text().replace('20261207T084345Z',P.name)"))
+edit('prepare.py',lambda s:s.replace('PID==1618768','PID==1639344').replace('SMA/C Dec6_08:30..10:30,LF Dec6_10:10..12:10','SMA/C Dec6_10:30..12:30,LF Dec6_12:10..14:10'))
+edit('exports.py',lambda s:s.replace('ConfirmW2/5/8H.0025','ConfirmW1/5/9H.0025'))
+edit('collect.py',lambda s:s.replace('近期确认W2/5/8日，阈值.0025','近期确认W1/5/9日，阈值.0025').replace('确认2/5/8日H.0025','确认1/5/9日H.0025'))
+edit('definitions.py',lambda s:s.replace("'execution_plan.md']","'execution_plan.md','full_confirmation_surface_plan.json','full_confirmation_surface_procedure.py.txt']"))
+fixed=['audit_incremental.py','engine_extended.py','engine.py','core391_tail_safe.py','audit_helpers_complete.py','audit_native.py','portfolio.py','observe_fewm.py','market.py'];assert all(sha(R/n)==sha(P/n) for n in fixed)
+def fn(q,n):return ast.dump(next(z for z in ast.parse(q.read_text()).body if isinstance(z,ast.FunctionDef) and z.name==n),include_attributes=False)
+assert fn(R/'audit.py','policy')==fn(P/'audit.py','policy') and all(fn(R/'forward.py',n)==fn(P/'forward.py',n) for n in ['dd','capture_raw']);assert 'simulate' not in {z.name for z in ast.parse((R/'forward.py').read_text()).body if isinstance(z,ast.FunctionDef)}
+for a in ['candidate','l4h02','fewm']:
+ q=R/(a+'_completed_fold_audit_plan.json');d=rd(P/q.name);d.update(round=R.name,recorded_utc=datetime.now(timezone.utc).isoformat(),planned_source_sha256=sha(R/('audit_'+a+'_30day_recovery.py')),unchanged_original_auditor_sha256=sha(R/'audit_incremental.py'));put(q,d)
+contract=rd(P/'next_research_state.json')['next_SMA_rebinding_contract'];assert contract['mode']=='next_marks_only_reuse_real_full88'
+put(R/'source_adaptation.json',{'passed':True,'scope':'Before reserve,BTC29H.03 confirmationW1/5/9H.0025 x ETH4/5/6;all4 currentdaily0fund0;40 exact firstsources;readonly27cell full window summary predeclared','prior_round':P.name,'new_round':R.name,'frozen_kernels_sha256':{n:sha(R/n) for n in fixed},'all9_original_bytes_unchanged':True,'original_independent_policy_AST_unchanged':True,'SMA_mark_only_prepared_source_templates':contract['template_sources'],'SMA_mark_only_registry_predecessor_only_rebound':True,'SMA_dd_capture_raw_AST_exact':True,'original_Float_SMA65_raw75_25_10bp_preserved':True,'broker_pid':1639344})
+for f in R.glob('*.py'):ast.parse(f.read_text())
+assert len(list(R.glob('*.py')))==42
+put(R/'source_copy_inventory.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'prior_round':P.name,'scaffold_snapshot_only_final_binding_authoritative':True,'files':{f.name:{'source':str(P/f.name),'current_scaffold_sha256':sha(f)} for f in R.glob('*.py')},'no_financial_or_account_calculations':True})
+put(R/'round_work_plan.json',{'predeclared_no_current_outcomes':True,'direction':'BTC29H.03 confirmationW1/5/9H.0025 x ETHROC4/5/6','steps':['complete_registry_history_inventory','prebind_real_inputs_and_source_admission','reserve_missing_config_before_calculate','actual_WF_sensitivity_costs_and_independent_audit','readonly_full1to9_confirmation_surface_if27cells_actual','continue_original_accounts_once_marks_only','finish_all_results_and_verify','readonly_monitor_same_lock','main_commit_nonforce_push_and_remote_integrity'],'no_delegation':True})
+(R/'scaffold_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared42 sources;9 money kernels/policy exact;W1/5/9;readonly27surface plan;0 financial calls',flush=True)

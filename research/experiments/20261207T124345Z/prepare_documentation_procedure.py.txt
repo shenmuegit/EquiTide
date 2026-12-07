@@ -1,0 +1,15 @@
+from pathlib import Path
+import ast
+P=Path('research/experiments/20261207T104114Z');R=Path('research/experiments/20261207T124345Z');F=Path('.git/automation_proofs');s=(P/'documentation.py.txt').read_text().replace(P.name,R.name).replace('BTC W2/5/8 H.0025','BTC W1/5/9 H.0025').replace("'prior_wider_window_evidence':p['prior_wider_window_evidence']","'prior_wider_window_evidence':p['prior_wider_window_evidence'],'prior_even_window_evidence':p['prior_even_window_evidence']")
+a=s.find("text+='\\n本轮实际查阅[Binance官方资金费历史接口说明]")
+if a>=0:
+ b=s.index("';",a)+2;s=s[:a]+s[b:]
+needle="(R/'reproduction.md').write_text(";assert s.count(needle)==1
+extra='''surface=rd(R/'full_confirmation_surface_summary.json');assert surface['verification_passed'] and surface['new_model_or_account_or_publicGET_evaluations']==0 and surface['existing_config_reserve_finish_or_reclassification_calls']==0
+assert surface['plan_sha256']==sha(R/'full_confirmation_surface_plan.json') and surface['rows_sha256']==sha(R/'full_confirmation_surface_rows.json') and all(sha(ROOT/x)==hh for x,hh in surface['source_files_verified_sha256'].items())
+put(R/'full_surface_documentation_verification.json',{'passed':True,'predeclared_plan_bound_before_current_reserve':True,'source_sha256':surface['bound_source_sha256'],'actual_parent_cells':surface['actual_parent_cells'],'complete27cell_surface':surface['complete27cell_surface'],'all_source_file_hashes_reverified':True,'new_model_account_or_old_config_finish_calls':0,'original_statuses_unchanged':True})
+text=(R/'result.md').read_text();text+='\\n## 预定完整确认窗口范围的只读复核\\n'
+text+=f"\\n确认窗口1–9日×ETH4/5/6，已找到{surface['actual_parent_cells']}/27个有真实结果的固定本金/敞口组合，共{surface['actual_cost_rows']}条成本场景，完整覆盖={surface['complete27cell_surface']}。全部按原实际报告和档案SHA核验，不生成新净值、不运行交易模型、不重新reserve/finish旧配置。三成本净收益均正{surface['allcost_positive_cells']}格，近期各成本6/8正折条件{surface['recent6of8_allcost_cells']}格，月正折10/13条件{surface['month10of13_cells']}格；这些是读取既有指标的诊断计数，不是新的登记资格。原冻结登记状态{surface['original_frozen_registry_status_counts']}及其失败门槛保持。\\n"
+text+=f"\\n完整范围三倍成本累计收益区间{surface['net3x_minmax']}%、整体DD区间{surface['DD3x_minmax']}%；全表、81条成本记录及图见full_confirmation_surface_rows/summary与exports/full_confirmation_surface。缺失项如有则原样保留：{surface['missing_cells']}。范围只改变确认窗口和ETH反转期限，主ROC29/H.03等固定；原主期限25/29、28/31及全12格50%等失败并未被这张确认窗口表消除。所有点仍是复用开发历史、相关配置，未做全历史NAV穷举，不能视作27个独立alpha或未触碰未来测试。\\n";(R/'result.md').write_text(text)
+'''
+s=s.replace(needle,extra+needle);ast.parse(s);q=F/(R.name+'_documentation.py');assert not q.exists();q.write_text(s);(R/'documentation.py.txt').write_text(s);(R/'prepare_documentation_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('Saved-only current8-config and predeclared27-cell documentation prepared;no model/account execution',flush=True)

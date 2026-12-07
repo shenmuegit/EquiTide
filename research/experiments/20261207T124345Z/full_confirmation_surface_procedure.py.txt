@@ -1,0 +1,60 @@
+"""Read actual registered reports for the predeclared27cell surface;never run a model."""
+from pathlib import Path
+from datetime import datetime,timezone
+from decimal import Decimal
+import ast,csv,hashlib,json,sys
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261207T124345Z';sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rd=lambda p:json.loads(p.read_text());rel=lambda p:str(p.relative_to(ROOT));put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sys.path.insert(0,str(ROOT/'research/automation'));import registry as reg
+plan=rd(R/'full_confirmation_surface_plan.json');binding=rd(R/'code_binding_before_evaluation.json');source=R/'full_confirmation_surface_procedure.py.txt';assert sha(source)==sha(Path(__file__))==binding['immutable_source_sha256'][rel(source)] and sha(R/'full_confirmation_surface_plan.json')==binding['immutable_source_sha256'][rel(R/'full_confirmation_surface_plan.json')];assert rd(R/'command_receipts/finish.json')['passed'] and rd(R/'verification.json')['passed'];physical=sha(ROOT/'research/automation/registry.jsonl');financial_hash=sha(R/'report.json');records=reg.read_records(ROOT/'research/automation/registry.jsonl');inv=rd(R/'signal_inventory.json');templates={a:next(z for z in inv['native_requests'] if z['asset']==a and z['value']==5) for a in ['BTC','ETH']};cache={};verified={}
+def config(fp):
+ z=records[fp];assert z['result_available'] and z['status'] in ['passed','rejected'];path=ROOT/z['report'];h=sha(path);assert h==z['report_sha256'];verified[rel(path)]=h
+ if rel(path) not in cache:cache[rel(path)]=rd(path)
+ c=next(c for c in cache[rel(path)]['configs'].values() if c['fingerprint']==fp)
+ for key in ['spec','archive']:
+  q=ROOT/c[key];v=sha(q);assert not c.get(key+'_sha256') or c[key+'_sha256']==v;verified[rel(q)]=v
+ assert reg.fingerprint(rd(ROOT/c['spec']))==fp and c['status']==z['status'];return c,z
+banks={'BTC':{},'ETH':{}};native_info=[];missing=[]
+for asset,vals in [('BTC',range(1,10)),('ETH',[4,5,6])]:
+ base=templates[asset];key={'BTC':'entry_directional_confirmation_lookback_days','ETH':'lookback_days'}[asset]
+ for value in vals:
+  params=dict(base['complete_parameters']);params[key]=value;matches=[]
+  for fp,z in records.items():
+   sp=z.get('spec',{});q=sp.get('parameters',{})
+   if z.get('result_available') and sp.get('universe')==base['baseline_spec']['universe'] and all(params.get(k)==q.get(k) for k in set(params)|set(q) if k not in ['persistence','prior_370day_source_fingerprint']):matches.append(fp)
+  assert len(matches)<=1,(asset,value,matches)
+  if not matches:missing.append({'kind':'native','asset':asset,'value':value});continue
+  fp=matches[0];c,z=config(fp);assert c['capital_usdt']=={'BTC':3750,'ETH':15000}[asset];banks[asset][value]=fp;native_info.append({'asset':asset,'value':value,'fingerprint':fp,'status':z['status'],'report':z['report'],'report_sha256':z['report_sha256'],'spec':c['spec'],'archive':c['archive']})
+def graph(xs):return tuple(sorted((x['fingerprint'],str(Decimal(str(x['weight'])).normalize())) for x in xs))
+index={}
+for fp,z in records.items():
+ sp=z.get('spec',{});q=sp.get('parameters',{})
+ if z.get('result_available') and sp.get('kind')=='combination' and q.get('start_utc')==plan['start_utc'] and q.get('end_utc')==plan['end_utc'] and q.get('initial_capital_usdt')==18750:index.setdefault(graph(sp['components']),[]).append(fp)
+rows=[];csvrows=[]
+for w in range(1,10):
+ for e in [4,5,6]:
+  if w not in banks['BTC'] or e not in banks['ETH']:missing.append({'kind':'parent','BTC_W':w,'ETH_L':e,'cause':'no_actual_component'});continue
+  xs=[{'fingerprint':banks['BTC'][w],'weight':1},{'fingerprint':banks['ETH'][e],'weight':1}];fps=index.get(graph(xs),[]);assert len(fps)<=1,(w,e,fps)
+  if not fps:missing.append({'kind':'parent','BTC_W':w,'ETH_L':e,'cause':'no_actual_parent_graph'});continue
+  fp=fps[0];c,z=config(fp);assert c['capital_usdt']==18750 and c['NB']==875 and c['NE']==3500 and c['raw_weights']==[1,1];ss=c['scenes'];recent=all(ss[k]['recent40']['net_return_pct']>0 and c['recent40_positive_5d_folds_by_cost'][k]>=6 for k in ['1','2','3']);positive=all(ss[k]['net_return_pct']>0 for k in ['1','2','3']);monthly=c['positive_complete_30d_folds_1x']>=10;extension=all(ss[k]['extension21']['net_return_pct']>0 and sum(f['net_return_pct']>0 for f in ss[k]['extension21']['folds'])>=3 for k in ['1','2','3'])
+  row={'BTC_confirmation_W':w,'ETH_ROC_L':e,'fingerprint':fp,'name':c['name'],'original_registry_status':z['status'],'original_failed_criteria':c['failed_criteria'],'original_frozen_sensitivity':c['sensitivity'],'positive_complete30d_1x':c['positive_complete_30d_folds_1x'],'recent_positive5d_folds_by_cost':c['recent40_positive_5d_folds_by_cost'],'allcost_positive':positive,'saved_recent6of8_allcost_condition':recent,'saved_month10of13_condition':monthly,'saved_extension3of4_allcost_condition':extension,'conditions_are_readonly_diagnostics_not_new_status':True,'report':z['report'],'report_sha256':z['report_sha256'],'spec':c['spec'],'archive':c['archive'],'scenes':{k:{f:ss[k][f] for f in ['net_return_pct','max_drawdown_pct','sharpe_365','calmar']} for k in ['1','2','3']}};rows.append(row)
+  for k in ['1','2','3']:csvrows.append({'BTC_W':w,'ETH_L':e,'fingerprint':fp,'original_status':z['status'],'cost':int(k),**row['scenes'][k],'positive_months_1x':row['positive_complete30d_1x'],'recent_positive5d_folds':row['recent_positive5d_folds_by_cost'][k],'original_failed_criteria':';'.join(row['original_failed_criteria']),'report':row['report']})
+complete=len(rows)==27 and not missing;lookup={(x['BTC_confirmation_W'],x['ETH_ROC_L']):x for x in rows}
+for row in rows:
+ w,e=row['BTC_confirmation_W'],row['ETH_ROC_L'];ns=[v for (u,k),v in lookup.items() if abs(u-w)<=1 and abs(k-e)<=1];row['full_integer_grid_recent_neighbor_count']=len(ns);row['full_integer_grid_recent_condition_fraction']=sum(v['saved_recent6of8_allcost_condition'] for v in ns)/len(ns);row['local_fraction_does_not_reclassify_old_status']=True
+outdir=R/'exports';outdir.mkdir(exist_ok=True);table=outdir/'full_confirmation_surface.csv';assert not table.exists()
+if csvrows:
+ with table.open('w',newline='') as f:w=csv.DictWriter(f,list(csvrows[0]),lineterminator='\n');w.writeheader();w.writerows(csvrows)
+plot=None
+if complete:
+ import numpy as np
+ import matplotlib
+ matplotlib.use('Agg')
+ import matplotlib.pyplot as plt
+ fig,axes=plt.subplots(2,3,figsize=(18,12),constrained_layout=True);defs=[('Net return3x (%)',lambda z:z['scenes']['3']['net_return_pct']),('Whole-path DD3x (%)',lambda z:z['scenes']['3']['max_drawdown_pct']),('Sharpe3x',lambda z:z['scenes']['3']['sharpe_365']),('Calmar3x',lambda z:z['scenes']['3']['calmar']),('Recent positive5d folds3x',lambda z:z['recent_positive5d_folds_by_cost']['3']),('Full-grid local recent fraction',lambda z:z['full_integer_grid_recent_condition_fraction'])]
+ for ax,(title,fn) in zip(axes.flat,defs):
+  ar=np.array([[float(fn(lookup[w,e])) for e in [4,5,6]] for w in range(1,10)]);im=ax.imshow(ar,aspect='auto',cmap='viridis');ax.set(title=title,xlabel='ETH ROC window (days)',ylabel='BTC confirmation window (days)');ax.set_xticks([0,1,2],['4','5','6']);ax.set_yticks(range(9),[str(w) for w in range(1,10)]);fig.colorbar(im,ax=ax,shrink=.8)
+  for i in range(9):
+   for j in range(3):ax.text(j,i,f'{ar[i,j]:.3f}',ha='center',va='center',color='white' if im.norm(ar[i,j])<.5 else 'black',fontsize=9)
+ fig.suptitle('Saved actual27-cell surface |391 REUSED development days |3x costs\nBTC primaryROC29 H.03 Exit.005 VW10cap.0275,confirmationH.0025 W1..9;ETH ROC4/5/6,other rules fixed\nWhole-bank raw[1,1],capital3750/15000,targets875/3500;NO model rerun or reclassification',fontsize=11);plot=outdir/'full_confirmation_surface.png';fig.savefig(plot,dpi=150);plt.close(fig)
+assert physical==sha(ROOT/'research/automation/registry.jsonl') and financial_hash==sha(R/'report.json') and all(sha(ROOT/p)==h for p,h in verified.items())
+summary={'verification_passed':True,'complete27cell_surface':complete,'recorded_utc':datetime.now(timezone.utc).isoformat(),'plan':rel(R/'full_confirmation_surface_plan.json'),'plan_sha256':sha(R/'full_confirmation_surface_plan.json'),'bound_source_sha256':sha(source),'actual_parent_cells':len(rows),'actual_cost_rows':len(csvrows),'native_sources':native_info,'missing_cells':missing,'original_frozen_registry_status_counts':{s:sum(z['original_registry_status']==s for z in rows) for s in ['passed','rejected']},'allcost_positive_cells':sum(z['allcost_positive'] for z in rows),'recent6of8_allcost_cells':sum(z['saved_recent6of8_allcost_condition'] for z in rows),'month10of13_cells':sum(z['saved_month10of13_condition'] for z in rows),'extension3of4_allcost_cells':sum(z['saved_extension3of4_allcost_condition'] for z in rows),'positive3x_sharpe_cells':sum(z['scenes']['3']['sharpe_365']>0 for z in rows),'net3x_minmax':[min(z['scenes']['3']['net_return_pct'] for z in rows),max(z['scenes']['3']['net_return_pct'] for z in rows)] if rows else None,'DD3x_minmax':[min(z['scenes']['3']['max_drawdown_pct'] for z in rows),max(z['scenes']['3']['max_drawdown_pct'] for z in rows)] if rows else None,'CSV':{'path':rel(table),'sha256':sha(table),'rows':len(csvrows)} if csvrows else None,'plot':{'path':rel(plot),'sha256':sha(plot)} if plot else None,'source_files_verified_sha256':verified,'current_financial_report_unchanged_sha256':financial_hash,'main_registry_unchanged_sha256':physical,'new_model_or_account_or_publicGET_evaluations':0,'existing_config_reserve_finish_or_reclassification_calls':0,'independent_future_validation':False,'configuration_count_not_independent_alpha_trials':True,'scope':'Confirmation-window surface only at fixed primaryROC29/hurdle.03. Primary-horizon25/29/28/31 failures and original local0.5<0.6 rejections remain;old statuses reflect original validation contexts.'}
+put(R/'full_confirmation_surface_rows.json',{'plan_sha256':summary['plan_sha256'],'complete':complete,'rows':rows});summary['rows_sha256']=sha(R/'full_confirmation_surface_rows.json');put(R/'full_confirmation_surface_summary.json',summary);print(json.dumps({k:summary[k] for k in ['verification_passed','complete27cell_surface','actual_parent_cells','actual_cost_rows','missing_cells','original_frozen_registry_status_counts','allcost_positive_cells','recent6of8_allcost_cells','month10of13_cells','net3x_minmax','DD3x_minmax','new_model_or_account_or_publicGET_evaluations']},ensure_ascii=False),flush=True)

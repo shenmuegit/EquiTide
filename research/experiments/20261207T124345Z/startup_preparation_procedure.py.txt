@@ -1,0 +1,24 @@
+import ast,json,subprocess
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();RID='20261207T124345Z';R=ROOT/'research/experiments'/RID;P=ROOT/'research/experiments/20261207T104114Z';F=ROOT/'.git/automation_proofs';master=F/(RID+'.json');rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');now=lambda:datetime.now(timezone.utc).isoformat();d=rd(master);assert d['broker_pid']==1639344 and any('FLOCK' in l and '1639344' in l.split() for l in Path('/proc/locks').read_text().splitlines());d.update(broker_session_id=41252);d.setdefault('startup_commands',[]);put(master,d)
+def run(args):
+ net=args[:2] in [['git','fetch'],['git','ls-remote'],['git','push']];actual=(['git','-c','http.version=HTTP/1.1','-c','http.sslVersion=tlsv1.2','-c','http.sslVerify=true','-c','remote.origin.url=git@github.com:shenmuegit/EquiTide.git',*args[1:]] if net else args)
+ for attempt in range(1,(3 if net else 1)+1):
+  at=now();z=subprocess.run(actual,cwd=ROOT,capture_output=True,text=True,timeout=90);d['startup_commands'].append({'requested_argv':args,'argv':actual,'attempt':attempt,'cwd':str(ROOT),'started_utc':at,'finished_utc':now(),'exit_code':z.returncode,'stdout':z.stdout,'stderr':z.stderr});put(master,d)
+  if z.returncode==0:return z.stdout
+ raise RuntimeError((args,z.returncode,z.stderr))
+assert run(['git','rev-parse','--show-toplevel']).strip()==str(ROOT);status=run(['git','status','--porcelain=v1']);assert status.strip()=='?? data/normalized';assert not run(['git','diff','--cached','--name-only']).strip();run(['git','fetch','origin']);heads=run(['git','ls-remote','--heads','origin']);assert len(heads.splitlines())==1 and heads.splitlines()[0].endswith('refs/heads/main') and run(['git','branch','--format=%(refname:short)']).strip()=='main';counts=list(map(int,run(['git','rev-list','--left-right','--count','HEAD...origin/main']).split()))
+if counts[0]:
+ assert counts[1]==0,('preserve diverged unpublished commits',counts);d['recovered_unpublished_commits']=run(['git','log','--format=%H','origin/main..HEAD']).splitlines();put(master,d);run(['git','push','origin','HEAD:main']);run(['git','fetch','origin']);assert run(['git','rev-parse','HEAD']).strip()==run(['git','rev-parse','origin/main']).strip()
+if counts[1]:run(['git','merge','--ff-only','origin/main'])
+d.update(base_sha=run(['git','rev-parse','HEAD']).strip(),initial_worktree_status=status,remote_heads=heads);put(master,d);assert not R.exists();R.mkdir()
+s=(P/'bootstrap.py').read_text()
+assert s.count("prior=json.loads((ROOT/'research/experiments/20261207T084345Z/context.json')")==1
+s=s.replace("prior=json.loads((ROOT/'research/experiments/20261207T084345Z/context.json')","prior=json.loads((ROOT/'research/experiments/20261207T104114Z/context.json')")
+s=s.replace("protected_paths += [p for p in (ROOT/'research/experiments/20261207T084345Z').rglob('*') if p.is_file()]","protected_paths += [p for p in (ROOT/'research/experiments/20261207T104114Z').rglob('*') if p.is_file()]")
+s=s.replace('for p in paths:\n',"paths += [p for p in (ROOT/'research/experiments/20261207T104114Z').rglob('*') if p.is_file() and p.suffix in ['.json','.md','.txt','.py','.log']]\nfor p in paths:\n")
+ast.parse(s);(R/'bootstrap.py').write_text(s);(R/'commands.py').write_bytes((P/'commands.py').read_bytes())
+pipeline=(P/'phase_lock_guard_orchestration.py.txt').read_text().replace(P.name,RID);(F/(RID+'_pipeline.py')).write_text(pipeline)
+for name,path in [('interactive_owner_procedure.py.txt',F/(RID+'_owner.py')),('startup_preparation_procedure.py.txt',Path(__file__)),('phase_lock_guard_orchestration.py.txt',F/(RID+'_pipeline.py'))]:(R/name).write_bytes(path.read_bytes())
+put(R/'startup_remote_retry_evidence.json',{'passed':True,'all_actual_startup_commands':d['startup_commands'],'Git_transport_failures':[x for x in d['startup_commands'] if x['exit_code']],'base_after_successful_main_sync':d['base_sha'],'only_main':True,'before_any_reservation_or_financial_account_calculation':True});put(R/'startup.json',{'round':RID,'branch_lock_broker_pid':d['broker_pid'],'base_commit':d['base_sha'],'base_sha':d['base_sha'],'initial_worktree_status':status,'working_directory':str(ROOT),'only_branch':'main','unpublished_commits_after_sync':0});print(json.dumps({'startup':True,'base':d['base_sha'],'main_only':True,'unpublished_commits_after_sync':0,'original_untracked_data_preserved':True,'broker_pid':d['broker_pid'],'broker_session':41252,'Git_transport_failed_attempts':sum(x['exit_code']!=0 for x in d['startup_commands'])}),flush=True)
