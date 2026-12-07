@@ -1,0 +1,47 @@
+"""Extend only BTC hurdle admission enums and make registry provenance preserve a blocked retry."""
+import ast,copy,hashlib,json,sys
+from fractions import Fraction as F
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261207T204611Z';D=R/'initial_guard_failure';P=ROOT/'research/experiments/20261207T184641Z'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+assert not(R/'report.json').exists() and not(R/'results').exists();assert rd(D/'blocked_finish_receipts.json')['passed']
+sys.path.insert(0,str(ROOT/'research/automation'));import registry as reg
+state=rd(R/'guard_recovery_state.json');rs=reg.read_records(ROOT/'research/automation/registry.jsonl');assert all(rs[fp]['status']=='blocked' and not rs[fp]['result_available'] for fp in state['initial_no_result_blocked_fingerprints'])
+def normalized(text):
+ t=ast.parse(text)
+ for n in ast.walk(t):
+  if not isinstance(n,ast.List):continue
+  if all(isinstance(x,ast.Constant) for x in n.elts) and [x.value for x in n.elts]==[.0225,.025,.0275,.03,.0325,.035]:n.elts=n.elts[1:]
+  elif all(isinstance(x,ast.Call) and isinstance(x.func,ast.Name) and x.func.id=='F' and len(x.args)==1 and isinstance(x.args[0],ast.Constant) for x in n.elts) and [x.args[0].value for x in n.elts]==['.0225','.025','.0275','.03','.0325','.035']:n.elts=n.elts[1:]
+ return ast.dump(t,include_attributes=False)
+q=R/'engine_extended.py';s=q.read_text();old="p['return_hurdle'] in [.025,.0275,.03,.0325,.035]";assert s.count(old)==1;s=s.replace(old,"p['return_hurdle'] in [.0225,.025,.0275,.03,.0325,.035]");assert normalized(s)==normalized((D/q.name).read_text());q.write_text(s)
+q=R/'audit.py';s=q.read_text();old="h in [F('.025'),F('.0275'),F('.03'),F('.0325'),F('.035')]";assert s.count(old)==1;s=s.replace(old,"h in [F('.0225'),F('.025'),F('.0275'),F('.03'),F('.0325'),F('.035')]");assert normalized(s)==normalized((D/q.name).read_text());q.write_text(s)
+params=rd(ROOT/rd(R/'batch.json')[0]['spec'])['parameters'];eng=next(n for n in ast.walk(ast.parse((R/'engine_extended.py').read_text())) if isinstance(n,ast.Assert) and "p['return_hurdle'] in" in ast.unparse(n.test))
+au=next(n for n in ast.walk(ast.parse((R/'audit.py').read_text())) if isinstance(n,ast.Assert) and "h in [F('.0225'), F('.025')" in ast.unparse(n.test))
+cases=[]
+for value in [.0225,.025,.0275,.03,.0325,.035,.02375]:
+ p=copy.deepcopy(params);p['return_hurdle']=value;want=value!=.02375
+ a=bool(eval(compile(ast.Expression(eng.test),'<recovered engine guard only>','eval'),{'p':p,'i':33}));b=bool(eval(compile(ast.Expression(au.test),'<recovered independent guard only>','eval'),{'p':p,'L':29,'h':F(str(value)),'F':F}));assert a==b==want;cases.append({'hurdle':value,'engine':a,'independent_audit':b,'expected':want})
+p=copy.deepcopy(params);p['lookback_days']=26;assert not eval(compile(ast.Expression(eng.test),'<unchanged lookback rejection>','eval'),{'p':p,'i':33})
+fixed=['audit_incremental.py','engine_extended.py','engine.py','core391_tail_safe.py','audit_helpers_complete.py','audit_native.py','portfolio.py','observe_fewm.py','market.py'];assert all(sha(R/n)==sha(P/n) for n in fixed if n!='engine_extended.py')
+normsrc=ast.get_source_segment(Path(__file__).read_text(),next(n for n in ast.parse(Path(__file__).read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='normalized'))
+q=R/'signal_units.py';s=q.read_text();needle="for name in ['engine.py','engine_extended.py'";at=s.index(needle);s=s[:at]+normsrc+'\n'+s[at:]
+s=s.replace(":assert sha(R/name)==sha(P/name),name",":\n if name!='engine_extended.py':assert sha(R/name)==sha(P/name),name")
+s=s.replace("def func(path,name):return ast.dump(next(z for z in ast.parse(path.read_text()).body if isinstance(z,ast.FunctionDef) and z.name==name),include_attributes=False)","def func(path,name):return normalized(ast.get_source_segment(path.read_text(),next(z for z in ast.parse(path.read_text()).body if isinstance(z,ast.FunctionDef) and z.name==name)))")
+s=s.replace("assert func(R/'audit.py','policy')==func(P/'audit.py','policy')","assert func(R/'audit.py','policy')==func(P/'audit.py','policy') and normalized((R/'engine_extended.py').read_text())==normalized((P/'engine_extended.py').read_text())")
+s=s.replace("'all_nine_money_modules_and_independent_policy_unchanged':True","'eight_money_modules_byte_exact_engine_and_auditor_guard_only_AST_equivalent':True").replace("'before_any_current_reserve':True","'before_any_current_recovery_reserve':True");ast.parse(s);q.write_text(s)
+lifecycle="""xs=[x for x in rows if x['fingerprint']==fp]
+ recovery=fp in rd(R/'guard_recovery_state.json')['initial_no_result_blocked_fingerprints']
+ assert [x['status'] for x in xs]==(['reserved','blocked','reserved',own[fp]['status']] if recovery else ['reserved',own[fp]['status']])
+ if recovery:assert not xs[1].get('result_available',False)"""
+q=R/'archive_registry.py';s=q.read_text().replace("['planned_before_any_reservation']","['planned_before_recovery_reservation']");old="xs=[x for x in rows if x['fingerprint']==fp];assert len(xs)==2 and xs[0]['status']=='reserved' and xs[1]['status']==own[fp]['status']";assert s.count(old)==1;s=s.replace(old,lifecycle);ast.parse(s);q.write_text(s)
+q=R/'checks.py';s=q.read_text();old="xs=[e for e in events if e['fingerprint']==fp];assert len(xs)==2 and xs[0]['status']=='reserved' and xs[1]['status']==z['status']";new="""xs=[e for e in events if e['fingerprint']==fp];recovery=fp in rd(R/'guard_recovery_state.json')['initial_no_result_blocked_fingerprints']
+ assert [e['status'] for e in xs]==(['reserved','blocked','reserved',z['status']] if recovery else ['reserved',z['status']])
+ if recovery:assert not xs[1].get('result_available',False)""";assert s.count(old)==1;s=s.replace(old,new).replace("'bootstrap','prepare'","'bind_recovery','signal_units_recovery','reserve_recovery','bootstrap','prepare'").replace("'financial_batch_and_each_original_account_executed_once':True","'financial_batch_completed_once_after_initial_no_result_guard_failure':True,'original_accounts_each_executed_once':True")
+ast.parse(s);q.write_text(s)
+q=R/'collect.py';s=q.read_text();old="'current_raw_reserve_finish_events':2*(p['expected_counts']['new_configs']+12)";assert s.count(old)==1;s=s.replace(old,"'current_raw_reserve_finish_events':rd(R/'registry_archive_plan.json')['own_raw_reserve_finish_events'],'initial_no_result_blocked_retry_events':8,'financial_evaluation_attempts':2,'completed_financial_evaluation_runs':1");ast.parse(s);q.write_text(s)
+plan=rd(D/'registry_archive_plan.json');plan.update(planned_before_any_reservation=False,planned_before_recovery_reservation=True,own_raw_reserve_finish_events=40,initial_no_result_reserve_block_events=8,initial_plan_snapshot=rel(D/'registry_archive_plan.json'));put(R/'registry_archive_plan.json',plan)
+ad=rd(D/'source_adaptation.json');ad.update(scope='Recovery before retry reserve:BTC .0225 allowance added only to engine and independent-audit admission enum;all money formulas,prices,specs,gates and frozen original account kernels unchanged',all9_original_bytes_unchanged=False,eight_original_money_kernel_bytes_unchanged=True,original_independent_policy_AST_unchanged=False,engine_and_independent_policy_formulas_AST_equal_after_removing_only_new_admission_value=True,frozen_kernels_sha256={n:sha(R/n) for n in fixed},initial_exact9_snapshot=rel(D/'source_adaptation.json'));put(R/'source_adaptation.json',ad)
+proof={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'before_any_recovery_reserve':True,'isolated_guard_green_cases':cases,'invalid_lookback_rejected':True,'initial_guard_red_evidence':rel(D/'red_guard_admission.json'),'engine_before_sha256':sha(D/'engine_extended.py'),'engine_after_sha256':sha(R/'engine_extended.py'),'independent_audit_before_sha256':sha(D/'audit.py'),'independent_audit_after_sha256':sha(R/'audit.py'),'only_new_BTC_hurdle_membership_value_added':.0225,'all_monetary_formulas_AST_unchanged':True,'eight_other_money_modules_bytes_exact':True,'original_account_and_frozen_plan_changes':0,'financial_or_account_policy_decision_or_PnL_calls':0}
+put(R/'guard_recovery_admission.json',proof);(R/'guard_recovery_patch_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'passed':True,'guard_added_only':.0225,'green_cases':len(cases),'money_formulas_unchanged':True,'original_account_changes':0,'planned_registry_events':40}),flush=True)

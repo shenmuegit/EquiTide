@@ -1,0 +1,26 @@
+"""Preserve first guard failure, reproduce pure admission tests and finish no-result configs blocked."""
+import ast,copy,hashlib,json,subprocess
+from fractions import Fraction as F
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261207T204611Z';D=R/'initial_guard_failure';G=ROOT/'.git/automation_proofs';PY='/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));now=lambda:datetime.now(timezone.utc).isoformat();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+master=G/(R.name+'.json');m=rd(master);assert any('FLOCK' in x and str(m['broker_pid']) in x.split() for x in Path('/proc/locks').read_text().splitlines());assert not(R/'report.json').exists() and (R/'results').exists() and not list((R/'results').iterdir());assert 'first_financial_report_sha256' not in m;D.mkdir()
+names=['engine_extended.py','audit.py','signal_units.py','checks.py','archive_registry.py','collect.py','source_adaptation.json','signal_primitive_verification.json','code_binding_before_evaluation.json','registry_archive_plan.json','reserve_batches/batch_000.json','command_receipts/bind.json','command_receipts/reserve.json','command_receipts/evaluate.json','command_receipts/evaluate_0.log','trend_horizon_admission.json','next_midnight_calendar_prebinding.json']
+snap={}
+for n in names:
+ p=R/n;q=D/n;q.parent.mkdir(parents=True,exist_ok=True);q.write_bytes(p.read_bytes());snap[n]={'initial':rel(q),'sha256':sha(q)}
+batch=rd(R/'batch.json');spec=rd(ROOT/batch[0]['spec']);params=spec['parameters']
+def engguard(value):
+ tree=ast.parse((D/'engine_extended.py').read_text());node=next(n for n in ast.walk(tree) if isinstance(n,ast.Assert) and "p['return_hurdle'] in" in ast.unparse(n.test));q=copy.deepcopy(params);q['return_hurdle']=value
+ return bool(eval(compile(ast.Expression(node.test),'<isolated original engine parameter admission>','eval'),{'p':q,'i':33}))
+tree=ast.parse((D/'audit.py').read_text());node=next(n for n in ast.walk(tree) if isinstance(n,ast.Assert) and "h in [F('.025'), F('.0275')" in ast.unparse(n.test))
+audit_red=bool(eval(compile(ast.Expression(node.test),'<isolated original independent policy admission>','eval'),{'p':params,'L':29,'h':F('.0225'),'F':F}))
+red={str(v):engguard(v) for v in [.0225,.025,.0275,.03,.0325,.035,.02375]};assert red['0.0225'] is False and audit_red is False and all(red[str(v)] for v in [.025,.0275,.03,.0325,.035]) and red['0.02375'] is False
+put(D/'red_guard_admission.json',{'expected_failure_reproduced':True,'engine_pure_guard_by_threshold':red,'independent_audit_guard_accepts0225':audit_red,'no_policy_decision_trade_PnL_or_equity_calculation':True})
+report={'round':R.name,'recorded_utc':now(),'status':'blocked','result_available':False,'reason':'First native scene stopped at first daily decision by engine parameter admission allowlist. No complete scene/archive/report exists;dependent parents not evaluated. Independent audit contains same restrictive enum.','original_native_failure':rel(R/'initial_financial_guard_failure_native.json'),'snapshots':snap,'completed_native_scenes':0,'completed_parent_scenes':0,'original_accounts_executed':0,'configs':{x['name']:{'fingerprint':x['fingerprint'],'spec':x['spec'],'status':'blocked','result_available':False,'complete_backtest_result':False} for x in batch}};path=D/'blocked_report.json';put(path,report);receipts=[]
+for row in batch:
+ cmd=[PY,'-B','research/automation/registry.py','finish',row['spec'],'blocked',rel(path)];at=now();z=subprocess.run(cmd,cwd=ROOT,capture_output=True,text=True);rec={'command':cmd,'started_utc':at,'finished_utc':now(),'exit_code':z.returncode,'stdout':z.stdout,'stderr':z.stderr,'fingerprint':row['fingerprint']};receipts.append(rec);put(D/'blocked_finish_receipts.json',{'commands':receipts,'passed':all(x['exit_code']==0 for x in receipts)});print(json.dumps(rec,ensure_ascii=False),flush=True);assert z.returncode==0 and z.stdout.strip()==row['fingerprint']
+put(R/'guard_recovery_state.json',{'recorded_utc':now(),'initial_no_result_blocked_fingerprints':[x['fingerprint'] for x in batch],'initial_failed_financial_evaluation_attempts':1,'initial_completed_scenes':0,'initial_no_result_reserve_block_events':8,'original_snapshot_index':snap,'blocked_report':rel(path),'blocked_report_sha256':sha(path),'blocked_finish_receipts':rel(D/'blocked_finish_receipts.json'),'eligible_for_exact_retry_because_no_real_result':True})
+(R/'results').rmdir();m=rd(master);m['native_initial_financial_attempt_receipt']={'chunk_id':'93ab83','exit_code':1,'full_native_tool_result':rel(R/'initial_financial_guard_failure_native.json')};m['initial_guard_failure_blocked_report']=rel(path);put(master,m)
+(R/'guard_failure_recording_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('First attempt preserved;pure guard red reproduced;4 no-result configs finished blocked;no completed backtest replay',flush=True)

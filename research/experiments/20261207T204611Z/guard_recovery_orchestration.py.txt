@@ -1,0 +1,40 @@
+"""Retry only no-result blocked configurations with new pre-reserve binding and exact native receipts."""
+import copy,hashlib,json,os,subprocess,sys
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261207T204611Z';D=R/'initial_guard_failure';F=ROOT/'.git/automation_proofs';PY='/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));now=lambda:datetime.now(timezone.utc).isoformat();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+sys.path.insert(0,str(ROOT/'research/automation'));import registry as reg
+master=F/(R.name+'.json');env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1','OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'}
+def lock():
+ d=rd(master);assert any('FLOCK' in x and str(d['broker_pid']) in x.split() for x in Path('/proc/locks').read_text().splitlines())
+def record(stage,cmd):
+ lock();at=now();z=subprocess.run(cmd,cwd=ROOT,env=env,capture_output=True,text=True);row={'command':cmd,'cwd':str(ROOT),'started_utc':at,'finished_utc':now(),'exit_code':z.returncode,'stdout':z.stdout,'stderr':z.stderr};d=rd(master);d['commands'].append({'stage':stage,**row});put(master,d);print(z.stdout+z.stderr,flush=True);lock();return row
+def receipt(stage,rows,initial=None):
+ logs=[]
+ for i,row in enumerate(rows):
+  p=R/'command_receipts'/f'{stage}_{i}.log';p.write_text(row['stdout']+row['stderr']);logs.append({k:v for k,v in row.items() if k not in ['stdout','stderr']}|{'log':rel(p)})
+ out={'phase':stage,'commands':logs,'passed':all(x['exit_code']==0 for x in rows),'recovery_after_no_result_block':True}
+ if initial:out['initial_failed_attempt_retained']=initial
+ put(R/'command_receipts'/f'{stage}.json',out)
+if len(sys.argv)>1 and sys.argv[1]=='bind':
+ lock();old=rd(D/'code_binding_before_evaluation.json');assert rd(R/'guard_recovery_admission.json')['passed'];batch=rd(R/'batch.json');rs=reg.read_records(ROOT/'research/automation/registry.jsonl');assert all(rs[x['fingerprint']]['status']=='blocked' and not rs[x['fingerprint']]['result_available'] for x in batch);assert not(R/'report.json').exists() and not(R/'results').exists()
+ changed={str((R/n).relative_to(ROOT)) for n in ['source_adaptation.json','signal_primitive_verification.json','registry_archive_plan.json','next_midnight_calendar_prebinding.json']};imm={}
+ for p,h in old['immutable_source_sha256'].items():
+  if sha(ROOT/p)!=h:assert p in changed,p
+  imm[p]=sha(ROOT/p)
+ for p in list(D.rglob('*'))+[R/'guard_recovery_state.json',R/'guard_recovery_admission.json',R/'guard_failure_recording_procedure.py.txt',R/'guard_recovery_patch_procedure.py.txt',R/'guard_recovery_orchestration.py.txt',R/'initial_financial_guard_failure_native.json']:
+  if p.is_file():imm[rel(p)]=sha(p)
+ for p,h in old['source_sha256'].items():
+  if sha(ROOT/p)!=h:assert Path(p).name in ['engine_extended.py','audit.py','signal_units.py','archive_registry.py','collect.py','checks.py'],p
+ b={**old,'recorded_utc':now(),'source_sha256':{rel(p):sha(p) for p in R.glob('*.py')},'immutable_source_sha256':imm,'before_any_current_reserve':False,'before_any_current_recovery_reserve':True,'initial_binding_snapshot':rel(D/'code_binding_before_evaluation.json'),'initial_attempt_no_result_blocked':True,'money_formulas_unchanged_only_BTC_hurdle_admission_extended':True};put(R/'code_binding_before_evaluation.json',b);print('PASS recovery all sources/data/same specs bound before exact blocked retries',flush=True);raise SystemExit(0)
+lock();(R/'guard_recovery_orchestration.py.txt').write_bytes(Path(__file__).read_bytes());assert rd(R/'guard_recovery_admission.json')['passed']
+row=record('signal_units_recovery',[PY,'-B',str(R/'signal_units.py')]);receipt('signal_units_recovery',[row]);assert row['exit_code']==0
+row=record('bind_recovery',[PY,'-B',str(Path(__file__).resolve()),'bind']);receipt('bind_recovery',[row]);assert row['exit_code']==0
+batch=rd(R/'batch.json');rows=[];reserve=[]
+for item in batch:
+ row=record('reserve_recovery_item',[PY,'-B','research/automation/registry.py','reserve',item['spec']]);rows.append(row);receipt('reserve_recovery',rows);assert row['exit_code']==0 and row['stdout'].strip()==item['fingerprint'];reserve.append({'name':item['name'],'fingerprint':item['fingerprint'],'command':'reserve','exit_code':row['exit_code'],'stdout':row['stdout'],'stderr':row['stderr'],'started_utc':row['started_utc'],'finished_utc':row['finished_utc']});put(R/'reserve_batches/batch_000.json',{'actual_command_receipts':reserve,'attempt':'recovery_001','initial_attempt_preserved':rel(D/'reserve_batches/batch_000.json')})
+assert len(reserve)==4;rs=reg.read_records(ROOT/'research/automation/registry.jsonl');assert all(rs[x['fingerprint']]['status']=='reserved' for x in batch)
+row=record('evaluate_recovery',[PY,'-B',str(R/'run.py'),'evaluate']);receipt('evaluate',[row],rel(D/'command_receipts/evaluate.json'));assert row['exit_code']==0 and (R/'report.json').exists();d=rd(master);assert 'first_financial_report_sha256' not in d;d.update(first_financial_report_sha256=sha(R/'report.json'),first_actual_financial_report_sha256=sha(R/'report.json'),model_replays=0,initial_financial_evaluation_attempts=1,successful_financial_evaluation_runs=1,total_financial_evaluation_attempts=2);put(master,d)
+z=subprocess.run(['python3','-B',str(F/(R.name+'_pipeline.py')),'audit','exports','finish'],cwd=ROOT,env=env,capture_output=True,text=True);print(z.stdout+z.stderr,flush=True);assert z.returncode==0;lock()
+put(R/'guard_recovery_completion.json',{'passed':True,'recorded_utc':now(),'initial_guard_failure':rel(D/'blocked_report.json'),'blocked_retries':4,'same_financial_fingerprints_preserved':[x['fingerprint'] for x in batch],'initial_completed_scenes':0,'completed_native_scenes':3,'completed_parent_scenes':9,'successful_completed_financial_evaluations':1,'financial_attempts_including_initial_failure':2,'no_completed_backtest_or_account_window_rerun':True,'financial_report_sha256':sha(R/'report.json')});print('PASS exact blocked recovery;4 real results finished;all initial failure/history preserved',flush=True)

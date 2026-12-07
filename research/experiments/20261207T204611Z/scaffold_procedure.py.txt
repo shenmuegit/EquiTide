@@ -1,0 +1,50 @@
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,hashlib
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261207T184641Z';R=ROOT/'research/experiments/20261207T204611Z'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+assert any('FLOCK' in z and '1711408' in z.split() for z in Path('/proc/locks').read_text().splitlines()) and not(R/'report.json').exists() and not(R/'source_adaptation.json').exists()
+assert rd(R/'novelty_admission_preselection.json')['selected_lower_H']==.0225
+def edit(n,f):
+ q=R/n;s=f(q.read_text());ast.parse(s);q.write_text(s)
+edit('freeze_signal.py',lambda s:s.replace('H.025/.03/.035','H.0225/.03/.035').replace('仅缺H.025组件','仅缺H.0225组件').replace("representative_preset={'W':.025,'K':5}","representative_preset={'W':.0225,'K':5}"))
+edit('prepare.py',lambda s:s.replace('PID==1690808','PID==1711408').replace('SMA/C Dec6_16:30..18:30,LF Dec6_18:10..20:10','SMA/C Dec6_18:30..20:30,LF Dec6_20:10..22:10'))
+s=(R/'signal_units.py').read_text().replace("'BTC_primary_H':[.025,.03,.035]","'BTC_primary_H':[.0225,.03,.035]").replace("read_text().replace('20261207T144545Z',P.name)","read_text().replace('20261207T164046Z',P.name)")
+needle="put(R/'signal_primitive_verification.json'";assert s.count(needle)==1
+extra="""from datetime import timedelta
+following={}
+for a in ['SMA','candidate','l4h02','fewm']:
+ lo=datetime.fromisoformat(w[a]['cutoff_utc'].replace('Z','+00:00'));hi=lo+timedelta(hours=2);day=datetime.fromisoformat(w[a]['next_daily_decision_utc'].replace('Z','+00:00'));items=[]
+ while day<=hi:
+  if lo<day:items.append(day.isoformat().replace('+00:00','Z'))
+  day+=timedelta(days=1)
+ following[a]=items
+expected={'SMA':[],'candidate':[],'l4h02':['2026-12-07T00:01:00Z'],'fewm':['2026-12-07T00:01:00Z']}
+assert following==expected
+wrong=copy.deepcopy(following);wrong['l4h02']=[]
+try:assert wrong==expected
+except AssertionError:missing_next_LF_daily_rejected=True
+else:raise AssertionError('next LF midnight daily omitted')
+wrong=copy.deepcopy(following);wrong['candidate']=['2026-12-07T00:01:00Z']
+try:assert wrong==expected
+except AssertionError:premature_C_daily_rejected=True
+else:raise AssertionError('next C midnight daily too early')
+put(R/'next_midnight_calendar_prebinding.json',{'passed':True,'before_any_current_reserve':True,'current_daily_events':{a:w[a]['expected_daily_events_utc'] for a in following},'next_daily_events':following,'missing_next_LF_daily_rejected':True,'premature_C_daily_rejected':True,'funding_timestamps_must_come_from_actual_GET_not_calendar':True,'next_windows_metadata_only_no_early_decisions':True,'financial_or_account_executions':0})
+"""
+s=s.replace(needle,extra+needle);ast.parse(s);(R/'signal_units.py').write_text(s)
+edit('definitions.py',lambda s:s.replace('previous_primary_H0275_controls.json','previous_primary_H025_controls.json').replace("'round_work_plan.json'","'round_work_plan.json','next_midnight_calendar_prebinding.json'"))
+edit('exports.py',lambda s:s.replace('ROC H.025/.03/.035','ROC H.0225/.03/.035'))
+s=(R/'collect.py').read_text().replace('H.025/.03/.035','H.0225/.03/.035');old="assert all(next_daily[a]==[] for a in accounts)";assert s.count(old)==1
+s=s.replace(old,"assert next_daily=={'SMA':[],'candidate':[],'l4h02':['2026-12-07T00:01:00Z'],'fewm':['2026-12-07T00:01:00Z']}")
+ast.parse(s);(R/'collect.py').write_text(s)
+fixed=['audit_incremental.py','engine_extended.py','engine.py','core391_tail_safe.py','audit_helpers_complete.py','audit_native.py','portfolio.py','observe_fewm.py','market.py'];assert all(sha(R/n)==sha(P/n) for n in fixed)
+def fn(q,n):return ast.dump(next(z for z in ast.parse(q.read_text()).body if isinstance(z,ast.FunctionDef) and z.name==n),include_attributes=False)
+assert fn(R/'audit.py','policy')==fn(P/'audit.py','policy') and all(fn(R/'forward.py',n)==fn(P/'forward.py',n) for n in ['dd','capture_raw']);assert 'simulate' not in {z.name for z in ast.parse((R/'forward.py').read_text()).body if isinstance(z,ast.FunctionDef)}
+for a in ['candidate','l4h02','fewm']:
+ q=R/(a+'_completed_fold_audit_plan.json');d=rd(P/q.name);d.update(round=R.name,recorded_utc=datetime.now(timezone.utc).isoformat(),planned_source_sha256=sha(R/('audit_'+a+'_30day_recovery.py')),unchanged_original_auditor_sha256=sha(R/'audit_incremental.py'));put(q,d)
+contract=rd(P/'next_research_state.json')['next_SMA_rebinding_contract'];assert contract['mode']=='next_marks_only_reuse_real_full88'
+put(R/'source_adaptation.json',{'passed':True,'scope':'Before reserve,BTC29 primaryH.0225/.03/.035 fixedConfirm5H.0025 x ETH4/5/6;current all4daily0fund0;nextLF dailyDec7_0001 metadata only;next funding from realGET','prior_round':P.name,'new_round':R.name,'frozen_kernels_sha256':{n:sha(R/n) for n in fixed},'all9_original_bytes_unchanged':True,'original_independent_policy_AST_unchanged':True,'SMA_mark_only_prepared_source_templates':contract['template_sources'],'SMA_mark_only_registry_predecessor_only_rebound':True,'SMA_dd_capture_raw_AST_exact':True,'original_Float_SMA65_raw75_25_10bp_preserved':True,'broker_pid':1711408,'already_correct_collect_rules_refresh_preserved':True,'current_bound_first_sources':41,'next_first_source_count_will_be_derived_from_actual_new_fields':True,'no_early_midnight_processing':True})
+for f in R.glob('*.py'):ast.parse(f.read_text())
+assert len(list(R.glob('*.py')))==42
+put(R/'source_copy_inventory.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'prior_round':P.name,'scaffold_snapshot_only_final_binding_authoritative':True,'files':{f.name:{'source':str(P/f.name),'current_scaffold_sha256':sha(f)} for f in R.glob('*.py')},'no_financial_or_account_calculations':True})
+(R/'scaffold_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared42 sources;9 money kernels exact;H.0225;current all4marks only;nextLF midnight metadata explicit;0 calculations',flush=True)

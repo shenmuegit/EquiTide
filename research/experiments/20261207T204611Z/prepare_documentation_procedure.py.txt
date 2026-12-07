@@ -1,0 +1,35 @@
+from pathlib import Path
+import ast,json,hashlib
+P=Path('research/experiments/20261207T184641Z');R=Path('research/experiments/20261207T204611Z');F=Path('.git/automation_proofs')
+s=(P/'documentation.py.txt').read_text().replace(P.name,R.name).replace('H.025/.03/.035','H.0225/.03/.035').replace('H.025 BTC组件','H.0225 BTC组件').replace('H0275','H025').replace('H.0275同币种','H.025同币种').replace('旧H.0275弱支配','旧H.025弱支配').replace("path['counterpart_primary_H']==.0275","path['counterpart_primary_H']==.025").replace("'counterpart_H':.0275","'counterpart_H':.025")
+old="all(v==[] for v in h['next_window_original_daily_events'].values())";assert s.count(old)==1;s=s.replace(old,"h['next_window_original_daily_events']=={'SMA':[],'candidate':[],'l4h02':['2026-12-07T00:01:00Z'],'fewm':['2026-12-07T00:01:00Z']}")
+needle="expanded_aliases=path[";pos=s.index(needle)
+extra="""newfirst=nf['new_first_sources'];assert nf['prior_first_sources_preserved']==41 and nf['retained_real_first_sources']==41+len(newfirst)
+first_events=[];parseutc=lambda t:datetime.fromisoformat(t.replace('Z','+00:00'));daily_ns=int(datetime(2026,12,7,0,1,tzinfo=timezone.utc).timestamp())*10**9
+for item in newfirst:
+ doc=rd(ROOT/item['path']);assert sha(ROOT/item['path'])==item['sha256'] and doc['recorded_utc']==item['first_UTC']
+ for asset,fields in doc['public_fields_by_asset'].items():
+  if not fields:continue
+  hits=[]
+  for receipt in doc['HTTP_receipts']:
+   assert sha(ROOT/receipt['raw'])==receipt['sha256']
+   if receipt['asset']==asset and receipt['http_status']==200 and receipt['curl_exit_code']==0:
+    body=json.loads(gzip.decompress((ROOT/receipt['raw']).read_bytes()))
+    if all(z in body for z in fields):hits.append(receipt)
+  assert hits
+  first=min(hits,key=lambda z:parseutc(z['retrieved_utc']));assert parseutc(first['retrieved_utc'])<=parseutc(doc['recorded_utc'])
+  times=[int(z['fundingTime'])*1000000 for z in fields]
+  first_events.append({'source_document':item['path'],'source_document_sha256':item['sha256'],'source_document_recorded_utc':doc['recorded_utc'],'asset':asset,'first_successful_GET_started_utc':first['started_utc'],'first_successful_GET_response_utc':first['retrieved_utc'],'first_successful_GET_raw':first['raw'],'first_successful_GET_raw_sha256':first['sha256'],'actual_public_fields':fields,'actual_timestamp_ns':times,'actual_time_relation_to_next_daily':[('before' if t<daily_ns else 'after' if t>daily_ns else 'same') for t in times],'current_cashflow_or_daily_processed':False})
+put(R/'next_new_funding_first_GET_provenance.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'current_reserve_bound_sources':41,'new_real_source_documents':len(newfirst),'next_total_real_first_sources':nf['retained_real_first_sources'],'events':first_events,'source_document_UTC_not_substituted_for_per_asset_first_response_UTC':True,'current_own_accounts_no_early_booking':True,'new_first_source_count_derived_from_actual_fields_not_nominal_calendar':True,'financial_or_account_or_GET_executions':0})
+put(R/'next_round_midnight_admission_requirements.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'before_next_reserve':True,'read_complete_current_results_and_registry':True,'retained_real_first_source_count':nf['retained_real_first_sources'],'next_original_daily_events':h['next_window_original_daily_events'],'next_actual_pending_funding':nf['actual_per_account_next_pending_counts'],'first_GET_provenance':rel(R/'next_new_funding_first_GET_provenance.json'),'current_four_financial_fingerprints_must_not_repeat':[c['fingerprint'] for c in r['configs'].values()],'next_LF_window_crosses_Dec7_daily_but_C_SMA_do_not':True,'next_LF_requires_fresh_completed_Dec6_perp_daily_context_before_reserve':True,'next_LF_calendar_funding_admission_checks_need_update_before_reserve':True,'derive_source_count_from_saved_entries_then_refresh_full_actual_GET':True,'funding_own_quantity_must_follow_actual_event_order_relative_to_daily_decision_not_nominal_midnight':True,'positive_income_unamplified_negative_outflow_cost_stressed_own_cash_and_quantity_no_copy':True,'next_SMA_marks_only_reuses_real_full88':True,'future_SMA_Dec7_daily_requires_fresh_real_SPOTfull89_exact88prefix_before_its_reserve':True,'no_current_or_next_account_reset_or_strategy_adoption':True,'current_or_next_financial_or_account_execution':0})
+"""
+s=s[:pos]+extra+s[pos:]
+lines=s.splitlines()
+for i,line in enumerate(lines):
+ if line.startswith("text+=f'\\n41份首次真实资金费来源"):
+  paragraph='\n本轮reserve前绑定41份真实首次资金费来源，原UTC/实际rate/mark/原始响应SHA全部保留。本轮collect为下轮实际新增{len(newfirst)}份不同结算时刻来源，下轮合计{nf["retained_real_first_sources"]}份，首次每资产成功GET UTC与文档创建UTC分别保留于next_new_funding_first_GET_provenance.json。下轮待记数{nf["actual_per_account_next_pending_counts"]}、日事件{h["next_window_original_daily_events"]}均仅为元数据，本轮未计算任何未来资金费或日决策；资金费按真实时间排序，不能用名义8小时或日决策后的数量代替此前应付数量。下轮LF reserve前须重新获取闭合Dec6 perp日背景、刷新真实全窗口GET并重绑日事件/结算归属，来源数量按实际条目派生；SMA/C下轮仍mark-only/full88，未来它们跨Dec7_00:01前才需新真实closedDec6 SPOT full89/exact88prefix。全部真实结果、淘汰、负收益、完整账本/冻结规则/登记、失败及逐折数据保留，日NAV CSV无损gzip核原字节。实际行情GET失败{fail["all_actual_failed_GET_count"]}次、已登记流程阶段（command_receipts）非零{list(fail["nonzero_native_phases"])}；同一原锁完成只读监控和main非强制push。\n'
+  lines[i]='text+=f'+repr(paragraph)+";(R/'result.md').write_text(text)"
+s='\n'.join(lines)+'\n'
+s=s.replace("'counterpart_H025_upgrades_with_historical_pass':nqualified","'counterpart_H025_upgrades_with_historical_pass':nqualified,'next_new_real_source_documents':len(newfirst),'next_first_sources_from_actual_GET':nf['retained_real_first_sources'],'next_LF_midnight_metadata_no_early_booking':True")
+s=s.replace('本轮四账户日事件/资金费均0，三永续Dec6_16已各6不可重复','本轮四账户日事件/资金费均0，三永续Dec6_16已各6不可重复；下轮LF午夜日事件/真实资金费只登记元数据及首GET来源，不提前执行')
+ast.parse(s);q=F/(R.name+'_documentation.py');assert not q.exists();q.write_text(s);(R/'documentation.py.txt').write_bytes(q.read_bytes());(R/'prepare_documentation_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared H.0225 saved-only report/H.025 counterpart and dynamic next-midnight first-GET provenance;no future execution',flush=True)
