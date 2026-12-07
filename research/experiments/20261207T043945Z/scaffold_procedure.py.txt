@@ -1,0 +1,41 @@
+from pathlib import Path
+import ast,json,hashlib
+from datetime import datetime,timezone
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261207T023540Z';R=ROOT/'research/experiments/20261207T043945Z';sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+assert any('FLOCK' in z and '1564279' in z.split() for z in Path('/proc/locks').read_text().splitlines())
+for f in P.glob('*.py'):
+ if f.name in ['bootstrap.py','commands.py']:continue
+ q=R/f.name;assert not q.exists();q.write_text(f.read_text().replace('20261207T003340Z',P.name).replace('BTC_exit_E','BTC_confirmation_W'))
+def edit(n,fn):
+ q=R/n;s=fn(q.read_text());ast.parse(s);q.write_text(s)
+edit('signal_inventory.py',lambda s:s.replace("axes={'BTC':[0,.005,.01]","axes={'BTC':[4,5,6]").replace("'BTC':'exit_buffer_fraction'","'BTC':'entry_directional_confirmation_lookback_days'").replace('7d47f4ab6eea806b7e7baeb64ece993fc135a1408b809963d87b1ae1d111a5b0','3b6729451be120a0eab4f2d161ef00701354d734eabf058e37a63ff2caddbe5a'))
+s=(R/'freeze_signal.py').read_text().replace("z['W']==.005","z['W']==5").replace("banks['BTC'][.005]","banks['BTC'][5]").replace("fingerprint'],.005,5","fingerprint'],5,5").replace("{'W':.005,'K':5}","{'W':5,'K':5}").replace("{'W':0,'K':5}","{'W':4,'K':5}")
+s=s.replace("old['prior_exit_buffer_evidence']={'path':rel(P/'exit_buffer_robustness_diagnostic.json'),'sha256':sha(P/'exit_buffer_robustness_diagnostic.json')}","old['prior_wide_exit_evidence']={'path':rel(P/'wide_exit_robustness_diagnostic.json'),'sha256':sha(P/'wide_exit_robustness_diagnostic.json')}")
+s=s.replace('BTC changes only its symmetric exit buffer','BTC changes only its completed directional confirmation lookback').replace('parent_BTC30_H0275_ExitE{w:g}_ConfirmW5','parent_BTC29_H03_Exit005_ConfirmW{w:g}').replace('joint-btc30-exit-buffer-eth-return-horizon-parent','joint-btc29-confirmation-eth-return-horizon-parent')
+a=s.index("rules={'signal':");b=s.index('\nfor meta in inv',a)
+s=s[:a]+"rules="+repr({'signal':'BTC主趋势ROC29日H.03、对称退出.005、VW10cap.0275固定；近期方向确认W4/5/6已完成日H.0025 × ETH快速反转ROC4/5/6日。检验原29日强中心附近确认窗口的稳定性，不改变主趋势阈值或退出。BTC N875 C3750；ETH N3500 C15000,H.02 exit.0075 longonly finiteEWM16lag3strength.0075 VW6cap.05625 M4age36R.0075BudgetVW9固定。只算缺实际结果的新组件/父组合，中心W5/ETH5与已有结果只读；旧退出/期限失败全部保留。','execution':'Real native lot-floor q,next-minute OPEN/adverse tick,fees/spread/slip/volume-impact,actual funding/hour margin;parent actual dollarNAV sum,no source quantity scaling.','allocation':'Whole-bank raw multipliers[1,1],C3750+15000=18750,capital20:80,entrytargets875/3500,total4375/18750=23.3333%.No normalization,transfer,rebalance,crossmargin,or frozen account adoption.'})+s[b:]
+s=s.replace("'W':'BTC symmetric exit buffer as fractional30dayROC;L30 entryH.0275 confirmationW5H.0025 fixed'","'W':'BTC directional confirmation lookback completed days;primaryROC29 H.03 exit.005 and confirmation hurdle.0025 fixed'")
+ast.parse(s);(R/'freeze_signal.py').write_text(s)
+for n in ['signal_units.py','exports.py']:
+ edit(n,lambda s:s.replace("'BTC_confirmation_W':[0,.005,.01]","'BTC_confirmation_W':[4,5,6]").replace("{'exit_buffer_fraction'} if a=='BTC'","{'entry_directional_confirmation_lookback_days'} if a=='BTC'").replace('BTC symmetric exit buffer (fraction)','BTC directional confirmation lookback (days)').replace('BTC30 exit buffer sensitivity','BTC29 directional confirmation sensitivity').replace('ROC H.0275,VW10cap.0275,Exit0/.005/.01 Confirm5H.0025','ROC H.03,VW10cap.0275,Exit.005 Confirm4/5/6H.0025').replace('except BTC exit buffer and ETH return horizon','except BTC confirmation lookback and ETH return horizon'))
+# Only registry predecessor is rebound; both mark functions and Float arithmetic remain exact.
+for n in ['signal_units.py']:
+ edit(n,lambda s:s.replace("assert (R/name).read_bytes()==(ROOT/templates[key]).read_bytes()","assert (R/name).read_text()==(ROOT/templates[key]).read_text().replace('20261207T003340Z',P.name)"))
+edit('prepare.py',lambda s:s.replace('PID==1544104','PID==1564279').replace('SMA/C Dec6_00:30..02:30,LF Dec6_02:10..04:10','SMA/C Dec6_02:30..04:30,LF Dec6_04:10..06:10'))
+edit('review_joint_economics.py',lambda s:s.replace("c['W']==.005","c['W']==5").replace('BTC_symmetric_exit_buffer_fraction','BTC_directional_confirmation_lookback_days'))
+s=(R/'collect.py').read_text().replace('# BTC30宽退出缓冲 × ETH快速反转期限','# BTC29方向确认窗口 × ETH快速反转期限')
+s=s.replace('BTC主趋势30日、ROC入场.0275固定，对称退出缓冲0/.005/.01；近期确认5日阈值.0025固定','BTC主趋势29日、ROC入场.03、对称退出.005固定；近期确认W4/5/6日阈值.0025').replace('BTC30日对称退出0/.005/.01，确认5日H.0025固定','BTC29日对称退出.005，确认4/5/6日H.0025').replace('已有30日H.0275/确认.0025整行、29/5强中心及匹配持有结果只读复用','已有29日H.03/确认W5强中心与ETH组件及匹配持有结果只读复用')
+ast.parse(s);(R/'collect.py').write_text(s)
+fixed=['audit_incremental.py','engine_extended.py','engine.py','core391_tail_safe.py','audit_helpers_complete.py','audit_native.py','portfolio.py','observe_fewm.py','market.py'];assert all(sha(R/n)==sha(P/n) for n in fixed)
+def func(path,n):return ast.dump(next(z for z in ast.parse(path.read_text()).body if isinstance(z,ast.FunctionDef) and z.name==n),include_attributes=False)
+assert func(R/'audit.py','policy')==func(P/'audit.py','policy')
+assert all(func(R/'forward.py',n)==func(P/'forward.py',n) for n in ['dd','capture_raw']);assert 'simulate' not in {z.name for z in ast.parse((R/'forward.py').read_text()).body if isinstance(z,ast.FunctionDef)}
+for a in ['candidate','l4h02','fewm']:
+ q=R/(a+'_completed_fold_audit_plan.json');d=rd(P/q.name);d.update(round=R.name,recorded_utc=datetime.now(timezone.utc).isoformat(),planned_source_sha256=sha(R/('audit_'+a+'_30day_recovery.py')),unchanged_original_auditor_sha256=sha(R/'audit_incremental.py'));put(q,d)
+contract=rd(P/'next_research_state.json')['next_SMA_rebinding_contract'];assert contract['mode']=='next_marks_only_reuse_real_full88'
+put(R/'source_adaptation.json',{'passed':True,'scope':'Before reserve,BTC29H.03 confirmationW4/5/6 x ETH4/5/6;all4 current marks-only;next funding derived freshly','prior_round':P.name,'new_round':R.name,'frozen_kernels_sha256':{n:sha(R/n) for n in fixed},'all9_original_bytes_unchanged':True,'original_independent_policy_AST_unchanged':True,'SMA_mark_only_prepared_source_templates':contract['template_sources'],'SMA_mark_only_registry_predecessor_only_rebound':True,'SMA_dd_capture_raw_AST_exact':True,'original_Float_SMA65_raw75_25_10bp_preserved':True,'broker_pid':1564279})
+for f in R.glob('*.py'):ast.parse(f.read_text())
+assert len(list(R.glob('*.py')))==42
+put(R/'source_copy_inventory.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'prior_round':P.name,'scaffold_snapshot_only_final_binding_authoritative':True,'files':{f.name:{'source':str(P/f.name),'current_scaffold_sha256':sha(f)} for f in R.glob('*.py')},'no_financial_or_account_calculations':True})
+put(R/'round_work_plan.json',{'predeclared_no_current_outcomes':True,'direction':'BTC29H.03 confirmationW4/5/6 x ETHROC4/5/6','steps':['complete_registry_history_inventory','prebind_real_inputs_and_source_admission','reserve_every_missing_config_before_calculate','actual_WF_sensitivity_costs_and_independent_audit','continue_original_accounts_once','finish_every_result_and_verify','readonly_monitor_same_lock','main_commit_nonforce_push_and_remote_integrity'],'no_delegation':True})
+print('Prepared42 sources;9 money kernels and policy unchanged;Float mark functions exact;registry predecessor rebound;0 calculations',flush=True)
