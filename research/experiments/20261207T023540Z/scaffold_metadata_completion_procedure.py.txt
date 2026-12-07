@@ -1,0 +1,11 @@
+from pathlib import Path
+from datetime import datetime,timezone
+import json,ast,hashlib
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261207T003340Z';R=ROOT/'research/experiments/20261207T023540Z';sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');contract=rd(P/'next_research_state.json')['next_SMA_rebinding_contract'];assert any('FLOCK' in z and '1544104' in z.split() for z in Path('/proc/locks').read_text().splitlines()) and not(R/'source_adaptation.json').exists() and not(R/'report.json').exists() and not(R/'reserve_batches').exists()
+fixed=['audit_incremental.py','engine_extended.py','engine.py','core391_tail_safe.py','audit_helpers_complete.py','audit_native.py','portfolio.py','observe_fewm.py','market.py'];assert all(sha(R/n)==sha(P/n) for n in fixed)
+func=lambda p,n:ast.dump(next(z for z in ast.parse(p.read_text()).body if isinstance(z,ast.FunctionDef) and z.name==n),include_attributes=False);assert func(R/'audit.py','policy')==func(P/'audit.py','policy')
+for name,key in [('forward.py','mark_only_base'),('audit_forward.py','mark_only_audit'),('forward_registry.py','mark_only_registry')]:assert (R/name).read_bytes()==(ROOT/contract['template_sources'][key]).read_bytes()
+for p in R.glob('*.py'):ast.parse(p.read_text())
+assert len(list(R.glob('*.py')))==42
+for a in ['candidate','l4h02','fewm']:assert rd(R/(a+'_completed_fold_audit_plan.json'))['round']==R.name
+put(R/'source_adaptation.json',{'passed':True,'scope':'Before reserve,wide exit0/.005/.01 x ETH4/5/6;all4 original marks-only using verified full88','prior_round':P.name,'new_round':R.name,'frozen_kernels_sha256':{n:sha(R/n) for n in fixed},'all9_original_bytes_unchanged':True,'original_independent_policy_AST_unchanged':True,'SMA_mark_only_prepared_source_templates':contract['template_sources'],'SMA_mark_only_three_current_files_exact_template_bytes':True,'original_Float_SMA65_raw75_25_10bp_preserved':True,'broker_pid':1544104,'metadata_only_completion_after_native_NameError':'d4441e','no_completed_source_recopy_or_economic_replay':True});print('PASS independently verified existing42 sources and9 kernels;only missing metadata completed;0 simulations',flush=True)

@@ -1,0 +1,18 @@
+from pathlib import Path
+import ast,json,hashlib
+R=Path('research/experiments/20261207T023540Z');P=Path('research/experiments/20261207T003340Z');rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+s=(R/'collect.py').read_text();a=s.index("sma=rd(R/'forward_verification.json')");b=s.index('counts={',a)
+block=r'''sma=rd(R/'forward_verification.json');sr=rd(R/'forward_report.json');assert sma['passed'] and sma['new_daily_decisions']==0 and sma['new_reference_points']==0 and sma['full88_daily_background_readonly'] and sma['original_cash_units_desired_trades_costs_unchanged']
+accounts['SMA']={'window':[w['SMA']['start_utc'],w['SMA']['cutoff_utc']],'NAV_points':sma['NAV_points_per_scene'],'elapsed_minutes':sma['cumulative_minutes'],'complete_days':sma['complete_days'],'new_daily_events':0,'new_funding_settlements':0,'new_reference_points':0,'new_fills':sma['new_executions'],'net_returns_pct':{k:z['net_return_pct'] for k,z in sr['configs']['forward_snapshot_combo']['scenes'].items()},'real_full88_with_original87_exact_prefix':True,'original_Float_SMA65_raw75_25_10bp_preserved':True}
+''';s=s[:a]+block+s[b:]
+s=s.replace("{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}","{'SMA':0,'candidate':0,'l4h02':0,'fewm':0}")
+s=s.replace("assert len(flows)==6 and all(z['actual_settlement_ns']==1796515200000000000 and z['account']=='candidate' for z in flows)","assert len(flows)==0")
+s=s.replace('SMA_current_daily_decisions_per_asset=1','SMA_current_daily_decisions_per_asset=0').replace('SMA_new_daily_decisions=2','SMA_new_daily_decisions=0').replace('SMA_no_new_daily_capture=False','SMA_no_new_daily_capture=True')
+s=s.replace("'daily':rel(R/'forward.py'),'daily_audit':rel(R/'audit_forward.py'),'daily_registry':rel(R/'forward_registry.py'),'mark_only_base':rel(R/'next_sma_mark_only_base.py.txt'),'mark_only_audit':rel(R/'next_sma_mark_only_audit.py.txt'),'mark_only_registry':rel(R/'next_sma_mark_only_registry.py.txt')","**{key:rd(P/'next_research_state.json')['next_SMA_rebinding_contract']['template_sources'][key] for key in ['daily','daily_audit','daily_registry']},'mark_only_base':rel(R/'forward.py'),'mark_only_audit':rel(R/'audit_forward.py'),'mark_only_registry':rel(R/'forward_registry.py')")
+s=s.replace('BTC30对称退出缓冲','BTC30宽退出缓冲').replace('.00375/.005/.00625','0/.005/.01').replace('SMA本轮新抓真实SPOT full88（含已闭合Dec5日）并核原87/86/85/84完整前缀，真实续接原日决策与120分钟mark，保持原Float账户','SMA只读复用真实SPOT full88（已闭合Dec5日）及原full87/86/85/84完整前缀，本轮仅追加120分钟闭合mark，无新日决策，保持原Float账户')
+s=s.replace('SMA使用新捕获真实SPOT full88','SMA只读复用真实SPOT full88及原full87前缀')
+ast.parse(s);(R/'collect.py').write_text(s)
+for n in ['checks.py','final_readonly_review.py']:
+ s=(R/n).read_text().replace("{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}","{'SMA':0,'candidate':0,'l4h02':0,'fewm':0}").replace('current_C_funding_and_SMA_C_daily_checked','current_all4_marks_only_and_Dec6_alreadybooked_checked');ast.parse(s);(R/n).write_text(s)
+for f in R.glob('*.py'):ast.parse(f.read_text())
+(R/'source_copy_inventory.json').write_text(json.dumps({'recorded_utc':__import__('datetime').datetime.now(__import__('datetime').timezone.utc).isoformat(),'prior_round':P.name,'scaffold_snapshot_only_final_binding_authoritative':True,'files':{f.name:{'source':str(P/f.name),'current_scaffold_sha256':sha(f)} for f in R.glob('*.py')},'no_financial_or_account_calculations':True},ensure_ascii=False,indent=2)+'\n');print('Saved-result collector/full88 mark-only handoff sources prepared;no simulation',flush=True)
