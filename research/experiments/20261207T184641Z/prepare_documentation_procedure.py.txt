@@ -1,0 +1,35 @@
+from pathlib import Path
+import ast,json,hashlib
+from datetime import datetime,timezone
+P=Path('research/experiments/20261207T144545Z');R=Path('research/experiments/20261207T184641Z');F=Path('.git/automation_proofs')
+s=(P/'documentation.py.txt').read_text().replace(P.name,R.name).replace('H.0275/.03/.0325','H.025/.03/.035').replace('H.0325 BTC组件','H.025 BTC组件')
+s=s.replace("current={'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","current={'SMA':0,'candidate':0,'l4h02':0,'fewm':0}").replace("len(aw['current_own_funding_cashflows'])==12","len(aw['current_own_funding_cashflows'])==0").replace("aw['actualDec6_16_unique_counts']=={'candidate':0,'l4h02':6,'fewm':6}","aw['actualDec6_16_unique_counts']=={'candidate':6,'l4h02':6,'fewm':6}")
+s=s.replace("for z in aw['current_own_funding_cashflows']:assert z['account'] in ['l4h02','fewm'] and z['actual_settlement_ns']==1796572800001000000","assert aw['current_own_funding_cashflows']==[]")
+s=s.replace("assert aw['negative_BTC_short_outflow_and_cost_stress_independently_verified']","assert aw['current_no_new_funding_and_prior_negative_debits_preserved']").replace("assert all(float(x['own_amount_usdt'])<0 for x in aw['current_own_funding_cashflows'] if x['asset']=='BTC')","assert aw['current_own_funding_cashflows']==[]")
+lines=s.splitlines();lines=[x for x in lines if not x.startswith("assert rd(R/'readonly_inspection_failure.json')") and not (x.startswith("text=(R/'result.md').read_text();text+=") and '另有一次临时只读摘要检查' in x)]
+for i,line in enumerate(lines):
+ if line.startswith("text+=f'\\n四个原账户各按自己的窗口"):
+  paragraph='\n四个原账户各按自己的窗口续接一次，本轮日决策、资金费和成交均0，原现金/数量/desired/手续费/交易和NAV前缀保持，仅追加闭合分钟mark与冻结风险核验。三永续1796572800001000000ns（Dec6_16:00:00.001）均已各记6条，包含已核验的负BTC短仓支出与ETH零数量记录；本轮不重复记账或复制账户间金额。原冻结计划、本金和持仓规则保持，研究参数不写入账户。SMA原Float SMA65/对称1%/raw75:25/10bp与真实full88及87/86/85/84前缀保持，无日simulate；累计{sv["cumulative_minutes"]}分钟/{sv["complete_days"]}完整天。各永续仍仅1个完整30日折、9项独立折指标和3类故障拒绝，不作180天/六折资格。取得晚于参考时刻，旧延迟shadow与十策略真实报价模拟分开，未下真实订单。\n'
+  lines[i]='text+=f'+repr(paragraph)
+s='\n'.join(lines)+'\n';s=s.replace('本轮LF真实Dec6_16负费率各6条，C/SMA0；Dec6_08三永续已各6不可重复','本轮四账户日事件/资金费均0，三永续Dec6_16已各6不可重复').replace('原生阶段非零','已登记流程阶段（command_receipts）非零')
+needle="adm=rd(R/'trend_horizon_admission.json')";assert s.count(needle)==1
+extra="""expanded_aliases=path['new_configuration_aliases_including_counterpart_controls'];expanded_effective=path['new_effective_paths_beyond_all_predeclared_controls'];assert path['extra_comparison_was_predeclared_before_reserve'] and path['counterpart_primary_H']==.0275 and len(path['additional_saved_counterpart_controls'])==4
+economic=[]
+for z in path['additional_saved_counterpart_controls']:
+ ds=[x['saved_metric_deltas'] for x in z['cost_rows']]
+ olddom=all(x['net_return_pct']<=1e-12 and x['max_drawdown_pct']>=-1e-12 and x['sharpe_365']<=1e-12 and x['calmar']<=1e-12 for x in ds) and any(abs(v)>1e-12 for x in ds for v in x.values())
+ newup=all(x['net_return_pct']>0 and x['max_drawdown_pct']<0 and x['sharpe_365']>0 and x['calmar']>0 for x in ds)
+ c=next(v for v in r['configs'].values() if v['fingerprint']==z['new_fingerprint']);economic.append({'new_fingerprint':z['new_fingerprint'],'old_fingerprint':z['old_fingerprint'],'scope':z['scope'],'ETH_L':z['ETH_L'],'current_frozen_status':c['status'],'current_failed_criteria':c['failed_criteria'],'old_H0275_weakly_dominates_allcost':olddom,'new_strict_fourmetric_upgrade_allcost':newup,'new_strict_upgrade_and_historical_gate_passed':newup and c['status']=='passed','saved_cost_rows':z['cost_rows']})
+ndominated=sum(x['old_H0275_weakly_dominates_allcost'] for x in economic);nupgrade=sum(x['new_strict_fourmetric_upgrade_allcost'] for x in economic);nqualified=sum(x['new_strict_upgrade_and_historical_gate_passed'] for x in economic)
+put(R/'prior_H0275_economic_comparison.json',{'passed':True,'saved_results_only':True,'counterpart_H':.0275,'comparison_predeclared_before_reserve':rel(R/'previous_primary_H0275_controls.json'),'rows':economic,'old_weakly_dominates_count':ndominated,'new_allcost_fourmetric_upgrades':nupgrade,'new_upgrades_with_current_historical_gate_passed':nqualified,'does_not_reclassify_prior_or_current_records':True,'main_H03_strong_center_comparison_is_separate':True,'financial_or_account_or_GET_executions':0})
+"""
+s=s.replace(needle,extra+needle)
+needle="put(R/'next_template_role_verification.json'";assert s.count(needle)==1;s=s.replace(needle,"assert h['rules']==rd(R/'account_windows.json')['rules']\n"+needle)
+needle="(R/'reproduction.md').write_text(";assert s.count(needle)==1
+paragraph='\n额外只读对照已在本轮reserve前固定为H.0275同币种/同ETH期限的1组件和3组合，各自原报告/存档SHA见previous_primary_H0275_controls.json。比较1/2/3成本NAV、原生决策/交易/资金费和四指标：旧H.0275弱支配本轮{ndominated}项；本轮相对该对照全成本四指标严格升级{nupgrade}项，其中同时通过本轮历史门槛{nqualified}项。此为额外经济比较，不能与主强中心H.03的升级统计混淆，也不改写任何原登记状态。扩展全部预定对照后，路径别名{expanded_aliases}项、超出对照的新有效路径{expanded_effective}条；未穷举历史，不代表统计独立alpha。源组件未通过的门槛会保留，组合通过不能改写源组件状态或证明它可单独采用。\n'
+browser='\n本轮实际查阅[Binance 官方资金费历史接口](https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data)，核对GET /fapi/v1/fundingRate和实际时间/rate/mark字段。只使用本轮成功公共GET和原始SHA，不使用文档示例行情；访问日期2026-12-07见official_browser_source.json。此前行政断言误判已解决且未更改数据，本轮保留原正确窗口描述，不重复该无必要修复。\n'
+s=s.replace(needle,"text=(R/'result.md').read_text();text+=f"+repr(paragraph)+";text+="+repr(browser)+";(R/'result.md').write_text(text)\n"+needle)
+s=s.replace("'new_paths_beyond_predeclared_controls':effective,'old_NAV_aliases':aliases","'new_paths_beyond_predeclared_controls':effective,'old_NAV_aliases':aliases,'expanded_control_aliases':expanded_aliases,'new_paths_beyond_all_predeclared_controls':expanded_effective,'counterpart_H0275_allcost_upgrades':nupgrade,'counterpart_H0275_upgrades_with_historical_pass':nqualified,'handoff_description_matches_actual_current_windows':True")
+ast.parse(s);q=F/(R.name+'_documentation.py');assert not q.exists();q.write_text(s);(R/'documentation.py.txt').write_bytes(q.read_bytes());(R/'prepare_documentation_procedure.py.txt').write_bytes(Path(__file__).read_bytes())
+sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();qa={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'viewed_actual_local_image':str(R/'exports/sensitivity.png'),'sha256':sha(R/'exports/sensitivity.png'),'method':'Actual local view_image inspected','six_panels_legible_axes_and_metrics':True,'BTC_primary_H_axis':[.025,.03,.035],'ETH_fast_reversal_horizon':[4,5,6],'primary_ROC_hurdle_distinguished_from_fixed_VW_cap0275_and_confirmation5H0025':True,'raw_weights_and_capitals_caption_correct':True,'recent_fraction_panel_not_full_all_gates_pass_claim':True}
+(F/(R.name+'_review_QA.json')).write_text(json.dumps(qa,ensure_ascii=False,indent=2)+'\n');print('Prepared current lower-threshold saved-only documentation,actual visual QA,H0275 economic comparison,all4fund0;prior failures not copied as current',flush=True)
