@@ -1,0 +1,27 @@
+from pathlib import Path
+import ast
+P=Path('research/experiments/20261207T043945Z');R=Path('research/experiments/20261207T063415Z');F=Path('.git/automation_proofs');s=(P/'documentation.py.txt').read_text().replace(P.name,R.name).replace('BTC_confirmation_W','BTC_confirmation_H').replace("c['W']==5","c['W']==.0025").replace("'current_bound_first_sources':39","'current_bound_first_sources':40").replace("['source_count']==39","['source_count']==40")
+s=s.replace("assert aw['current_funding_records_by_account']==zero and aw['current_own_funding_cashflows']==[]","current={'SMA':0,'candidate':0,'l4h02':6,'fewm':6};assert aw['current_funding_records_by_account']==current and len(aw['current_own_funding_cashflows'])==12 and aw['actualDec6_08_unique_counts']=={'candidate':0,'l4h02':6,'fewm':6};assert all(z['actual_settlement_ns']==1796544000000000000 and z['account'] in ['l4h02','fewm'] for z in aw['current_own_funding_cashflows'])")
+s=s.replace("for a in zero:assert aw['accounts'][a]['new_daily_events']==aw['accounts'][a]['new_funding_settlements']==aw['accounts'][a]['new_fills']==0","for a in zero:assert aw['accounts'][a]['new_daily_events']==aw['accounts'][a]['new_fills']==0 and aw['accounts'][a]['new_funding_settlements']==current[a]")
+s=s.replace("'current_all4_funding_and_daily0':True","'current_daily0_SMA_Cfund0_LFfund6_each':True").replace("'current_all4_marks_only_verified':True","'current_SMA_C_marks_and_LF_own_actual_funding_verified':True").replace("'current_all4_funding0_daily0':True","'current_daily0_own_funding_counts':current")
+s=s.replace("'old_confirmation5_row_status_preserved'","'old_confirmation_H0025_row_status_preserved'").replace("'prior_wide_exit_evidence':p['prior_wide_exit_evidence']","'prior_wide_exit_evidence':p['prior_wide_exit_evidence'],'prior_confirmation_window_evidence':p['prior_confirmation_window_evidence']")
+s=s.replace("oldrow[fp]={'original_status':old['status'],'original_report':ref['report'],'not_reclassified_or_refinished':True}","oldrow[fp]={'original_status':old['status'],'original_report':ref['report'],'frozen_failed_criteria':old['failed_criteria'],'frozen_sensitivity':old['sensitivity'],'current_diagnostic_sensitivity':c['current_grid_diagnostic_sensitivity'],'not_reclassified_or_refinished':True}")
+s=s.replace('确认W4/5/6 H.0025 × ETH反转ROC4/5/6','确认W5日H.00125/.0025/.00375 × ETH反转ROC4/5/6').replace('W5整行3个父组合、BTC W5和ETH组件','H.0025整行3个父组合、BTC H.0025和ETH组件').replace('旧W5/ETH4与W5/ETH6','旧H.0025/ETH4与H.0025/ETH6').replace('新增两端确认窗口并未消除完整网格的分类缺口','本轮确认阈值邻域不改历史宽邻域的分类结果')
+s=s.replace('只追加120分钟闭合mark，不调用日simulate','只追加120分钟闭合mark，不调用日simulate').replace('本轮保留39份首次真实资金费来源','本轮绑定40份首次真实资金费来源')
+s=s.replace('SMA/C Dec6_02:30..04:30','SMA/C Dec6_04:30..06:30').replace('下一窗口保留','下一窗口保留')
+lines=s.splitlines()
+for i,line in enumerate(lines):
+ if line.startswith("text+=f'\\n四个原冻结账户"):
+  paragraph='\n四个原冻结账户各续接自己的窗口一次，日决策和成交均0；SMA/C无新资金费，L4/FEWM按自己原数量/现金各计入真实Dec6_08:00资金费6条，共12条，收入不放大、支出按成本倍数压力。所有资金费原rate/mark/首次UTC/唯一键及逐场景现金转换独立核对，ETH零数量也保留零现金记录，不把一账户现金流复制给另一账户。旧数量/desired/费用/成交与NAV前缀保持，只有各自资金费影响相应现金和累计资金费计数。SMA只读复用真实SPOT full88并核full87/86/85/84前缀，只追加120分钟闭合mark、无日simulate，原Float SMA65/对称1%/raw75:25/10bp不改。各永续仍仅1个完整30日折，9项独立指标与3类故障拒绝，不能称180天/六折资格。取得晚于执行参考，均为旧延迟shadow重建，与十策略真实报价模拟区分。\n'
+  lines[i]='text+='+repr(paragraph)
+ if line.startswith("text+=f'\\n本轮绑定40份"):
+  lines[i]=line.replace('新来源首次UTC/原始响应/SHA/rate/mark及当前零提前记账在next_first_source_transition','全部来源首次UTC/原始响应/SHA/rate/mark在next_first_source_transition；Dec6_08来源由上轮首次获取，本轮L4/FEWM各记6而C仍0，下一窗口仅按真实覆盖给C待计，不提前计入C').replace('不能把LF待记资金费复制给尚未跨事件的C或SMA','不能把LF已记资金费再次计入LF，也不能复制现金金额给C或SMA')
+ if line.startswith("text+=f'\\n保留所有成功"):
+  lines[i]=line.replace('所有后续原生阶段','所有后续原生阶段').replace('所有经济计算与原窗口仅执行一次；','源码文本生成器引号嵌套实际SyntaxError及随后缺文件失败已保存在pre_reserve_failures，直接写入恢复后的原生源码准备成功，9内核和policy未改；并非策略失败或已完成回测重跑。所有经济计算与原窗口仅执行一次；')
+s='\n'.join(lines)+'\n'
+needle="(R/'reproduction.md').write_text("
+extra="text=(R/'result.md').read_text();text+='\\n旧H.0025/ETH4及ETH6的冻结淘汰原因是原BTC25/29宽期限邻域近期严格比例0.5低于0.6，并非月正折不足；本轮局部诊断不能改写原结论。\\n';(R/'result.md').write_text(text)\n"
+assert s.count(needle)==1;s=s.replace(needle,extra+needle)
+s=s.replace('current_all4_marks_only','current_LF_actual_funding').replace('原L4/FEWM/C/SMA各一次','原L4/FEWM/C/SMA各一次，LF真实Dec6_08资金费按自己q计6各')
+ast.parse(s);q=F/(R.name+'_documentation.py');assert not q.exists();q.write_text(s);(R/'documentation.py.txt').write_text(s)
+print('Prepared saved-only dynamic documentation;8 statuses/path aliases from actual outcomes;LF6each exact source/current C0;old broader50pct failure retained')
