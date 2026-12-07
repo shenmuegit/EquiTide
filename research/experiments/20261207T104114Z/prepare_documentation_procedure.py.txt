@@ -1,0 +1,18 @@
+from pathlib import Path
+import ast
+P=Path('research/experiments/20261207T084345Z');R=Path('research/experiments/20261207T104114Z');F=Path('.git/automation_proofs');s=(P/'documentation.py.txt').read_text().replace(P.name,R.name)
+s=s.replace("len(r['configs'])==4 and p['expected_counts']['new_native']==0 and p['expected_counts']['new_parents']==4","len(r['configs'])==8 and p['expected_counts']['new_native']==2 and p['expected_counts']['new_parents']==6").replace('len(passed)+len(rejected)==4','len(passed)+len(rejected)==8').replace('len(oldgrid)==5','len(oldgrid)==3')
+s=s.replace("'new_configurations':4","'new_configurations':8").replace("'new_native_simulations':0","'new_native_simulations':6").replace("'new_parent_cost_scenes':12","'new_parent_cost_scenes':18").replace("'new_parents':4","'new_parents':6").replace("'native_simulations':0","'native_simulations':6").replace("'no_native_strategy_rerun':True","'no_repeated_old_config_evaluation':True,'new_native_configurations':2")
+s=s.replace("current={'SMA':0,'candidate':6,'l4h02':0,'fewm':0}","current={'SMA':0,'candidate':0,'l4h02':0,'fewm':0}").replace("len(aw['current_own_funding_cashflows'])==6","len(aw['current_own_funding_cashflows'])==0")
+s=s.replace("'current4_actual_fingerprints_must_not_rerun'","'current8_actual_fingerprints_must_not_rerun'").replace("'broader_horizon_failure_evidence':p['prior_trend_horizon_evidence']","'broader_horizon_failure_evidence':p['prior_trend_horizon_evidence'],'prior_wider_window_evidence':p['prior_wider_window_evidence']")
+s=s.replace('BTC W3/5/7 H.0025','BTC W2/5/8 H.0025').replace('新增4个父组合','新增2个BTC组件与6个父组合，共8个实际配置').replace('6个策略网格组件及5个网格组合已有真实结果只读复用','中心BTC、3个ETH网格组件和3个中心行父组合已有真实结果只读复用').replace('只为4个新组合reserve并计算12个组合成本场景，原生组件模拟0次','8个新配置逐一reserve后，2个新BTC组件实际计算6个原生成本场景，6个新父组合计算18个组合成本场景，已验证组件只读').replace('原生真实lot数量/冲击/资金费/抵押已在源净值中','新原生组件按各自参数实际计算lot数量/冲击/资金费/抵押，组合使用各自完整真实数量核算后的源净值').replace('5个只读组合的原状态','3个只读组合的原状态')
+s=s.replace('4组合逐项reserve','8配置逐项reserve').replace('原生策略模拟0、复用已有真实组件','2个新BTC组件实际模拟6个成本场景，旧组件只读').replace('C真实Dec6_08资金费6、LF0','本轮四账户均无新资金费，三永续Dec6_08已各记6条不能重复')
+a=s.find("text+='\\n官方文档网页的本轮读取连接失败")
+if a>=0:
+ b=s.index("';",a)+2;s=s[:a]+s[b:]
+lines=s.splitlines()
+for i,line in enumerate(lines):
+ if line.startswith("text+=f'\\n四个原账户按各自窗口"):
+  paragraph='\n四个原账户各按自己的窗口续接一次，本轮日决策、成交、资金费均0；Dec6_08资金费已由C、L4、FEWM各准确记6条，本轮只核唯一键与原首次UTC/rate/mark/响应SHA，不重复计入。所有原现金/数量/desired/成本/成交与NAV前缀保持，不重置本金或持仓，也不向原冻结规则采用本轮参数。SMA仅增加120分钟闭合mark，保持原Float SMA65/对称1%/raw75:25/10bp；真实full88及full87/86/85/84完整前缀只读核对，无新日simulate。SMA累计{sv["cumulative_minutes"]}分钟/{sv["complete_days"]}完整天；各永续仍仅1个完整30日折、9项独立指标与3类故障拒绝，不冒称180天/六折资格。取得晚于参考时刻，旧延迟shadow单列，未下真实订单，不混作十策略真实买卖报价模拟。\n'
+  lines[i]='text+=f'+repr(paragraph)
+s='\n'.join(lines)+'\n';ast.parse(s);q=F/(R.name+'_documentation.py');assert not q.exists();q.write_text(s);(R/'documentation.py.txt').write_text(s);(R/'prepare_documentation_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('Saved-only8-config documentation prepared;all4 marks-only,old classification/failure evidence retained;0 executions',flush=True)
