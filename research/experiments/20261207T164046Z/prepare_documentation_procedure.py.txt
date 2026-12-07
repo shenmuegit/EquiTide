@@ -1,0 +1,21 @@
+from pathlib import Path
+import ast,json,hashlib
+from datetime import datetime,timezone
+P=Path('research/experiments/20261207T144545Z');R=Path('research/experiments/20261207T164046Z');F=Path('.git/automation_proofs')
+s=(P/'documentation.py.txt').read_text().replace(P.name,R.name).replace('.0325','.035')
+s=s.replace("current={'SMA':0,'candidate':0,'l4h02':6,'fewm':6}","current={'SMA':0,'candidate':6,'l4h02':0,'fewm':0}")
+s=s.replace("len(aw['current_own_funding_cashflows'])==12","len(aw['current_own_funding_cashflows'])==6").replace("aw['actualDec6_16_unique_counts']=={'candidate':0,'l4h02':6,'fewm':6}","aw['actualDec6_16_unique_counts']=={'candidate':6,'l4h02':6,'fewm':6}")
+s=s.replace("z['account'] in ['l4h02','fewm'] and z['actual_settlement_ns']==1796572800001000000","z['account']=='candidate' and z['actual_settlement_ns']==1796572800001000000")
+s=s.replace('C/SMA资金费0，L4/FEWM各计入真实1796572800001000000ns（Dec6_16:00:00.001）的6条资金费，共12条','SMA/L4/FEWM资金费0，C计入真实1796572800001000000ns（Dec6_16:00:00.001）的6条资金费；L4/FEWM该笔已在上轮记过，不能重复')
+s=s.replace('分别使用自己原数量/现金和每成本场景','使用C自己原数量/现金和每成本场景').replace('本轮LF真实Dec6_16负费率各6条，C/SMA0','本轮C真实Dec6_16负费率6条，LF/SMA0，LF该笔已记不可重复')
+lines=s.splitlines();lines=[x for x in lines if not x.startswith("assert rd(R/'readonly_inspection_failure.json')") and not (x.startswith("text=(R/'result.md').read_text();text+=") and '另有一次临时只读摘要检查' in x)];s='\n'.join(lines)+'\n'
+needle="adm=rd(R/'trend_horizon_admission.json')";assert s.count(needle)==1
+s=s.replace(needle,"expanded_aliases=path['new_configuration_aliases_including_prior_H0325_controls'];expanded_effective=path['new_effective_paths_beyond_main_and_prior_H0325_controls'];assert path['extra_comparison_was_predeclared_before_reserve'] and len(path['additional_H0325_saved_controls'])==4\n"+needle)
+needle="(R/'reproduction.md').write_text(";assert s.count(needle)==1
+paragraph='\n额外预先登记只读对照计划previous_primary_H0325_controls.json：逐一比较上轮H.0325的1组件/3组合，各成本NAV及原生决策/交易/资金费路径。扩展到全部这些预定对照后，新配置路径别名{expanded_aliases}项、超出对照的新有效路径{expanded_effective}条；仍非穷举历史，也不代表统计独立新alpha。只有4项当前配置被实际计算，旧4项均不重跑或重新finish。\n'
+browser='\n本轮实际查阅[Binance 官方资金费历史接口](https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data)，核对GET /fapi/v1/fundingRate及实际时间、费率、mark字段。文档示例不作行情；账目使用本轮成功公共GET和原始SHA，来源访问日期2026-12-07及跳转记录见official_browser_source.json。\n'
+s=s.replace(needle,"text=(R/'result.md').read_text();text+=f"+repr(paragraph)+";text+="+repr(browser)+";(R/'result.md').write_text(text)\n"+needle)
+s=s.replace("'new_paths_beyond_predeclared_controls':effective,'old_NAV_aliases':aliases","'new_paths_beyond_predeclared_controls':effective,'old_NAV_aliases':aliases,'expanded_control_aliases':expanded_aliases,'new_paths_beyond_main_and_prior_H0325_controls':expanded_effective")
+ast.parse(s);q=F/(R.name+'_documentation.py');assert not q.exists();q.write_text(s);(R/'documentation.py.txt').write_bytes(q.read_bytes());(R/'prepare_documentation_procedure.py.txt').write_bytes(Path(__file__).read_bytes())
+sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();qa={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'viewed_actual_local_image':str(R/'exports/sensitivity.png'),'sha256':sha(R/'exports/sensitivity.png'),'method':'view_image actual local exported image inspected','six_panels_and_legible_axes_verified':True,'BTC_primary_H_axis':[.0275,.03,.035],'ETH_fast_reversal_horizon':[4,5,6],'primary_ROC_hurdle_distinguished_from_VW_cap_and_confirmation_hurdle':True,'fixed_confirmation_days':5,'fixed_confirmation_hurdle':.0025,'all_raw_weight_and_capital_captions_correct':True}
+(F/(R.name+'_review_QA.json')).write_text(json.dumps(qa,ensure_ascii=False,indent=2)+'\n');print('Prepared saved-only documentation and actual visual QA;C6/LFSMA0,expandedH0325 controls,official current citation,no prior failure copied',flush=True)

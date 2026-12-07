@@ -1,0 +1,20 @@
+"""Refresh descriptive handoff windows after collect; never change frozen plans or books."""
+import copy,hashlib,json
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261207T164046Z';F=ROOT/'.git/automation_proofs'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT))
+put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+d=rd(F/(R.name+'.json'));assert any('FLOCK' in x and str(d['broker_pid']) in x.split() for x in Path('/proc/locks').read_text().splitlines())
+assert rd(R/'command_receipts/collect.json')['passed'];proof=R/'handoff_window_narrative_verification.json';assert not proof.exists()
+b=rd(R/'code_binding_before_evaluation.json');assert all(sha(ROOT/p)==h for p,h in {**b['source_sha256'],**b['immutable_source_sha256']}.items())
+guard=[R/'report.json',R/'forward_report.json',R/'forward_state.json']
+for a in ['candidate','l4h02','fewm']:guard.extend((R/(a+'_observation')).rglob('*'));guard.append(ROOT/'research/automation'/(a+'_forward_latest.json'))
+hashes={rel(p):sha(p) for p in guard if p.is_file()};assert sha(R/'report.json')==d['first_financial_report_sha256'] and sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256']
+p=R/'next_research_state.json';before_sha=sha(p);n=rd(p);before=copy.deepcopy(n);w=rd(R/'account_windows.json');h=n['UTC_midnight_handoff'];old=h['rules'];assert old!=w['rules']
+h['rules']=w['rules'];h['rules_narrative_scope']='Last completed current-round windows only; actual frozen model plans and bank state remain unchanged'
+h['next_window_narrative_metadata_only']={'SMA_candidate':h['next_SMA_single_window_utc'],'L4_FEWM':h['next_L4_FEWM_window_utc'],'daily_events':h['next_window_original_daily_events'],'pending_actual_funding':h['next_new_actual_funding_pending_by_own_window'],'no_next_execution':True}
+put(p,n);restored=copy.deepcopy(rd(p));x=restored['UTC_midnight_handoff'];x['rules']=old;x.pop('rules_narrative_scope');x.pop('next_window_narrative_metadata_only');assert restored==before
+assert all(sha(ROOT/p)==h for p,h in hashes.items()) and all(sha(ROOT/p)==h for p,h in {**b['source_sha256'],**b['immutable_source_sha256']}.items())
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'scope':'Derived descriptive handoff window wording only, after collect and before final checks; no frozen model rule change','before_next_state_sha256':before_sha,'after_next_state_sha256':sha(p),'inherited_previous_window_narrative':old,'current_completed_window_narrative':h['rules'],'next_window_metadata':h['next_window_narrative_metadata_only'],'only_rules_description_and_two_scope_fields_changed':True,'all_42_bound_sources_and_immutable_inputs_unchanged':True,'complete_account_artifact_and_pointer_sha256_unchanged':hashes,'financial_report_first_actual_sha256_unchanged':True,'future_pre_reserve_source_requirement':"In next collect.py copy, assign h['rules']=w['rules'] after h.update before first current reserve; descriptive windows only, monetary kernels unchanged",'financial_or_account_or_publicGET_or_registry_executions':0}
+put(proof,out);print(json.dumps({'passed':True,'narrative_current_windows_refreshed':True,'frozen_account_artifacts_unchanged':len(hashes),'new_evaluations':0}),flush=True)

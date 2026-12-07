@@ -1,0 +1,33 @@
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,hashlib
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261207T144545Z';R=ROOT/'research/experiments/20261207T164046Z'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+assert any('FLOCK' in z and '1673297' in z.split() for z in Path('/proc/locks').read_text().splitlines()) and not(R/'report.json').exists() and not(R/'source_adaptation.json').exists()
+def edit(n,f):
+ q=R/n;s=f(q.read_text());ast.parse(s);q.write_text(s)
+oldmap="{'SMA':0,'candidate':0,'l4h02':6,'fewm':6}";newmap="{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}"
+edit('freeze_signal.py',lambda s:s.replace('.0325','.035').replace("old['prior_confirmation_extremes_evidence']={'path':rel(P/'confirmation_robustness_diagnostic.json')","old['prior_primary_hurdle_evidence']={'path':rel(P/'confirmation_robustness_diagnostic.json')"))
+edit('prepare.py',lambda s:s.replace('PID==1657834','PID==1673297').replace(oldmap,newmap).replace('SMA/C Dec6_12:30..14:30,LF Dec6_14:10..16:10;all4 currentdaily0,C/SMAfund0,LF actualDec6_16negativeBTCfund6each','SMA/C Dec6_14:30..16:30,LF Dec6_16:10..18:10;all4 currentdaily0,C actualDec6_16negativeBTCfund6,SMA/LFfund0'))
+edit('capture_LF_inputs.py',lambda s:s.replace("w['fewm']['expected_funding_records']==w['l4h02']['expected_funding_records']==6","w['fewm']['expected_funding_records']==w['l4h02']['expected_funding_records']==0"))
+s=(R/'signal_units.py').read_text().replace('.0325','.035').replace(oldmap,newmap).replace("read_text().replace('20261207T104114Z',P.name)","read_text().replace('20261207T124345Z',P.name)")
+a="bad['candidate']['expected_funding_records']=6\ntry:assert bad['candidate']['expected_funding_records']==0";b="bad['candidate']['expected_funding_records']=0\ntry:assert bad['candidate']['expected_funding_records']==6";assert s.count(a)==1;s=s.replace(a,b)
+a="badLF['l4h02']['expected_funding_records']=0\ntry:assert badLF['l4h02']['expected_funding_records']==6";b="badLF['l4h02']['expected_funding_records']=6\ntry:assert badLF['l4h02']['expected_funding_records']==0";assert s.count(a)==1;s=s.replace(a,b).replace('missing_LF_funding_rejected','duplicate_LF_funding_rejected').replace("'duplicate_C6_funding_rejected':True","'missing_C6_funding_rejected':True,'duplicate_LF6_funding_rejected':True");ast.parse(s);(R/'signal_units.py').write_text(s)
+edit('definitions.py',lambda s:s.replace("'execution_plan.md','prior_confirmation_surface_reference.json'","'execution_plan.md','prior_confirmation_surface_reference.json','round_work_plan.json'"))
+edit('exports.py',lambda s:s.replace('.0325','.035'))
+s=(R/'collect.py').read_text().replace(oldmap,newmap).replace('.0325','.035')
+old='预定3×3网格：BTC主趋势29日、ROC入场.03、对称退出.005固定；近期确认W1/5/9日，阈值.0025；ETH快速反转ROC期限4/5/6日，阈值.02、退出.0075。';assert s.count(old)==1;s=s.replace(old,'预定3×3网格：')
+s=s.replace("now16=={'candidate':0,'l4h02':6,'fewm':6} and len(flows)==12","now16=={'candidate':6,'l4h02':6,'fewm':6} and len(flows)==6").replace("z['account'] in ['l4h02','fewm'] for z in flows","z['account']=='candidate' for z in flows").replace('single_C_actualDec6_16_not_yet_booked=True','single_C_actualDec6_16_not_yet_booked=False').replace('all3_perp_actualDec6_16_booked_once=False','all3_perp_actualDec6_16_booked_once=True')
+ast.parse(s);(R/'collect.py').write_text(s);assert '近期确认W1/5/9日' not in s
+edit('checks.py',lambda s:s.replace(oldmap,newmap).replace("len(aw['current_own_funding_cashflows'])==12","len(aw['current_own_funding_cashflows'])==6").replace("aw['actualDec6_16_unique_counts']=={'candidate':0,'l4h02':6,'fewm':6}","aw['actualDec6_16_unique_counts']=={'candidate':6,'l4h02':6,'fewm':6}").replace('current_LF_negative_Dec6_16_funding_C_SMA_marks_checked','current_C_negative_Dec6_16_funding_LF_SMA_marks_checked'))
+fixed=['audit_incremental.py','engine_extended.py','engine.py','core391_tail_safe.py','audit_helpers_complete.py','audit_native.py','portfolio.py','observe_fewm.py','market.py'];assert all(sha(R/n)==sha(P/n) for n in fixed)
+def fn(q,n):return ast.dump(next(z for z in ast.parse(q.read_text()).body if isinstance(z,ast.FunctionDef) and z.name==n),include_attributes=False)
+assert fn(R/'audit.py','policy')==fn(P/'audit.py','policy') and all(fn(R/'forward.py',n)==fn(P/'forward.py',n) for n in ['dd','capture_raw']);assert 'simulate' not in {z.name for z in ast.parse((R/'forward.py').read_text()).body if isinstance(z,ast.FunctionDef)}
+for a in ['candidate','l4h02','fewm']:
+ q=R/(a+'_completed_fold_audit_plan.json');d=rd(P/q.name);d.update(round=R.name,recorded_utc=datetime.now(timezone.utc).isoformat(),planned_source_sha256=sha(R/('audit_'+a+'_30day_recovery.py')),unchanged_original_auditor_sha256=sha(R/'audit_incremental.py'));put(q,d)
+contract=rd(P/'next_research_state.json')['next_SMA_rebinding_contract'];assert contract['mode']=='next_marks_only_reuse_real_full88'
+put(R/'source_adaptation.json',{'passed':True,'scope':'Before reserve,BTC29 primaryH.0275/.03/.035 fixedConfirm5H.0025 x ETH4/5/6;all4 daily0,C actualDec6_16ns+1ms negative funding6,SMA/LF0;41 realfirstsources','prior_round':P.name,'new_round':R.name,'frozen_kernels_sha256':{n:sha(R/n) for n in fixed},'all9_original_bytes_unchanged':True,'original_independent_policy_AST_unchanged':True,'SMA_mark_only_prepared_source_templates':contract['template_sources'],'SMA_mark_only_registry_predecessor_only_rebound':True,'SMA_dd_capture_raw_AST_exact':True,'original_Float_SMA65_raw75_25_10bp_preserved':True,'broker_pid':1673297,'prior_report_wording_corrected_before_any_reserve':True,'previous_primaryH0325_results_retained_without_replay':True})
+for f in R.glob('*.py'):ast.parse(f.read_text())
+assert len(list(R.glob('*.py')))==42
+put(R/'source_copy_inventory.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'prior_round':P.name,'scaffold_snapshot_only_final_binding_authoritative':True,'files':{f.name:{'source':str(P/f.name),'current_scaffold_sha256':sha(f)} for f in R.glob('*.py')},'no_financial_or_account_calculations':True})
+(R/'scaffold_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared42 sources;9 money kernels/policy exact;.035 primary hurdle;C negativefund6,LFSMA0;0 calculations',flush=True)
