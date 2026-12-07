@@ -1,0 +1,21 @@
+"""Correct only a legacy derived cashflow alias; never alter a ledger or model result."""
+import copy,hashlib,json
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261207T224441Z';F=ROOT/'.git/automation_proofs'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+m=rd(F/(R.name+'.json'));assert any('FLOCK' in x and str(m['broker_pid']) in x.split() for x in Path('/proc/locks').read_text().splitlines());assert rd(R/'command_receipts/collect.json')['passed']
+path=R/'account_window_verification.json';before=rd(path);before_sha=sha(path);field='own_actualDec6_16_cashflows';old=copy.deepcopy(before[field]);expected=[x for x in before['current_own_funding_cashflows'] if x['actual_settlement_ns']==1796572800001000000]
+guards=[R/'report.json',R/'forward_report.json',R/'forward_state.json']
+for a in ['candidate','l4h02','fewm']:guards.extend((R/(a+'_observation')).rglob('*'));guards.append(ROOT/'research/automation'/(a+'_forward_latest.json'))
+hashes={rel(p):sha(p) for p in guards if p.is_file()};assert sha(R/'report.json')==m['first_financial_report_sha256']
+changed=old!=expected
+if changed:
+ put(R/'derived_cashflow_alias_initial.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'original_verification_sha256':before_sha,'field':field,'initial_value':old,'reason':'Collector legacy alias copied all current flows although their timestamps belong to Dec7_00'})
+ after=copy.deepcopy(before);after[field]=expected;put(path,after)
+else:after=before
+restored=copy.deepcopy(rd(path));restored[field]=old;assert restored==before
+assert len(after['current_own_funding_cashflows'])==len(after['own_actualDec7_00_cashflows'])==12 and all(x['actual_settlement_ns']==1796601600000000000 for x in after['current_own_funding_cashflows']) and all(x['actual_settlement_ns']==1796572800001000000 for x in after[field])
+assert all(sha(ROOT/p)==h for p,h in hashes.items())
+put(R/'derived_funding_alias_verification.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'changed':changed,'only_field_changed':field,'before_verification_sha256':before_sha,'after_verification_sha256':sha(path),'old_alias_rows':len(old),'correct_alias_rows':len(expected),'all_actual_Dec7_rows_preserved':12,'all_financial_reports_ledgers_pointers_unchanged':hashes,'only_derived_metadata_changed':True,'future_source_fix_before_reserve':"In next collect.py copy, filter own_actualDec6_16_cashflows by actual_settlement_ns==1796572800001000000;metadata only,not a new backtest.",'financial_or_account_or_GET_or_registry_executions':0})
+print(json.dumps({'passed':True,'derived_alias_changed':changed,'actual_Dec7_rows_retained':12,'financial_or_account_changes':0}),flush=True)
