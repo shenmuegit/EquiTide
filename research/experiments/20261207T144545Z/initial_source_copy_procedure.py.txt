@@ -1,0 +1,12 @@
+from pathlib import Path
+import ast,hashlib,json
+from datetime import datetime,timezone
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261207T124345Z';R=ROOT/'research/experiments/20261207T144545Z';assert any('FLOCK' in z and '1657834' in z.split() for z in Path('/proc/locks').read_text().splitlines())
+for f in P.glob('*.py'):
+ if f.name in ['bootstrap.py','commands.py']:continue
+ q=R/f.name;assert not q.exists();q.write_text(f.read_text().replace('20261207T104114Z',P.name).replace('BTC_confirmation_W','BTC_primary_H'))
+q=R/'signal_inventory.py';s=q.read_text().replace("axes={'BTC':[1,5,9]","axes={'BTC':[.0275,.03,.0325]").replace("'BTC':'entry_directional_confirmation_lookback_days'","'BTC':'return_hurdle'");ast.parse(s);q.write_text(s)
+q=R/'definitions.py';s=q.read_text().replace(",'full_confirmation_surface_plan.json','full_confirmation_surface_procedure.py.txt'",",'prior_confirmation_surface_reference.json'");ast.parse(s);q.write_text(s)
+sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();fixed=['audit_incremental.py','engine_extended.py','engine.py','core391_tail_safe.py','audit_helpers_complete.py','audit_native.py','portfolio.py','observe_fewm.py','market.py'];assert all(sha(R/n)==sha(P/n) for n in fixed);assert len(list(R.glob('*.py')))==42
+summary=P/'full_confirmation_surface_summary.json';rows=P/'full_confirmation_surface_rows.json';data=json.loads(summary.read_text());assert data['complete27cell_surface'] and sha(rows)==data['rows_sha256'];(R/'prior_confirmation_surface_reference.json').write_text(json.dumps({'recorded_utc':datetime.now(timezone.utc).isoformat(),'summary':str(summary.relative_to(ROOT)),'summary_sha256':sha(summary),'rows':str(rows.relative_to(ROOT)),'rows_sha256':sha(rows),'prior_complete27_actual_confirmation_cells':27,'prior_actual_cost_scenes':81,'prior_frozen_status_counts':data['original_frozen_registry_status_counts'],'prior_allcost_positive_cells':data['allcost_positive_cells'],'scope':'Prior fixed primaryROC29 hurdle.03 confirmation1–9 surface retained as background. Current primary-hurdle variation is a different parameter axis;do not rerun or reclassify the old27.','no_financial_or_account_evaluations':True},ensure_ascii=False,indent=2)+'\n')
+(R/'initial_source_copy_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('Copied42 sources;9 original kernels exact;primaryH.0275/.03/.0325 inventory;prior27 preserved by hash;0 calculations',flush=True)

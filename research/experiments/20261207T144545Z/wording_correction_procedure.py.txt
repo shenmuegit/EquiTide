@@ -1,0 +1,23 @@
+"""Correct one inherited report sentence using the frozen actual axes; no execution replay."""
+import hashlib,json
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261207T144545Z';F=ROOT/'.git/automation_proofs'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+m=rd(F/(R.name+'.json'));assert any('FLOCK' in x and str(m['broker_pid']) in x.split() for x in Path('/proc/locks').read_text().splitlines())
+assert m['native_documentation_receipt']['exit_code']==m['native_monitor_receipt']['exit_code']==0
+p=rd(R/'plan.json');assert p['axes']=={'BTC_primary_H':[0.0275,0.03,0.0325],'ETH_ROC_L':[4,5,6]}
+vpath=R/'wording_correction_verification.json';assert not vpath.exists()
+q=R/'result.md';s=q.read_text();before=sha(q);dv=rd(R/'final_documentation_verification.json');assert dv['passed'] and dv['Chinese_report_sha256']==before
+old='预定3×3网格：BTC主趋势29日、ROC入场.03、对称退出.005固定；近期确认W1/5/9日，阈值.0025；ETH快速反转ROC期限4/5/6日，阈值.02、退出.0075。'
+assert s.count(old)==1;s=s.replace(old,'预定3×3网格：');assert '近期确认W1/5/9日' not in s
+assert 'BTC29日入场H.0275/.03/.0325、对称退出.005，确认5日H.0025' in s
+b=rd(R/'code_binding_before_evaluation.json');assert all(sha(ROOT/x)==h for x,h in {**b['source_sha256'],**b['immutable_source_sha256']}.items())
+assert sha(R/'report.json')==m['first_financial_report_sha256'] and sha(R/'forward_report.json')==m['first_actual_SMA_report_sha256']
+q.write_text(s);after=sha(q);at=datetime.now(timezone.utc).isoformat();dv['initial_actual_Chinese_report_sha256']=before;dv['Chinese_report_sha256']=after
+dv['post_documentation_wording_correction']={'recorded_utc':at,'verification':str(vpath.relative_to(ROOT)),'reason':'Inherited confirmation-window sentence contradicted the already correct frozen primary-threshold axes; only that stale sentence was removed'}
+put(R/'final_documentation_verification.json',dv)
+out={'passed':True,'recorded_utc':at,'before_Chinese_report_sha256':before,'after_Chinese_report_sha256':after,'removed_inherited_sentence':old,'replacement':'预定3×3网格：','actual_frozen_axes':p['axes'],'frozen_BTC_confirmation':'5 days, hurdle .0025','public_procedure':str((R/'wording_correction_procedure.py.txt').relative_to(ROOT)),'public_procedure_sha256':sha(R/'wording_correction_procedure.py.txt'),'all_bound_sources_and_first_actual_reports_unchanged':True,'financial_or_account_or_GET_executions':0,'registry_or_monitor_file_writes':0}
+put(vpath,out);assert rd(R/'final_documentation_verification.json')['Chinese_report_sha256']==sha(q)
+print(json.dumps(out,ensure_ascii=False),flush=True)

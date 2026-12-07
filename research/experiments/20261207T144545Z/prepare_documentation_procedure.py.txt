@@ -1,0 +1,30 @@
+from pathlib import Path
+import ast
+T=Path('research/experiments/20261207T104114Z');R=Path('research/experiments/20261207T144545Z');F=Path('.git/automation_proofs');s=(T/'documentation.py.txt').read_text().replace(T.name,R.name).replace('BTC_confirmation_W','BTC_primary_H').replace("c['W']==5","c['W']==.03")
+s=s.replace("len(r['configs'])==8 and p['expected_counts']['new_native']==2 and p['expected_counts']['new_parents']==6","len(r['configs'])==4 and p['expected_counts']['new_native']==1 and p['expected_counts']['new_parents']==3").replace('len(passed)+len(rejected)==8','len(passed)+len(rejected)==4').replace('len(oldgrid)==3','len(oldgrid)==6')
+s=s.replace("'new_configurations':8","'new_configurations':4").replace("'new_native_simulations':6","'new_native_simulations':3").replace("'new_parent_cost_scenes':18","'new_parent_cost_scenes':9").replace("'new_parents':6","'new_parents':3").replace("'native_simulations':6","'native_simulations':3").replace("'new_native_configurations':2","'new_native_configurations':1").replace("['BTC_primary_H']","['BTC_primary_H']")
+s=s.replace("current={'SMA':0,'candidate':0,'l4h02':0,'fewm':0}","current={'SMA':0,'candidate':0,'l4h02':6,'fewm':6}").replace("len(aw['current_own_funding_cashflows'])==0 and aw['actualDec6_08_unique_counts']=={'candidate':6,'l4h02':6,'fewm':6}","len(aw['current_own_funding_cashflows'])==12 and aw['actualDec6_08_unique_counts']=={'candidate':6,'l4h02':6,'fewm':6} and aw['actualDec6_16_unique_counts']=={'candidate':0,'l4h02':6,'fewm':6}")
+s=s.replace("for z in aw['current_own_funding_cashflows']:assert z['account']=='candidate' and z['actual_settlement_ns']==1796544000000000000","for z in aw['current_own_funding_cashflows']:assert z['account'] in ['l4h02','fewm'] and z['actual_settlement_ns']==1796572800001000000")
+s=s.replace("['source_count']==40","['source_count']==41").replace("'current_bound_first_sources':40","'current_bound_first_sources':41").replace("'current8_actual_fingerprints_must_not_rerun'","'current4_actual_fingerprints_must_not_rerun'").replace("'prior_wider_window_evidence':p['prior_wider_window_evidence']","'prior_wider_window_evidence':p['prior_wider_window_evidence'],'prior_confirmation_extremes_evidence':p['prior_confirmation_extremes_evidence']")
+s=s.replace('6个新父组合计算18个组合成本场景','3个新父组合计算9个组合成本场景').replace('3个只读组合的原状态','6个只读组合的原状态').replace('BTC primary_ROC25/29','BTC primary_ROC25/29')
+a=s.find("text+='\\n本轮实际查阅[Binance官方资金费历史接口说明]")
+if a>=0:
+ b=s.index("';",a)+2;s=s[:a]+s[b:]
+lines=s.splitlines()
+for i,line in enumerate(lines):
+ if line.startswith("text+=f'\\n完整3×3"):
+  paragraph='\n预先固定BTC主趋势ROC29日对称入场H.0275/.03/.0325×ETH ROC4/5/6；BTC退出.005、确认5日H.0025、VW10cap.0275和ETH其余规则不改。完整查重后新增1个H.0325 BTC组件及3个父组合，共4个实际配置，{len(passed)} passed/{len(rejected)} rejected。其他策略组件和6个网格组合已有真实结果只读，连同持有对照共{p["expected_counts"]["read_only_unique_results"]}项旧结果。全部先reserve，1个新原生组件实际计算3个成本场景、3个新父组合9个成本场景，旧组件不重跑；按各自真实lot数量/冲击/资金费/抵押核算后，在共同时间轴相加美元NAV。raw整银行乘数[1,1]、资本3750/15000（初始20:80）、目标875/3500、总本金18750及目标23.3333%不归一化，不转账/再平衡/跨保证金。\n'
+  lines[i]='text+=f'+repr(paragraph)
+ if line.startswith("text+=f'\\n四个原账户各按自己的窗口"):
+  paragraph='\n四个原账户各按自己的窗口续接一次，本轮日决策和成交均0；C/SMA资金费0，L4/FEWM各计入真实1796572800001000000ns（Dec6_16:00:00.001）的6条资金费，共12条。负BTC费率下旧短仓为支出，分别使用自己原数量/现金和每成本场景，支出按1/2/3倍压力、收入不放大，ETH零数量的零现金记录也保存；不能把旧正费率的收入复制或把账户间金额抄用。原数量/desired/手续费/交易与NAV前缀保持，只有各自真实资金费改变现金和累计资金费计数；本金规则不重置，不采用本轮研究参数。SMA仅增加120分钟闭合mark，原Float SMA65/对称1%/raw75:25/10bp及真实full88、full87/86/85/84前缀保持，无日simulate；累计{sv["cumulative_minutes"]}分钟/{sv["complete_days"]}完整天。各永续仍仅1个完整30日折，9项独立折指标和3类故障拒绝，不作180天/六折资格。取得晚于参考时刻，旧延迟shadow单列，与十策略真实报价模拟区分，未下真实订单。\n'
+  lines[i]='text+=f'+repr(paragraph)
+ if line.startswith("text+=f'\\n40份首次真实资金费来源"):
+  line=line.replace('40份','41份').replace('下一窗口待记数','下轮待记数');lines[i]=line
+s='\n'.join(lines)+'\n';needle="adm=rd(R/'trend_horizon_admission.json')";assert s.count(needle)==1
+extra='''assert aw['negative_BTC_short_outflow_and_cost_stress_independently_verified']
+assert all(float(x['own_amount_usdt'])<0 for x in aw['current_own_funding_cashflows'] if x['asset']=='BTC')
+prior=rd(R/'prior_confirmation_surface_reference.json');assert sha(ROOT/prior['summary'])==prior['summary_sha256'] and sha(ROOT/prior['rows'])==prior['rows_sha256'];put(R/'prior_confirmation_surface_reference_verification.json',{'passed':True,'source':prior,'scope':'Prior fixed primaryH.03 surface is background,not coverage of current primary threshold variation','old_status_or_financial_model_updates':0})
+''';s=s.replace(needle,extra+needle)
+s=s.replace('8配置逐项reserve','4配置逐项reserve').replace('2个新BTC组件实际模拟6个成本场景','1个新BTC组件实际模拟3个成本场景').replace('本轮四账户均无新资金费，三永续Dec6_08已各记6条不能重复','本轮LF真实Dec6_16负费率各6条，C/SMA0；Dec6_08三永续已各6不可重复')
+needle="(R/'reproduction.md').write_text(";assert s.count(needle)==1;paragraph='\n此前固定主H.03下的确认窗口1–9日×ETH4/5/6完整27格、81成本场景只作背景引用，原25 passed/2 rejected及主期限等失败保持。本轮变的是主趋势入场阈值，不能把旧确认窗口的正收益范围直接当新轴稳健性证据，也不重复生成旧表或重登记旧配置。\n';s=s.replace(needle,"text=(R/'result.md').read_text();text+="+repr(paragraph)+";(R/'result.md').write_text(text)\n"+needle)
+ast.parse(s);q=F/(R.name+'_documentation.py');assert not q.exists();q.write_text(s);(R/'documentation.py.txt').write_text(s);(R/'prepare_documentation_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('Saved-only primary-threshold4-config documentation prepared;41source negativefund12 and prior27 as background',flush=True)
