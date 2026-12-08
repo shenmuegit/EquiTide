@@ -1,0 +1,33 @@
+"""Saved-only primary-hurdle trade/holding/NAV path comparison, never simulate."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,gzip,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261208T145847Z';rd=lambda p:json.loads(p.read_text());gz=lambda p:json.loads(gzip.decompress(p.read_bytes()));sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();p=rd(R/'plan.json');r=rd(R/'report.json');before=sha(R/'report.json');ref=p['read_only_references'][p['baseline_BTC_native_fingerprint']];old=gz(ROOT/ref['archive']);rows=[]
+for c in r['configs'].values():
+ if c['scope']!='native':continue
+ new=gz(ROOT/c['archive'])
+ for k in ['1','2','3']:
+  a,b=new['scenes'][k],old['scenes'][k];signature=lambda z:[{key:d[key] for key in ['decision_index','signal_available_ts_ns','execution_ts_ns','desired_direction','state_before','state_after']} for d in z['decisions']];x,y=signature(a),signature(b);assert len(x)==len(y)==391;rows.append({'new_fingerprint':c['fingerprint'],'old_fingerprint':ref['fingerprint'],'BTC_primary_H':c['W'],'cost':int(k),'full_NAV_hash_equal':a['summary']['NAV_sha256_f64le']==b['summary']['NAV_sha256_f64le'],'trades_equal':a['trades']==b['trades'],'funding_events_equal':a['funding_events']==b['funding_events'],'state_segments_equal':a['state_segments']==b['state_segments'],'economic_decision_transitions_equal':x==y,'changed_economic_decision_indices':[v['decision_index'] for v,w in zip(x,y) if v!=w],'new_trades':len(a['trades']),'old_trades':len(b['trades']),'new_net_return_pct':a['summary']['net_return_pct'],'old_net_return_pct':b['summary']['net_return_pct']})
+parents=[]
+for c in r['configs'].values():
+ if c['scope']!='parent':continue
+ oldc=next(v for v in r['all_current_grid'].values() if v['W']==.03 and v['K']==c['K']);parents.append({'new_fingerprint':c['fingerprint'],'old_fingerprint':oldc['fingerprint'],'BTC_primary_H':c['W'],'ETH_L':c['K'],'all3cost_full_NAV_equal':all(c['scenes'][k]['NAV_sha256_f64le']==oldc['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']),'cost_metric_deltas':{k:{f:c['scenes'][k][f]-oldc['scenes'][k][f] for f in ['net_return_pct','max_drawdown_pct','sharpe_365','calmar']} for k in ['1','2','3']}})
+prior=rd(R/'previous_primary_H005625_controls.json');assert prior['planned_before_any_current_reserve'];expanded=[];oldtuples=set();cache={}
+def old_config(report,fp,report_sha=None):
+ if report_sha is not None:assert sha(ROOT/report)==report_sha
+ if report not in cache:cache[report]=rd(ROOT/report)
+ return next(v for v in cache[report]['configs'].values() if v['fingerprint']==fp)
+for ref in p['read_only_references'].values():
+ oc=old_config(ref['report'],ref['fingerprint'],ref['report_sha256']);oldtuples.add(tuple(oc['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']))
+for c in r['configs'].values():
+ control=next(x for x in prior['controls'] if x['scope']==c['scope'] and x['K']==c['K']);oc=old_config(control['report'],control['fingerprint'],control['report_sha256']);oldtuples.add(tuple(oc['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']));comparison=[]
+ if c['scope']=='native':na,oa=gz(ROOT/c['archive']),gz(ROOT/control['archive'])
+ for k in ['1','2','3']:
+  z={'cost':int(k),'full_NAV_hash_equal':c['scenes'][k]['NAV_sha256_f64le']==oc['scenes'][k]['NAV_sha256_f64le'],'saved_metric_deltas':{f:c['scenes'][k][f]-oc['scenes'][k][f] for f in ['net_return_pct','max_drawdown_pct','sharpe_365','calmar']}}
+  if c['scope']=='native':
+   aa,bb=na['scenes'][k],oa['scenes'][k];sig=lambda ds:[{f:v[f] for f in ['decision_index','signal_available_ts_ns','execution_ts_ns','desired_direction','state_before','state_after']} for v in ds];sx,sy=sig(aa['decisions']),sig(bb['decisions']);z.update(trades_equal=aa['trades']==bb['trades'],funding_events_equal=aa['funding_events']==bb['funding_events'],state_segments_equal=aa['state_segments']==bb['state_segments'],economic_decision_transitions_equal=sx==sy,changed_economic_decision_indices=[a['decision_index'] for a,b in zip(sx,sy) if a!=b])
+  else:z['parent_has_no_separate_order_or_trade_ledger']=True
+  comparison.append(z)
+ expanded.append({'new_fingerprint':c['fingerprint'],'old_fingerprint':oc['fingerprint'],'scope':c['scope'],'ETH_L':c['K'],'counterpart_primary_H':.005625,'all3cost_NAV_equal':all(x['full_NAV_hash_equal'] for x in comparison),'cost_rows':comparison})
+newtuples={tuple(c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']) for c in r['configs'].values()};expanded_aliases=sum(tuple(c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']) in oldtuples for c in r['configs'].values());expanded_effective=len(newtuples-oldtuples)
+a=rd(R/'NAV_alias_inventory.json');aliases=sum(len(v['new_names']) for v in a['groups'] if v['old_fingerprints']);effective=sum(not v['old_fingerprints'] for v in a['groups']);assert len(rows)==3*p['expected_counts']['new_native'] and len(parents)==p['expected_counts']['new_parents'] and sha(R/'report.json')==before;out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'native_cost_ledger_comparisons':rows,'parent_configuration_comparisons':parents,'new_configurations_matching_predeclared_old_NAV_paths':aliases,'new_effective_NAV_paths_beyond_these_old_controls':effective,'distinct_new_set_NAV_paths':a['distinct_allcost_NAV_paths'],'comparison_scope_not_global_historical_NAV_search':True,'additional_saved_counterpart_controls':expanded,'counterpart_primary_H':.005625,'new_configuration_aliases_including_counterpart_controls':expanded_aliases,'new_effective_paths_beyond_all_predeclared_controls':expanded_effective,'extra_comparison_was_predeclared_before_reserve':True,'prior_confirmation_extremes_evidence':p['prior_confirmation_extremes_evidence'],'original_report_sha256':before,'new_financial_or_account_or_GET_executions':0};(R/'confirmation_path_verification.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print(json.dumps({'passed':True,'native_cost_ledger_comparisons':len(rows),'parent_comparisons':len(parents),'old_aliased_configurations':aliases,'new_effective_paths':effective,'report_unchanged':True}),flush=True)
