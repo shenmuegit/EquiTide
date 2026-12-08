@@ -1,0 +1,3 @@
+固定cwd /home/desktop/Documents/Codex/EquiTide；实际命令、UTC、stdout及原生退出码见command_receipts与procedure。同步main→完整bootstrap/inventory→prepare真实资金费源和cachedfull89→capture_inputs→freeze/signal_units/admission→bind→4项reserve→evaluate/audit/exports/finish一次→原L4/FEWM/C/SMA各一次，仅mark，不重复午夜资金费/日决策→review/archive/registry/collect/nextfund/retain/transport/checks→只读比较/新资金费首次GET溯源/中文报告/CSV无损gzip→final_review→同原锁系统python3两项监控→封存→main非强制commit/push→逐远端核验→释放原锁→按已提交相同SHA仅清理本轮可重建私有源。新08资金费仅保存来源及下轮待记元数据，不提前现金流或账户计算；来源数量必须按真实entries派生。
+
+初次保存结果复核之后，执行 window_label_correction_procedure.py.txt 中的只读派生文案更正：从 account_windows.json 生成实际UTC窗口，原错误文案、前后SHA和初次文档核验/源文件保留；金融报告、原账户及绑定代码完全不变，未重算任何场景。

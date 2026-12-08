@@ -1,0 +1,29 @@
+"""Correct one derived Chinese window label after saved-result review; never simulate."""
+from pathlib import Path
+from datetime import datetime,timezone
+import hashlib,json
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261208T044946Z';F=ROOT/'.git/automation_proofs';master=F/(R.name+'.json');rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+d=rd(master);b=rd(R/'code_binding_before_evaluation.json');w=rd(R/'account_windows.json');assert d['native_documentation_receipt']['exit_code']==0 and any('FLOCK' in x and str(d['broker_pid']) in x.split() for x in Path('/proc/locks').read_text().splitlines())
+guard={**b['source_sha256'],**b['immutable_source_sha256']}
+for name in ['report.json','forward_report.json','forward_state.json']:guard[rel(R/name)]=sha(R/name)
+for account in ['candidate','l4h02','fewm']:
+ p=ROOT/'research/automation'/f'{account}_forward_latest.json';guard[rel(p)]=sha(p);pt=rd(p)
+ for key in ['state','report','delta','complete']:assert sha(ROOT/pt[key])==pt[key+'_sha256'];guard[pt[key]]=pt[key+'_sha256']
+assert all(sha(ROOT/p)==h for p,h in guard.items()) and sha(R/'report.json')==d['first_financial_report_sha256'] and sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256']
+report=R/'result.md';text=report.read_text();before=sha(report);prefix='四个原账户各续接一次：本轮SMA/C ';suffix='，全部只追加闭合分钟估值';assert text.count(prefix)==text.count(suffix)==1
+lo=text.index(prefix);hi=text.index(suffix,lo);old=text[lo:hi];assert old=='四个原账户各续接一次：本轮SMA/C Dec7_00:30..02:30，L4/FEWM Dec7_02:10..04:10'
+assert [w['SMA'][k] for k in ['start_utc','cutoff_utc']]==[w['candidate'][k] for k in ['start_utc','cutoff_utc']]
+assert [w['l4h02'][k] for k in ['start_utc','cutoff_utc']]==[w['fewm'][k] for k in ['start_utc','cutoff_utc']]
+new='四个原账户各续接一次：本轮SMA/C '+str([w['SMA'][k] for k in ['start_utc','cutoff_utc']])+'，L4/FEWM '+str([w['l4h02'][k] for k in ['start_utc','cutoff_utc']])+'（均为UTC）'
+original=R/'final_documentation_before_window_label_correction.json';assert not original.exists();original.write_bytes((R/'final_documentation_verification.json').read_bytes());assert rd(original)['Chinese_report_sha256']==before
+(R/'documentation_initial_procedure.py.txt').write_bytes((F/(R.name+'_documentation.py')).read_bytes())
+report.write_text(text[:lo]+new+text[hi:]);assert report.read_text()==text.replace(old,new) and old not in report.read_text()
+proof={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'cause':'One appended prose sentence reused predecessor window labels; actual account table, books and money were already correct','before_Chinese_report_sha256':before,'after_Chinese_report_sha256':sha(report),'old_span':old,'corrected_span':new,'oracle':rel(R/'account_windows.json'),'oracle_sha256':sha(R/'account_windows.json'),'initial_documentation_verification':rel(original),'initial_documentation_verification_sha256':sha(original),'initial_executed_documentation_source':rel(R/'documentation_initial_procedure.py.txt'),'initial_executed_documentation_source_sha256':sha(R/'documentation_initial_procedure.py.txt'),'original_native_documentation_receipt':d['native_documentation_receipt'],'source_and_account_hashes_checked_unchanged':len(guard),'first_financial_and_SMA_reports_unchanged':True,'financial_or_account_or_publicGET_evaluations':0}
+dest=R/'report_window_label_correction.json';put(dest,proof)
+for name in ['final_documentation_verification.json','final_readonly_review.json']:
+ p=R/name;v=rd(p);assert v['passed'];v.update(Chinese_report_sha256=sha(report),derived_window_label_correction={'path':rel(dest),'sha256':sha(dest),'checked_after_initial_native_review':True});put(p,v)
+for name in ['next_research_admission_requirements.json','next_round_account_rebinding_requirements.json']:
+ p=R/name;v=rd(p);v['next_documentation_window_labels_must_derive_from_account_windows_not_copy_prior_literals']=True;put(p,v)
+p=R/'reproduction.md';p.write_text(p.read_text()+'\n初次保存结果复核之后，执行 window_label_correction_procedure.py.txt 中的只读派生文案更正：从 account_windows.json 生成实际UTC窗口，原错误文案、前后SHA和初次文档核验/源文件保留；金融报告、原账户及绑定代码完全不变，未重算任何场景。\n')
+assert all(sha(ROOT/p)==h for p,h in guard.items()) and rd(R/'final_documentation_verification.json')['Chinese_report_sha256']==sha(report)
+(R/'window_label_correction_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'passed':True,'old_span_preserved':old,'corrected_span':new,'guarded_sources_and_books_unchanged':len(guard),'new_financial_or_account_or_GET_calls':0},ensure_ascii=False),flush=True)
