@@ -1,65 +1,103 @@
-# USDT 量化研究
+# EquiTide
 
-BTC/ETH 每两小时自动研究、查重、三项验证与结果推送，见[定时研究任务](research/automation/README.md)。所有代码和研究结果统一维护在 `main`，本地和远端均只保留这一分支。
+**BTC / ETH 量化研究、历史回测与前向模拟。**
 
-Python 3.12、NautilusTrader 2.0.0rc5、PostgreSQL，以及 `web/` 下的 React、TypeScript、Vite 单页。当前提供历史买入分析页面、研究、回测与任务 API。自动交易和实盘管理尚未通过验收。
+EquiTide 为每轮因子实验预登记参数和评估标准，保存数据版本与成本后回测结果，并用 Binance 现货公开报价跟踪固定策略的虚拟资金表现。
 
-`Freqtrade/` 是上游 Freqtrade 的 Git 子模块；克隆本仓库时使用 `git clone --recurse-submodules`。`freqtrade_trial/` 保存 BTC/USDT 15 分钟线的指标策略、回测结果和未来数据偏差检查结果。
+**[在线监控台](https://equitide-monitor.shenmuegm.chatgpt.site/)** · [快速开始](#快速开始) · [研究流程](#研究流程) · [仓库结构](#仓库结构)
 
-## 启动
+## 快速开始
 
-Linux 安装 Docker Compose 后，在项目目录运行：
+监控台的「策略研究」展示同一回测区间、同一初始本金下的净收益、最大回撤和三档成本结果。「模拟盘」展示 N01–N10 冻结策略的净值、持仓、虚拟成交和观察进度。
 
-```sh
+### 在本地运行历史分析
+
+本地启动需要 Git 和 Docker Compose。以下命令适用于 Linux。
+
+```bash
+git clone https://github.com/shenmuegit/EquiTide.git
+cd EquiTide
 docker compose up -d --build
 ```
 
-页面位于 <http://127.0.0.1:5178>，API 位于 <http://127.0.0.1:8000>，接口文档位于 <http://127.0.0.1:8000/docs>。计算在独立进程执行，记录保存在 PostgreSQL，行情和结果保存在 `data/`。数据库使用 Compose 的 `postgres` 卷；重启不会清空记录。页面与 API 端口分别可用 `USDT_QUANT_PORT`、`USDT_QUANT_API_PORT` 修改。
+| 入口 | 用途 |
+| --- | --- |
+| [历史建仓分析](http://127.0.0.1:5178/) | 按北京时间选取历史建仓时点，查看当时的策略判断（M1）及随后 24 小时的基准回放（B0） |
+| [API 文档](http://127.0.0.1:8000/docs) | 提交研究和回测，查询数据覆盖、任务状态及结果 |
+| [本地监控页](http://127.0.0.1:5178/monitor.html) | 使用公开数据源查看研究和模拟盘记录 |
 
-页面只需选择历史买入日期和小时（北京时间）。系统自动确定数据版本、资金、成本及研究参数，分别展示 M1 当时的判断和 B0 随后 24 小时基于历史数据的模拟回放；分析记录来自真实任务，支持深浅模式和手机布局。
+Compose 启动 Web、FastAPI 和 PostgreSQL。任务在独立进程执行，任务记录写入 PostgreSQL，行情和计算产物存放在 `data/`。端口可通过 `USDT_QUANT_PORT` 和 `USDT_QUANT_API_PORT` 调整。提交历史分析需先[准备覆盖所选时点的数据](#行情与复现)。
 
-本地 Python 开发：
+## 研究流程
 
-```sh
-uv sync --locked
-uv run --locked python checks/nautilus_v2.py
+1. **登记配置。** 在回测前固定信号规则、参数、资金权重、数据区间和通过标准。登记簿按完整配置查重，并为每个参数或权重变体保留记录。
+2. **按时间验证。** 使用滚动或扩展窗口检验样本外表现。模型仅用当时可得的训练数据拟合，并剔除跨窗重叠或尚未成熟的标签。报告保留各窗口结果，并用连续样本外净值计算整体回撤。
+3. **检验参数与成本。** 比较相邻参数，并测试 1×、2×、3× 成本情景。各实验披露手续费、价差、滑点和成交量相关冲击的口径。永续及空头研究另按适用范围记录资金费、借币和保证金约束。
+4. **保存结果。** 每轮在 `research/experiments/<UTC轮次>/` 保留配置、数据来源与哈希、`report.json`、中文结论和复现命令。盈利、亏损及受阻的尝试均留档。
+
+历史报告中的 `passed` 表示该配置满足当轮历史筛选条件。反复用于选策略的历史区间仍属于研究样本，前向表现从账户启动时起独立评估。[定时研究流程](research/automation/README.md) · [回测报告示例](research/experiments/20261012T035429Z/result.md)
+
+## 前向模拟
+
+N01–N10 按选定的历史通过榜冻结，每组从 **2,000 USDT** 虚拟资金起步，独立记录 1×、2×、3× 成本情景。信号取已闭合的 UTC 日线，虚拟成交使用当轮收到的买卖报价。停机期间保留观察缺口，恢复后从上次有效账本继续。
+
+验证目标为 **180 天，分为六个连续的 30 天窗口**。研究和模拟盘各有独立的定时任务。监控台的账户净值和采样回撤以已保存的报价观察为准。[冻结计划](research/paper10/top10/plan.json) · [模拟盘运行与重放](research/paper10/README.md) · [监控数据说明](research/monitor/README.md)
+
+## 仓库结构
+
+| 路径 | 职责 |
+| --- | --- |
+| [`src/usdt_quant/`](src/usdt_quant/) | 行情采集与标准化、因子研究、NautilusTrader 回测、FastAPI 和任务进程 |
+| [`research/automation/`](research/automation/) | 策略登记、查重与定时研究约定 |
+| [`research/experiments/`](research/experiments/) | 可追溯的策略配置、回测报告及复现证据 |
+| [`research/paper10/`](research/paper10/) | 冻结的前向模拟计划、账户账本、执行及重放 |
+| [`research/monitor/`](research/monitor/) · [`web/`](web/) | 监控快照、公开监控台和本地分析界面 |
+| [`checks/`](checks/) | 数据、回测、账户、登记及前端检查 |
+| [`freqtrade_trial/`](freqtrade_trial/) | 基于 Freqtrade 的 BTC/USDT 15 分钟策略实验 |
+
+## 本地开发
+
+本地开发使用 Python 3.12、uv 和 Node.js 24。后端依赖由 `uv.lock` 固定，前端使用 React、TypeScript 和 Vite。
+
+```bash
+uv sync --locked --python 3.12
 uv run --locked python checks/data.py
 uv run --locked python checks/backtest.py
 uv run --locked python checks/research.py
-uv run --locked python checks/execution.py
+python3 checks/strategy_registry.py
+npm --prefix web ci
+npm --prefix web run build
 ```
 
-运行 API 前设置 `DATABASE_URL`（PostgreSQL 连接地址），以及可选的 `USDT_QUANT_DATA_ROOT`（默认项目 `data/`）。启动 `uv run --locked uvicorn usdt_quant.api:app --host 127.0.0.1 --port 8000`。`checks/runs.py` 使用 `DATABASE_URL` 检验真实 HTTP、数据库与计算进程。
+### 行情与复现
 
-## 数据和研究
+历史采集支持 Binance 和 OKX 的 BTC、ETH。以下示例获取 Binance BTC 研究数据，包含起点并排除终点。
 
-```sh
-uv run --locked python -m usdt_quant.data history --exchange binance --base BTC --start 2026-07-18T00:00:00Z --end 2026-09-16T00:00:00Z
-uv run --locked python -m usdt_quant.data forward --exchange binance --base BTC --duration 60
+```bash
+uv run --locked python -m usdt_quant.data history --exchange binance --base BTC \
+  --start 2026-07-18T00:00:00Z --end 2026-09-16T00:00:00Z
 ```
 
-平台可选 `binance`、`okx`，标的可选 `BTC`、`ETH`。原始响应在 `data/raw/`，规范数据在 `data/normalized/`，字段覆盖与缺口在 `data/coverage/`。OKX 手动导入入口为 `python -m usdt_quant.data import-okx --help`。
+使用 Compose 时，可将上述命令的 `uv run --locked python` 换成 `docker compose exec api python`。原始响应、标准化 Parquet 和覆盖报告分别存放在 `data/raw/`、`data/normalized/` 和 `data/coverage/`。提交历史分析前，可在 API 的 `GET /api/coverage` 查看可用数据版本及缺口。
 
-仓库只保存代码与轻量验证结果；`data/raw/`、`data/normalized/`、`data/research/` 和 `data/runs/` 中的历史数据及生成结果留在本地，可按本文命令重新获取或生成。
+用 `uv run --locked python -m usdt_quant.data import-okx --help` 查看 OKX 离线导入选项。复现历史回测时，使用原报告指定的数据版本、参数文件和命令。
 
-回测参数包含全部投入资金、数量、单腿费用、执行成本、决策间隔和持有期限，并随结果保存。单次研究使用预先登记的训练、验证、测试边界；跨边界或尚未成熟的标签被剔除，预处理只在训练段拟合。已有研究配置可从命令行复现：
+下面的命令用保存的报价和账本离线核验 N01–N10 的首轮观察。[首轮观察报告](research/paper10/top10/observations/20261206T054925275557Z/result.md)
 
-```sh
-uv run --locked python -m usdt_quant.research --data-dir <数据版本目录> --output-dir <结果目录> --config-json <配置文件>
+```bash
+python3 research/paper10/run.py --reproduce 20261206T054925275557Z
 ```
 
-## 已验证范围
+手动启动 API 前，设置 `DATABASE_URL` 指向 PostgreSQL。可选的 `USDT_QUANT_DATA_ROOT` 默认为项目下的 `data/`。
 
-前端已通过 `npm --prefix web run build` 和 `node --experimental-transform-types checks/frontend_api.mjs`；真实浏览器提交分析、读取结果及缺数据提示已验证。
+```bash
+uv run --locked uvicorn usdt_quant.api:app --host 127.0.0.1 --port 8000
+```
 
-双腿核算、数据导入、回测与研究的最小检查，以及 HTTP—数据库—计算进程链路均有可运行检查。Binance 已取得 BTC/ETH 基础样本和 BTC 60 天样本；OKX 两币旧成功样本可追溯到原始响应，但结算标记价缺失，不能给出精确资金费账目。
+复现 Freqtrade 实验时，单独运行 `git submodule update --init Freqtrade`。
 
-F01–F12 语义已实现。最新 BTC 60 天数据中 F08/F09/F10/F11 有样本，F05/F12 因真实历史输入缺失保持空值；模型当前仅纳入训练覆盖率 ≥98% 的 F01/F02/F03/F04/F06/F07/F10。示例 M1 预测净收益约 -2.3213 USDT，B0 强制 24 小时回放净损益为 -2.69014786 USDT。
+## 能力边界
 
-原生执行能力检查在 Windows 和 Linux 上得到一致结果：同一 Venue 注册两个执行客户端会被拒绝；单个 MARGIN 账户将现货作为保证金持仓处理，不形成现金现货库存，CASH 账户则拒绝永续。原生部分成交、拒单和停止后仍有持仓的事件已复现，但项目的异常处置与前向双腿执行尚未通过。见[执行检查](checks/execution.py)、[Windows 结果](data/execution/native_rc5.json)和[Linux 结果](data/execution/linux_native_rc5.json)。
+本仓库面向研究、回测和虚拟资金模拟。模拟盘使用 Binance 公开行情，真实订单执行、交易所账户级费用和保证金处置仍待独立验证。历史盘口、结算标记价等字段缺失时，以对应数据版本的覆盖报告和实验限制为准。[策略与因子设计](usdt_quant_strategy_factor_research.md) · [工程验收记录](docs/superpowers/plans/2026-09-16-usdt-project-build.md)
 
-前向采集目前只验证到公共 OI；[原生日志](data/execution_probe.log)记录了 Binance 现货和永续 WebSocket 的连接超时，节点未进入策略启动阶段。实时盘口、成交与断档恢复仍未验收。总计划任务 6/7 尚未通过；独立美元锚、实际账户费用/保证金规则与真实交易仍未验证。
-
-Linux 容器已通过上述检查和 `checks/runs.py`；重启 Compose 后任务和完整报告保持一致。Linux 60 秒前向采集仍未收到原生行情事件，见[实际覆盖](data/forward/binance_BTC_1789551258/coverage.json)。
-
-实施进度只维护在 [总计划](docs/superpowers/plans/2026-09-16-usdt-project-build.md)。
+代码和研究证据统一维护在 `main`。定时任务的工作目录与并发约定分别见 [AGENTS.md](AGENTS.md) 和[研究任务约定](research/automation/task.md)。
