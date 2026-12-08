@@ -1,18 +1,47 @@
-# EquiTide
+<h1 align="center"><img src="docs/assets/equitide.svg" width="960" alt="EquiTide · BTC / ETH 量化研究"></h1>
 
-**BTC / ETH 量化研究、历史回测与前向模拟。**
+<p align="center">
+  <strong><a href="https://equitide-monitor.shenmuegm.chatgpt.site/">在线监控台 ↗</a></strong> ·
+  <a href="#回测示例">回测示例</a> ·
+  <a href="#本地运行">本地运行</a>
+</p>
 
-EquiTide 为每轮因子实验预登记参数和评估标准，保存数据版本与成本后回测结果，并用 Binance 现货公开报价跟踪固定策略的虚拟资金表现。
+EquiTide 研究 BTC 和 ETH 策略在支付交易成本后的收益与回撤。每轮实验先登记信号规则与参数，再按时间窗口回测。入选配置随后使用 Binance 现货买卖报价和虚拟资金进行[前向模拟](#前向模拟)。
 
-**[在线监控台](https://equitide-monitor.shenmuegm.chatgpt.site/)** · [快速开始](#快速开始) · [研究流程](#研究流程) · [仓库结构](#仓库结构)
+## 回测示例
 
-## 快速开始
+**N01** 的初始资金为 2,000 USDT，BTC 占 45%，ETH 占 55%。两币均以 15 日收盘通道和指数移动平均线（EMA）确认入场，BTC 另要求成交额达到前 40 日均额的 1.1 倍。以下为 2026 年 3 月 18 日至 9 月 14 日的样本外回测。
 
-监控台的「策略研究」展示同一回测区间、同一初始本金下的净收益、最大回撤和三档成本结果。「模拟盘」展示 N01–N10 冻结策略的净值、持仓、虚拟成交和观察进度。
+<p>
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/assets/n01-folds-compact.svg">
+    <img src="docs/assets/n01-folds.svg" width="760" alt="N01 历史回测的六个 30 天窗口。三倍成本下依次为 +4.11%、−0.08%、−1.78%、+4.33%、−2.26%、+26.88%。">
+  </picture>
+</p>
 
-### 在本地运行历史分析
+| 成本情景 | 累计净收益 | 最大回撤 |
+| --- | ---: | ---: |
+| 1× | +33.61% | 8.84% |
+| 2× | +32.91% | 9.02% |
+| 3× | +32.21% | 9.20% |
 
-本地启动需要 Git 和 Docker Compose。以下命令适用于 Linux。
+三倍成本下，前 150 天累计收益为 **+4.20%**，最后 30 天为 **+26.88%**。表中回撤按连续的分钟净值采样计算。同一段历史中，十个入选配置只产生了两条不同的净值曲线。[原始报告与逐窗结果](research/experiments/20261012T035429Z/result.md) · [N01 完整配置](research/experiments/20261012T035429Z/specs/budgetcombo_2026_BTC0.45_ETH0.55_entry0.0075.json)
+
+## 前向模拟
+
+N01–N10 自 2026 年 12 月 6 日起分别建账，每个主账户初始 **2,000 USDT**，并行记录两倍、三倍成本情景。策略在 UTC 日线收盘后计算信号，按观察当时的 Binance 公开报价模拟成交。账本跨轮累计现金、币数、手续费和盈亏，采样中断会留下时间缺口。
+
+监控台「模拟盘」显示实际观察时长、持仓和净值，回撤按保存的报价观察点计算。前向评审目标为六个连续的 30 天窗口。[冻结计划](research/paper10/top10/plan.json) · [当前账户状态](research/paper10/top10/state.json) · [逐轮账本](research/paper10/top10/observations/)
+
+用下面的命令离线重放首轮观察，核对原始报价、虚拟成交与期末余额。[首轮观察报告](research/paper10/top10/observations/20261206T054925275557Z/result.md)
+
+```bash
+python3 research/paper10/run.py --reproduce 20261206T054925275557Z
+```
+
+## 本地运行
+
+在装有 Git 和 Docker Compose 的 Linux 环境中启动本地分析页面、FastAPI 和 PostgreSQL。
 
 ```bash
 git clone https://github.com/shenmuegit/EquiTide.git
@@ -20,44 +49,23 @@ cd EquiTide
 docker compose up -d --build
 ```
 
-| 入口 | 用途 |
+| 本地入口 | 用途 |
 | --- | --- |
-| [历史建仓分析](http://127.0.0.1:5178/) | 按北京时间选取历史建仓时点，查看当时的策略判断（M1）及随后 24 小时的基准回放（B0） |
-| [API 文档](http://127.0.0.1:8000/docs) | 提交研究和回测，查询数据覆盖、任务状态及结果 |
-| [本地监控页](http://127.0.0.1:5178/monitor.html) | 使用公开数据源查看研究和模拟盘记录 |
+| [历史建仓分析](http://127.0.0.1:5178/) | 选择北京时间的历史建仓时点，查看当时的模型判断（M1）和随后 24 小时的基准回放（B0） |
+| [只读监控页](http://127.0.0.1:5178/monitor.html) | 浏览公开研究排名、模拟盘账本和运行记录 |
+| [API 文档](http://127.0.0.1:8000/docs) | 查询数据覆盖、提交研究或回测、读取任务报告 |
 
-Compose 启动 Web、FastAPI 和 PostgreSQL。任务在独立进程执行，任务记录写入 PostgreSQL，行情和计算产物存放在 `data/`。端口可通过 `USDT_QUANT_PORT` 和 `USDT_QUANT_API_PORT` 调整。提交历史分析需先[准备覆盖所选时点的数据](#行情与复现)。
+历史建仓分析需要覆盖所选时点的行情文件。以下示例在 API 容器内采集 Binance BTC 历史数据，时间区间含起点、排除终点。完成后可用 `GET /api/coverage` 检查缺口。
 
-## 研究流程
+```bash
+docker compose exec api python -m usdt_quant.data history --exchange binance --base BTC \
+  --start 2026-07-18T00:00:00Z --end 2026-09-16T00:00:00Z
+```
 
-1. **登记配置。** 在回测前固定信号规则、参数、资金权重、数据区间和通过标准。登记簿按完整配置查重，并为每个参数或权重变体保留记录。
-2. **按时间验证。** 使用滚动或扩展窗口检验样本外表现。模型仅用当时可得的训练数据拟合，并剔除跨窗重叠或尚未成熟的标签。报告保留各窗口结果，并用连续样本外净值计算整体回撤。
-3. **检验参数与成本。** 比较相邻参数，并测试 1×、2×、3× 成本情景。各实验披露手续费、价差、滑点和成交量相关冲击的口径。永续及空头研究另按适用范围记录资金费、借币和保证金约束。
-4. **保存结果。** 每轮在 `research/experiments/<UTC轮次>/` 保留配置、数据来源与哈希、`report.json`、中文结论和复现命令。盈利、亏损及受阻的尝试均留档。
+<details>
+<summary><strong>本地开发与检查</strong></summary>
 
-历史报告中的 `passed` 表示该配置满足当轮历史筛选条件。反复用于选策略的历史区间仍属于研究样本，前向表现从账户启动时起独立评估。[定时研究流程](research/automation/README.md) · [回测报告示例](research/experiments/20261012T035429Z/result.md)
-
-## 前向模拟
-
-N01–N10 按选定的历史通过榜冻结，每组从 **2,000 USDT** 虚拟资金起步，独立记录 1×、2×、3× 成本情景。信号取已闭合的 UTC 日线，虚拟成交使用当轮收到的买卖报价。停机期间保留观察缺口，恢复后从上次有效账本继续。
-
-验证目标为 **180 天，分为六个连续的 30 天窗口**。研究和模拟盘各有独立的定时任务。监控台的账户净值和采样回撤以已保存的报价观察为准。[冻结计划](research/paper10/top10/plan.json) · [模拟盘运行与重放](research/paper10/README.md) · [监控数据说明](research/monitor/README.md)
-
-## 仓库结构
-
-| 路径 | 职责 |
-| --- | --- |
-| [`src/usdt_quant/`](src/usdt_quant/) | 行情采集与标准化、因子研究、NautilusTrader 回测、FastAPI 和任务进程 |
-| [`research/automation/`](research/automation/) | 策略登记、查重与定时研究约定 |
-| [`research/experiments/`](research/experiments/) | 可追溯的策略配置、回测报告及复现证据 |
-| [`research/paper10/`](research/paper10/) | 冻结的前向模拟计划、账户账本、执行及重放 |
-| [`research/monitor/`](research/monitor/) · [`web/`](web/) | 监控快照、公开监控台和本地分析界面 |
-| [`checks/`](checks/) | 数据、回测、账户、登记及前端检查 |
-| [`freqtrade_trial/`](freqtrade_trial/) | 基于 Freqtrade 的 BTC/USDT 15 分钟策略实验 |
-
-## 本地开发
-
-本地开发使用 Python 3.12、uv 和 Node.js 24。后端依赖由 `uv.lock` 固定，前端使用 React、TypeScript 和 Vite。
+后端使用 Python 3.12 和 uv，前端使用 Node.js 24、React、TypeScript 和 Vite。
 
 ```bash
 uv sync --locked --python 3.12
@@ -69,35 +77,21 @@ npm --prefix web ci
 npm --prefix web run build
 ```
 
-### 行情与复现
+手动启动 API 前设置 PostgreSQL 连接地址 `DATABASE_URL`，然后运行 `uv run --locked uvicorn usdt_quant.api:app --host 127.0.0.1 --port 8000`。任务记录写入 PostgreSQL。行情与计算产物保存在 `data/`，可通过 `USDT_QUANT_DATA_ROOT` 指定其他位置。Compose 的页面与 API 端口分别由 `USDT_QUANT_PORT`、`USDT_QUANT_API_PORT` 指定。
 
-历史采集支持 Binance 和 OKX 的 BTC、ETH。以下示例获取 Binance BTC 研究数据，包含起点并排除终点。
+历史采集支持 Binance 和 OKX 的 BTC、ETH。OKX 离线导入选项见 `uv run --locked python -m usdt_quant.data import-okx --help`。运行 [Freqtrade 指标实验](freqtrade_trial/)前，先执行 `git submodule update --init Freqtrade`。
 
-```bash
-uv run --locked python -m usdt_quant.data history --exchange binance --base BTC \
-  --start 2026-07-18T00:00:00Z --end 2026-09-16T00:00:00Z
-```
+</details>
 
-使用 Compose 时，可将上述命令的 `uv run --locked python` 换成 `docker compose exec api python`。原始响应、标准化 Parquet 和覆盖报告分别存放在 `data/raw/`、`data/normalized/` 和 `data/coverage/`。提交历史分析前，可在 API 的 `GET /api/coverage` 查看可用数据版本及缺口。
+## 研究与证据
 
-用 `uv run --locked python -m usdt_quant.data import-okx --help` 查看 OKX 离线导入选项。复现历史回测时，使用原报告指定的数据版本、参数文件和命令。
+每个参数和权重组合先登记，再按时间顺序验证，并与相邻参数及三档成本情景比较。每轮都保存数据来源、逐窗结果和通过或淘汰的理由。报告中的 `passed` 表示满足当轮历史筛选标准。历史区间被多次用于研究时，独立验证依赖之后采集的前向记录。
 
-下面的命令用保存的报价和账本离线核验 N01–N10 的首轮观察。[首轮观察报告](research/paper10/top10/observations/20261206T054925275557Z/result.md)
+| 要查的内容 | 仓库入口 |
+| --- | --- |
+| 因子定义、行情覆盖与执行假设 | [策略与因子设计](usdt_quant_strategy_factor_research.md) · [采集与回测代码](src/usdt_quant/) |
+| 参数如何登记、结果如何判定 | [研究约定](research/automation/task.md) · [历轮实验](research/experiments/) |
+| 虚拟成交如何计费、账本如何重放 | [模拟盘说明](research/paper10/README.md) |
+| 网页取数、刷新和校验方式 | [监控说明](research/monitor/README.md) · [前端实现](web/) |
 
-```bash
-python3 research/paper10/run.py --reproduce 20261206T054925275557Z
-```
-
-手动启动 API 前，设置 `DATABASE_URL` 指向 PostgreSQL。可选的 `USDT_QUANT_DATA_ROOT` 默认为项目下的 `data/`。
-
-```bash
-uv run --locked uvicorn usdt_quant.api:app --host 127.0.0.1 --port 8000
-```
-
-复现 Freqtrade 实验时，单独运行 `git submodule update --init Freqtrade`。
-
-## 能力边界
-
-本仓库面向研究、回测和虚拟资金模拟。模拟盘使用 Binance 公开行情，真实订单执行、交易所账户级费用和保证金处置仍待独立验证。历史盘口、结算标记价等字段缺失时，以对应数据版本的覆盖报告和实验限制为准。[策略与因子设计](usdt_quant_strategy_factor_research.md) · [工程验收记录](docs/superpowers/plans/2026-09-16-usdt-project-build.md)
-
-代码和研究证据统一维护在 `main`。定时任务的工作目录与并发约定分别见 [AGENTS.md](AGENTS.md) 和[研究任务约定](research/automation/task.md)。
+系统已覆盖历史研究和虚拟资金模拟，真实订单执行及交易所账户级保证金处置仍待独立验证。代码和研究证据统一维护在 `main`。[工程验收记录](docs/superpowers/plans/2026-09-16-usdt-project-build.md) · [仓库规则](AGENTS.md)
