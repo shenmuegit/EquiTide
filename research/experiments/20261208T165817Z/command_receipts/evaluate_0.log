@@ -1,0 +1,20 @@
+Traceback (most recent call last):
+  File "/home/desktop/Documents/Codex/EquiTide/research/experiments/20261208T165817Z/run.py", line 66, in <module>
+    if __name__=='__main__':globals()[argparse.ArgumentParser().parse_known_args()[1][0]]()
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/desktop/Documents/Codex/EquiTide/research/experiments/20261208T165817Z/run.py", line 37, in evaluate
+    v,leg=engine_extended.simulate(sp,ms[row['asset']],int(k));z=leg['summary'];z['recent40']=recent(v,ms[row['asset']]);z['extension21']=extension(v,ms[row['asset']]);leg['summary']=z;arc['scenes'][k]=leg;vectors[row['fingerprint'],k]=v[cm['projections'][row['asset']]];summaries[row['fingerprint'],k]=z
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/desktop/Documents/Codex/EquiTide/research/experiments/20261208T165817Z/engine_extended.py", line 104, in simulate
+    actual=1 if D(state['signed_units'])>0 else -1 if D(state['signed_units'])<0 else 0;wanted,bounds=decide(spec,m,ref,actual);q=D(state['signed_units']);decisions.append({'decision_index':ref,'signal_available_ts_ns':int(m['frame']['available_ts'][ref*1440-1]),'execution_ts_ns':int(m['ts'][idx]),'policy_audit':bounds,'desired_direction':wanted,'fixed_entry_notional_usdt':float(notional),'state_before':copy.deepcopy(state)})
+                                                                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/desktop/Documents/Codex/EquiTide/research/experiments/20261208T165817Z/engine_extended.py", line 85, in decide
+    raw,audit=base_decide(spec,m,i,actual);p=spec['parameters']
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/desktop/Documents/Codex/EquiTide/research/experiments/20261208T165817Z/engine_extended.py", line 16, in base_decide
+    raw,r=btc.target(m['closes'],i,int(p['lookback_days']),float(p['return_hurdle']),actual,float(p['exit_buffer_fraction']));sigma=btc_entry_sigma(m['closes'],i,V);before_confirmation=entry_filter(raw,actual,sigma,cap);W=int(p.get('entry_directional_confirmation_lookback_days',0));recent=btc_confirmation_return(m['closes'],i,W);hurdle=p.get('entry_directional_confirmation_hurdle',0);wanted=confirmation_filter(before_confirmation,actual,recent,hurdle)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/desktop/Documents/Codex/EquiTide/research/experiments/20261025T065405Z/engine.py", line 15, in target
+    r=F(values[i-1])/F(values[i-1-look])-1;h=F(str(hurdle));e=F(str(exit_buffer_fraction));assert 0<=e<=h
+                                                                                                  ^^^^^^^
+AssertionError

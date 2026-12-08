@@ -1,0 +1,1 @@
+固定cwd /home/desktop/Documents/Codex/EquiTide。实际命令与原始回执见command_receipts/bind.json、reserve.json、evaluate.json及evaluate_0.log；参数与源码/data SHA见specs、plan、code_binding_before_evaluation.json。只读重现失败；若调整参数，须作为新配置另存spec并reserve，不改本四项及原始核心约束。
