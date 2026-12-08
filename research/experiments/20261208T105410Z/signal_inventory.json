@@ -1,0 +1,1563 @@
+{
+  "passed": true,
+  "all_registry_IDs_read": 25536,
+  "axes": {
+    "BTC": [
+      0.00625,
+      0.03,
+      0.035
+    ],
+    "ETH": [
+      4,
+      5,
+      6
+    ]
+  },
+  "keys": {
+    "BTC": "return_hurdle",
+    "ETH": "lookback_days"
+  },
+  "native_requests": [
+    {
+      "asset": "BTC",
+      "value": 0.00625,
+      "key": "return_hurdle",
+      "N": 875,
+      "complete_parameters": {
+        "initial_capital_usdt": 3750.0,
+        "raw_entry_notional_fraction_of_initial_capital": 0.23333333333333334,
+        "fixed_entry_notional_usdt": 875,
+        "lookback_days": 29,
+        "return_hurdle": 0.00625,
+        "start_utc": "2025-10-19T00:01:00Z",
+        "end_utc": "2026-11-14T00:01:00Z",
+        "warmup_days": 33,
+        "embargo_days": 0,
+        "walk_forward_folds": 14,
+        "walk_forward_test_days": 30,
+        "maintenance_margin_proxy": 0.01,
+        "initial_notional_cap_to_collateral": 1,
+        "costs": {
+          "per_side_commission": 0.0005,
+          "half_spread": 0.0001,
+          "slippage": 0.0002,
+          "impact": "0.5*sampledailylogvol20*sqrt(abs(orderquantity)*nativeOPEN/prior20fullperpdayquoteADV)",
+          "participation_max": 0.001,
+          "fee_provenance": "Frozen5bp perpetual assumption matches existing20261001T053425Z/carry.py;not a claim of historicalVIPfee schedule.",
+          "rounding": "NativeDecimal28adversetick,actualnormalizedlot/minnotional;no unavailablehistoricalmaxqty/percentfilter invented.",
+          "cost_multipliers": [
+            1,
+            2,
+            3
+          ],
+          "funding_stress": "Outflowsmultiplied,inflowsunchanged on actualexposure.",
+          "borrow": "Linearperpetualshortusescashcollateral,nounderlyingspotborrow;no borrowfees invented."
+        },
+        "input_hashes": {
+          "data/runs/automation/20261114T015057Z/extended391/BTC/perp_bars.parquet": "a0a45bdf64291d7d2351e7bd4549e9b514917811dc3b6d0d235096c5531a66b3",
+          "data/runs/automation/20261114T015057Z/extended391/BTC/mark_hour_bars.parquet": "ecd4239cceff4e18a8c7e515811ad5d018e3c00c9f3a33d30150f1510039a01b",
+          "data/runs/automation/20261114T015057Z/extended391/BTC/funding_settlement.parquet": "d77b26c4daec2a254d0a9683d346672bbaa7319a7f0554e8ccc6c00725b91d85",
+          "data/runs/automation/20261114T015057Z/extended391/BTC/perp_instrument_meta.parquet": "4e4d9da37ee3129957a80340bbefabe0123155b755fbaa3056f602ab49ca5f99"
+        },
+        "exit_buffer_fraction": 0.005,
+        "complete_30day_folds": 13,
+        "tail_fold_days": 1,
+        "positive_complete30d_folds_required": 10,
+        "entry_volatility_window_days": 10,
+        "entry_volatility_ceiling": 0.0275,
+        "entry_volatility_gate_scope": "new_or_reversed_position_only",
+        "sample_volatility_definition": "unbiasedsample_stdev_of_logclosej_over_closejminus1_forj_in_range_i_minusV_i;onlycompletedcloses;strictgreater_blocks",
+        "continuous_oos_days": 391,
+        "walk_forward_tail_days": 1,
+        "entry_directional_confirmation_lookback_days": 5,
+        "entry_directional_confirmation_hurdle": 0.0025,
+        "entry_directional_confirmation_scope": "new_or_reversed_position_only",
+        "entry_directional_confirmation_rule": "strict_direction_times_completed_recent_ROC_above_hurdle"
+      },
+      "baseline_spec": {
+        "kind": "strategy",
+        "family": "fixed-capital-signal-threshold-sensitivity",
+        "name": "native_BTC_exit_buffer_fraction_0.005_N875_391d",
+        "market": "perpetual",
+        "timeframe": "1d",
+        "universe": [
+          "BTC/USDT"
+        ],
+        "logic": {
+          "signal": "BTC completedROC L29/strictentryH.03/fixedexitE.005/V10samplelogvolCap.0275/strictDirectionalRecentROC5DaysMinimum[0,.0025,.005]. Entry priority ROC>H long,ROC<-H short;otherwise actual long retained only ROC>-.005,actual short only ROC<.005,equality exits,retain actual q. New/reversed entry first requires prior10 completed daily samplelogvol<=.0275,then direction*(C[i-1]/C[i-6]-1)>A with fixed5completedday horizon,A[0,.0025,.005];equality blocks. A0 exact old confirmed5day bank readonly. Existing same-direction q and normal exits unchanged. ETH readonly longonly L5/H.02/E.0075,finiteEWMS16beta15/17,D3K.0075,V6cap.05625,M4mature1to36h signed actual funding median;budgetmin(.0002,R*pastV8samplelogvol*latesteligiblepastactualintervalhours/24),R[.00875,.01]. No fit,labels or future values. Execution impact uses unchanged past20 total sample logvol.",
+          "execution": "EachnativefixedN/priorcompleteclose/LOTfloor,nextUTC00:01nativeOPENadversetick;closefirstonreverse,retainq,no dailyrebalance. C3750/15000. ChangedNactualnewq/fee/impact/fund/margin,oldNAVlinearresizing0. Terminalcostedflat.",
+          "costs": "Fee5bp+halfspread1bp+slip2bp+impact.5*past20samplelogvol*sqrt(actualabsq*OPEN/past20quoteADV).1/2/3execandfundingoutflowstress,positivefundincomeunboosted.LOT/tick/minnotional,participation<=.001,postfee1xentrycollateral,1%adverseclosedhourmarkmaintenanceproxy.Linearperpnosspotborrow.NoL2/TCA/fullhistoricaltiers/tickliquidationproof.",
+          "allocation": "Actual BTC C3750/N1000 and ETH C15000/N4000 independent whole banks,total18750,raw[1,1].20/80capitalfractions only,no normalization/scaling/transfer/rebalance/parentorders/crossmargin.",
+          "validation": "Same391day development period2025-10-19T00:01Zto2026-11-14T00:01Z;13full30dayfolds+1daytail,>=10/13positive1xmonths,tailexcluded;recent40day3518x5,extension21day3705+5+5+6;cash/q inherited,onlyfinalcostexit. All reused history,not untouchedfinal orindependentfuture.",
+          "legacy_metadata_resolution": "OldETH persistence E.005 text descriptive,executableE.0075 authoritative;newS12/S20spec text corrected,not novelty itself. Oldspec/reportbytes/statusesunchanged. Context33days,no labels/foldcashresets.",
+          "current_change": "Only exit_buffer_fraction=0.005;native initial C,entry N,own lot-rounded q,commission/spread/slippage/laggedADV impact/funding/margin unchanged. New native actual simulation after reserve."
+        },
+        "parameters": {
+          "initial_capital_usdt": 3750.0,
+          "raw_entry_notional_fraction_of_initial_capital": 0.23333333333333334,
+          "fixed_entry_notional_usdt": 875,
+          "lookback_days": 29,
+          "return_hurdle": 0.03,
+          "start_utc": "2025-10-19T00:01:00Z",
+          "end_utc": "2026-11-14T00:01:00Z",
+          "warmup_days": 33,
+          "embargo_days": 0,
+          "walk_forward_folds": 14,
+          "walk_forward_test_days": 30,
+          "maintenance_margin_proxy": 0.01,
+          "initial_notional_cap_to_collateral": 1,
+          "costs": {
+            "per_side_commission": 0.0005,
+            "half_spread": 0.0001,
+            "slippage": 0.0002,
+            "impact": "0.5*sampledailylogvol20*sqrt(abs(orderquantity)*nativeOPEN/prior20fullperpdayquoteADV)",
+            "participation_max": 0.001,
+            "fee_provenance": "Frozen5bp perpetual assumption matches existing20261001T053425Z/carry.py;not a claim of historicalVIPfee schedule.",
+            "rounding": "NativeDecimal28adversetick,actualnormalizedlot/minnotional;no unavailablehistoricalmaxqty/percentfilter invented.",
+            "cost_multipliers": [
+              1,
+              2,
+              3
+            ],
+            "funding_stress": "Outflowsmultiplied,inflowsunchanged on actualexposure.",
+            "borrow": "Linearperpetualshortusescashcollateral,nounderlyingspotborrow;no borrowfees invented."
+          },
+          "input_hashes": {
+            "data/runs/automation/20261114T015057Z/extended391/BTC/perp_bars.parquet": "a0a45bdf64291d7d2351e7bd4549e9b514917811dc3b6d0d235096c5531a66b3",
+            "data/runs/automation/20261114T015057Z/extended391/BTC/mark_hour_bars.parquet": "ecd4239cceff4e18a8c7e515811ad5d018e3c00c9f3a33d30150f1510039a01b",
+            "data/runs/automation/20261114T015057Z/extended391/BTC/funding_settlement.parquet": "d77b26c4daec2a254d0a9683d346672bbaa7319a7f0554e8ccc6c00725b91d85",
+            "data/runs/automation/20261114T015057Z/extended391/BTC/perp_instrument_meta.parquet": "4e4d9da37ee3129957a80340bbefabe0123155b755fbaa3056f602ab49ca5f99"
+          },
+          "exit_buffer_fraction": 0.005,
+          "complete_30day_folds": 13,
+          "tail_fold_days": 1,
+          "positive_complete30d_folds_required": 10,
+          "entry_volatility_window_days": 10,
+          "entry_volatility_ceiling": 0.0275,
+          "entry_volatility_gate_scope": "new_or_reversed_position_only",
+          "sample_volatility_definition": "unbiasedsample_stdev_of_logclosej_over_closejminus1_forj_in_range_i_minusV_i;onlycompletedcloses;strictgreater_blocks",
+          "continuous_oos_days": 391,
+          "walk_forward_tail_days": 1,
+          "entry_directional_confirmation_lookback_days": 5,
+          "entry_directional_confirmation_hurdle": 0.0025,
+          "entry_directional_confirmation_scope": "new_or_reversed_position_only",
+          "entry_directional_confirmation_rule": "strict_direction_times_completed_recent_ROC_above_hurdle"
+        },
+        "validation_plan": "research/experiments/20261205T232548Z/plan.json",
+        "sources": [
+          {
+            "title": "Prior actually executed latest-realized-rate filter and native accounting",
+            "path": "research/experiments/20261110T011054Z/engine.py",
+            "sha256": "160df24dd06a74410e5ca88015e4b64ab4e61d6792fa79863edca649e1719f3a",
+            "access_date": "2026-11-10",
+            "role": "ExactoldsameM/F50ppmbank/parentsreusedreadonly;fullmedian/nativeaccountingASTunchanged."
+          },
+          {
+            "title": "Binance official USD-M funding rate history",
+            "url": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data",
+            "access_date": "2026-11-10",
+            "role": "ActualfundingTime/rate/markfields;normalized1hdelayassumed,notarrivalmeasurements."
+          },
+          {
+            "title": "Current actual settlement interval/availability audit",
+            "path": "research/experiments/20261110T051156Z/funding_signal_preflight.json",
+            "sha256": "77252773a2432b6ed8bc0104c2fe10341c96dffbf3ab5d20a1dce4f78e33d617",
+            "access_date": "2026-11-10",
+            "role": "1212 actual signed rates/timestamps perasset; latestinterval derivedfromconsecutivepastsource timestamps; normalizedconstant8notmeasuredgap."
+          },
+          {
+            "title": "Current budget-window/source availability audit",
+            "path": "research/experiments/20261110T071157Z/funding_signal_preflight.json",
+            "sha256": "8f08c379c3c2c7b5dc9a26618323b2e407546169aa6e5839085e59f4b86ce84f",
+            "access_date": "2026-11-10",
+            "role": "1212 actualsettlements/asset and pasttimestampinterval; source33days supports price19,cost21 and budgetVW+1<=13 closes."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T091228Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T111259Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T131400Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T151431Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Fresh actualNov10_16 official settlement public fields",
+            "path": "research/experiments/20261110T171502Z/funding16_nov10_preflight.json",
+            "sha256": "76efb250b4a26534a7a8cff08e0565da82ce1e55ca700fd79816adc0f158362e",
+            "access_date": "2026-11-10",
+            "role": "Original account actual public settlement fields only,beforebinding/reserve;not research marketwindow or otheraccountcashflows."
+          },
+          {
+            "title": "Immutable actualNov10_16 official funding fields reuse",
+            "path": "research/experiments/20261110T191703Z/funding16_nov10_preflight.json",
+            "sha256": "76efb250b4a26534a7a8cff08e0565da82ce1e55ca700fd79816adc0f158362e",
+            "access_date": "2026-11-10",
+            "role": "Original single own14:30to16:30 accountpublicfields only;L4/FEWM16alreadyonce. No new public capture/accountcashflow reuse/research market window."
+          }
+        ]
+      },
+      "complete_matches": [],
+      "actual_fingerprint": null
+    },
+    {
+      "asset": "BTC",
+      "value": 0.03,
+      "key": "return_hurdle",
+      "N": 875,
+      "complete_parameters": {
+        "initial_capital_usdt": 3750.0,
+        "raw_entry_notional_fraction_of_initial_capital": 0.23333333333333334,
+        "fixed_entry_notional_usdt": 875,
+        "lookback_days": 29,
+        "return_hurdle": 0.03,
+        "start_utc": "2025-10-19T00:01:00Z",
+        "end_utc": "2026-11-14T00:01:00Z",
+        "warmup_days": 33,
+        "embargo_days": 0,
+        "walk_forward_folds": 14,
+        "walk_forward_test_days": 30,
+        "maintenance_margin_proxy": 0.01,
+        "initial_notional_cap_to_collateral": 1,
+        "costs": {
+          "per_side_commission": 0.0005,
+          "half_spread": 0.0001,
+          "slippage": 0.0002,
+          "impact": "0.5*sampledailylogvol20*sqrt(abs(orderquantity)*nativeOPEN/prior20fullperpdayquoteADV)",
+          "participation_max": 0.001,
+          "fee_provenance": "Frozen5bp perpetual assumption matches existing20261001T053425Z/carry.py;not a claim of historicalVIPfee schedule.",
+          "rounding": "NativeDecimal28adversetick,actualnormalizedlot/minnotional;no unavailablehistoricalmaxqty/percentfilter invented.",
+          "cost_multipliers": [
+            1,
+            2,
+            3
+          ],
+          "funding_stress": "Outflowsmultiplied,inflowsunchanged on actualexposure.",
+          "borrow": "Linearperpetualshortusescashcollateral,nounderlyingspotborrow;no borrowfees invented."
+        },
+        "input_hashes": {
+          "data/runs/automation/20261114T015057Z/extended391/BTC/perp_bars.parquet": "a0a45bdf64291d7d2351e7bd4549e9b514917811dc3b6d0d235096c5531a66b3",
+          "data/runs/automation/20261114T015057Z/extended391/BTC/mark_hour_bars.parquet": "ecd4239cceff4e18a8c7e515811ad5d018e3c00c9f3a33d30150f1510039a01b",
+          "data/runs/automation/20261114T015057Z/extended391/BTC/funding_settlement.parquet": "d77b26c4daec2a254d0a9683d346672bbaa7319a7f0554e8ccc6c00725b91d85",
+          "data/runs/automation/20261114T015057Z/extended391/BTC/perp_instrument_meta.parquet": "4e4d9da37ee3129957a80340bbefabe0123155b755fbaa3056f602ab49ca5f99"
+        },
+        "exit_buffer_fraction": 0.005,
+        "complete_30day_folds": 13,
+        "tail_fold_days": 1,
+        "positive_complete30d_folds_required": 10,
+        "entry_volatility_window_days": 10,
+        "entry_volatility_ceiling": 0.0275,
+        "entry_volatility_gate_scope": "new_or_reversed_position_only",
+        "sample_volatility_definition": "unbiasedsample_stdev_of_logclosej_over_closejminus1_forj_in_range_i_minusV_i;onlycompletedcloses;strictgreater_blocks",
+        "continuous_oos_days": 391,
+        "walk_forward_tail_days": 1,
+        "entry_directional_confirmation_lookback_days": 5,
+        "entry_directional_confirmation_hurdle": 0.0025,
+        "entry_directional_confirmation_scope": "new_or_reversed_position_only",
+        "entry_directional_confirmation_rule": "strict_direction_times_completed_recent_ROC_above_hurdle"
+      },
+      "baseline_spec": {
+        "kind": "strategy",
+        "family": "fixed-capital-signal-threshold-sensitivity",
+        "name": "native_BTC_exit_buffer_fraction_0.005_N875_391d",
+        "market": "perpetual",
+        "timeframe": "1d",
+        "universe": [
+          "BTC/USDT"
+        ],
+        "logic": {
+          "signal": "BTC completedROC L29/strictentryH.03/fixedexitE.005/V10samplelogvolCap.0275/strictDirectionalRecentROC5DaysMinimum[0,.0025,.005]. Entry priority ROC>H long,ROC<-H short;otherwise actual long retained only ROC>-.005,actual short only ROC<.005,equality exits,retain actual q. New/reversed entry first requires prior10 completed daily samplelogvol<=.0275,then direction*(C[i-1]/C[i-6]-1)>A with fixed5completedday horizon,A[0,.0025,.005];equality blocks. A0 exact old confirmed5day bank readonly. Existing same-direction q and normal exits unchanged. ETH readonly longonly L5/H.02/E.0075,finiteEWMS16beta15/17,D3K.0075,V6cap.05625,M4mature1to36h signed actual funding median;budgetmin(.0002,R*pastV8samplelogvol*latesteligiblepastactualintervalhours/24),R[.00875,.01]. No fit,labels or future values. Execution impact uses unchanged past20 total sample logvol.",
+          "execution": "EachnativefixedN/priorcompleteclose/LOTfloor,nextUTC00:01nativeOPENadversetick;closefirstonreverse,retainq,no dailyrebalance. C3750/15000. ChangedNactualnewq/fee/impact/fund/margin,oldNAVlinearresizing0. Terminalcostedflat.",
+          "costs": "Fee5bp+halfspread1bp+slip2bp+impact.5*past20samplelogvol*sqrt(actualabsq*OPEN/past20quoteADV).1/2/3execandfundingoutflowstress,positivefundincomeunboosted.LOT/tick/minnotional,participation<=.001,postfee1xentrycollateral,1%adverseclosedhourmarkmaintenanceproxy.Linearperpnosspotborrow.NoL2/TCA/fullhistoricaltiers/tickliquidationproof.",
+          "allocation": "Actual BTC C3750/N1000 and ETH C15000/N4000 independent whole banks,total18750,raw[1,1].20/80capitalfractions only,no normalization/scaling/transfer/rebalance/parentorders/crossmargin.",
+          "validation": "Same391day development period2025-10-19T00:01Zto2026-11-14T00:01Z;13full30dayfolds+1daytail,>=10/13positive1xmonths,tailexcluded;recent40day3518x5,extension21day3705+5+5+6;cash/q inherited,onlyfinalcostexit. All reused history,not untouchedfinal orindependentfuture.",
+          "legacy_metadata_resolution": "OldETH persistence E.005 text descriptive,executableE.0075 authoritative;newS12/S20spec text corrected,not novelty itself. Oldspec/reportbytes/statusesunchanged. Context33days,no labels/foldcashresets.",
+          "current_change": "Only exit_buffer_fraction=0.005;native initial C,entry N,own lot-rounded q,commission/spread/slippage/laggedADV impact/funding/margin unchanged. New native actual simulation after reserve."
+        },
+        "parameters": {
+          "initial_capital_usdt": 3750.0,
+          "raw_entry_notional_fraction_of_initial_capital": 0.23333333333333334,
+          "fixed_entry_notional_usdt": 875,
+          "lookback_days": 29,
+          "return_hurdle": 0.03,
+          "start_utc": "2025-10-19T00:01:00Z",
+          "end_utc": "2026-11-14T00:01:00Z",
+          "warmup_days": 33,
+          "embargo_days": 0,
+          "walk_forward_folds": 14,
+          "walk_forward_test_days": 30,
+          "maintenance_margin_proxy": 0.01,
+          "initial_notional_cap_to_collateral": 1,
+          "costs": {
+            "per_side_commission": 0.0005,
+            "half_spread": 0.0001,
+            "slippage": 0.0002,
+            "impact": "0.5*sampledailylogvol20*sqrt(abs(orderquantity)*nativeOPEN/prior20fullperpdayquoteADV)",
+            "participation_max": 0.001,
+            "fee_provenance": "Frozen5bp perpetual assumption matches existing20261001T053425Z/carry.py;not a claim of historicalVIPfee schedule.",
+            "rounding": "NativeDecimal28adversetick,actualnormalizedlot/minnotional;no unavailablehistoricalmaxqty/percentfilter invented.",
+            "cost_multipliers": [
+              1,
+              2,
+              3
+            ],
+            "funding_stress": "Outflowsmultiplied,inflowsunchanged on actualexposure.",
+            "borrow": "Linearperpetualshortusescashcollateral,nounderlyingspotborrow;no borrowfees invented."
+          },
+          "input_hashes": {
+            "data/runs/automation/20261114T015057Z/extended391/BTC/perp_bars.parquet": "a0a45bdf64291d7d2351e7bd4549e9b514917811dc3b6d0d235096c5531a66b3",
+            "data/runs/automation/20261114T015057Z/extended391/BTC/mark_hour_bars.parquet": "ecd4239cceff4e18a8c7e515811ad5d018e3c00c9f3a33d30150f1510039a01b",
+            "data/runs/automation/20261114T015057Z/extended391/BTC/funding_settlement.parquet": "d77b26c4daec2a254d0a9683d346672bbaa7319a7f0554e8ccc6c00725b91d85",
+            "data/runs/automation/20261114T015057Z/extended391/BTC/perp_instrument_meta.parquet": "4e4d9da37ee3129957a80340bbefabe0123155b755fbaa3056f602ab49ca5f99"
+          },
+          "exit_buffer_fraction": 0.005,
+          "complete_30day_folds": 13,
+          "tail_fold_days": 1,
+          "positive_complete30d_folds_required": 10,
+          "entry_volatility_window_days": 10,
+          "entry_volatility_ceiling": 0.0275,
+          "entry_volatility_gate_scope": "new_or_reversed_position_only",
+          "sample_volatility_definition": "unbiasedsample_stdev_of_logclosej_over_closejminus1_forj_in_range_i_minusV_i;onlycompletedcloses;strictgreater_blocks",
+          "continuous_oos_days": 391,
+          "walk_forward_tail_days": 1,
+          "entry_directional_confirmation_lookback_days": 5,
+          "entry_directional_confirmation_hurdle": 0.0025,
+          "entry_directional_confirmation_scope": "new_or_reversed_position_only",
+          "entry_directional_confirmation_rule": "strict_direction_times_completed_recent_ROC_above_hurdle"
+        },
+        "validation_plan": "research/experiments/20261205T232548Z/plan.json",
+        "sources": [
+          {
+            "title": "Prior actually executed latest-realized-rate filter and native accounting",
+            "path": "research/experiments/20261110T011054Z/engine.py",
+            "sha256": "160df24dd06a74410e5ca88015e4b64ab4e61d6792fa79863edca649e1719f3a",
+            "access_date": "2026-11-10",
+            "role": "ExactoldsameM/F50ppmbank/parentsreusedreadonly;fullmedian/nativeaccountingASTunchanged."
+          },
+          {
+            "title": "Binance official USD-M funding rate history",
+            "url": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data",
+            "access_date": "2026-11-10",
+            "role": "ActualfundingTime/rate/markfields;normalized1hdelayassumed,notarrivalmeasurements."
+          },
+          {
+            "title": "Current actual settlement interval/availability audit",
+            "path": "research/experiments/20261110T051156Z/funding_signal_preflight.json",
+            "sha256": "77252773a2432b6ed8bc0104c2fe10341c96dffbf3ab5d20a1dce4f78e33d617",
+            "access_date": "2026-11-10",
+            "role": "1212 actual signed rates/timestamps perasset; latestinterval derivedfromconsecutivepastsource timestamps; normalizedconstant8notmeasuredgap."
+          },
+          {
+            "title": "Current budget-window/source availability audit",
+            "path": "research/experiments/20261110T071157Z/funding_signal_preflight.json",
+            "sha256": "8f08c379c3c2c7b5dc9a26618323b2e407546169aa6e5839085e59f4b86ce84f",
+            "access_date": "2026-11-10",
+            "role": "1212 actualsettlements/asset and pasttimestampinterval; source33days supports price19,cost21 and budgetVW+1<=13 closes."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T091228Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T111259Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T131400Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T151431Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Fresh actualNov10_16 official settlement public fields",
+            "path": "research/experiments/20261110T171502Z/funding16_nov10_preflight.json",
+            "sha256": "76efb250b4a26534a7a8cff08e0565da82ce1e55ca700fd79816adc0f158362e",
+            "access_date": "2026-11-10",
+            "role": "Original account actual public settlement fields only,beforebinding/reserve;not research marketwindow or otheraccountcashflows."
+          },
+          {
+            "title": "Immutable actualNov10_16 official funding fields reuse",
+            "path": "research/experiments/20261110T191703Z/funding16_nov10_preflight.json",
+            "sha256": "76efb250b4a26534a7a8cff08e0565da82ce1e55ca700fd79816adc0f158362e",
+            "access_date": "2026-11-10",
+            "role": "Original single own14:30to16:30 accountpublicfields only;L4/FEWM16alreadyonce. No new public capture/accountcashflow reuse/research market window."
+          }
+        ]
+      },
+      "complete_matches": [
+        {
+          "fingerprint": "3b6729451be120a0eab4f2d161ef00701354d734eabf058e37a63ff2caddbe5a",
+          "status": "passed",
+          "result_available": true,
+          "report": "research/experiments/20261205T232548Z/report.json",
+          "report_sha256": "fee2428cfa731a8d65f1910f9c0a6874ef7e4d1a18859cb46a7cef30f541bfb6"
+        }
+      ],
+      "actual_fingerprint": "3b6729451be120a0eab4f2d161ef00701354d734eabf058e37a63ff2caddbe5a"
+    },
+    {
+      "asset": "BTC",
+      "value": 0.035,
+      "key": "return_hurdle",
+      "N": 875,
+      "complete_parameters": {
+        "initial_capital_usdt": 3750.0,
+        "raw_entry_notional_fraction_of_initial_capital": 0.23333333333333334,
+        "fixed_entry_notional_usdt": 875,
+        "lookback_days": 29,
+        "return_hurdle": 0.035,
+        "start_utc": "2025-10-19T00:01:00Z",
+        "end_utc": "2026-11-14T00:01:00Z",
+        "warmup_days": 33,
+        "embargo_days": 0,
+        "walk_forward_folds": 14,
+        "walk_forward_test_days": 30,
+        "maintenance_margin_proxy": 0.01,
+        "initial_notional_cap_to_collateral": 1,
+        "costs": {
+          "per_side_commission": 0.0005,
+          "half_spread": 0.0001,
+          "slippage": 0.0002,
+          "impact": "0.5*sampledailylogvol20*sqrt(abs(orderquantity)*nativeOPEN/prior20fullperpdayquoteADV)",
+          "participation_max": 0.001,
+          "fee_provenance": "Frozen5bp perpetual assumption matches existing20261001T053425Z/carry.py;not a claim of historicalVIPfee schedule.",
+          "rounding": "NativeDecimal28adversetick,actualnormalizedlot/minnotional;no unavailablehistoricalmaxqty/percentfilter invented.",
+          "cost_multipliers": [
+            1,
+            2,
+            3
+          ],
+          "funding_stress": "Outflowsmultiplied,inflowsunchanged on actualexposure.",
+          "borrow": "Linearperpetualshortusescashcollateral,nounderlyingspotborrow;no borrowfees invented."
+        },
+        "input_hashes": {
+          "data/runs/automation/20261114T015057Z/extended391/BTC/perp_bars.parquet": "a0a45bdf64291d7d2351e7bd4549e9b514917811dc3b6d0d235096c5531a66b3",
+          "data/runs/automation/20261114T015057Z/extended391/BTC/mark_hour_bars.parquet": "ecd4239cceff4e18a8c7e515811ad5d018e3c00c9f3a33d30150f1510039a01b",
+          "data/runs/automation/20261114T015057Z/extended391/BTC/funding_settlement.parquet": "d77b26c4daec2a254d0a9683d346672bbaa7319a7f0554e8ccc6c00725b91d85",
+          "data/runs/automation/20261114T015057Z/extended391/BTC/perp_instrument_meta.parquet": "4e4d9da37ee3129957a80340bbefabe0123155b755fbaa3056f602ab49ca5f99"
+        },
+        "exit_buffer_fraction": 0.005,
+        "complete_30day_folds": 13,
+        "tail_fold_days": 1,
+        "positive_complete30d_folds_required": 10,
+        "entry_volatility_window_days": 10,
+        "entry_volatility_ceiling": 0.0275,
+        "entry_volatility_gate_scope": "new_or_reversed_position_only",
+        "sample_volatility_definition": "unbiasedsample_stdev_of_logclosej_over_closejminus1_forj_in_range_i_minusV_i;onlycompletedcloses;strictgreater_blocks",
+        "continuous_oos_days": 391,
+        "walk_forward_tail_days": 1,
+        "entry_directional_confirmation_lookback_days": 5,
+        "entry_directional_confirmation_hurdle": 0.0025,
+        "entry_directional_confirmation_scope": "new_or_reversed_position_only",
+        "entry_directional_confirmation_rule": "strict_direction_times_completed_recent_ROC_above_hurdle"
+      },
+      "baseline_spec": {
+        "kind": "strategy",
+        "family": "fixed-capital-signal-threshold-sensitivity",
+        "name": "native_BTC_exit_buffer_fraction_0.005_N875_391d",
+        "market": "perpetual",
+        "timeframe": "1d",
+        "universe": [
+          "BTC/USDT"
+        ],
+        "logic": {
+          "signal": "BTC completedROC L29/strictentryH.03/fixedexitE.005/V10samplelogvolCap.0275/strictDirectionalRecentROC5DaysMinimum[0,.0025,.005]. Entry priority ROC>H long,ROC<-H short;otherwise actual long retained only ROC>-.005,actual short only ROC<.005,equality exits,retain actual q. New/reversed entry first requires prior10 completed daily samplelogvol<=.0275,then direction*(C[i-1]/C[i-6]-1)>A with fixed5completedday horizon,A[0,.0025,.005];equality blocks. A0 exact old confirmed5day bank readonly. Existing same-direction q and normal exits unchanged. ETH readonly longonly L5/H.02/E.0075,finiteEWMS16beta15/17,D3K.0075,V6cap.05625,M4mature1to36h signed actual funding median;budgetmin(.0002,R*pastV8samplelogvol*latesteligiblepastactualintervalhours/24),R[.00875,.01]. No fit,labels or future values. Execution impact uses unchanged past20 total sample logvol.",
+          "execution": "EachnativefixedN/priorcompleteclose/LOTfloor,nextUTC00:01nativeOPENadversetick;closefirstonreverse,retainq,no dailyrebalance. C3750/15000. ChangedNactualnewq/fee/impact/fund/margin,oldNAVlinearresizing0. Terminalcostedflat.",
+          "costs": "Fee5bp+halfspread1bp+slip2bp+impact.5*past20samplelogvol*sqrt(actualabsq*OPEN/past20quoteADV).1/2/3execandfundingoutflowstress,positivefundincomeunboosted.LOT/tick/minnotional,participation<=.001,postfee1xentrycollateral,1%adverseclosedhourmarkmaintenanceproxy.Linearperpnosspotborrow.NoL2/TCA/fullhistoricaltiers/tickliquidationproof.",
+          "allocation": "Actual BTC C3750/N1000 and ETH C15000/N4000 independent whole banks,total18750,raw[1,1].20/80capitalfractions only,no normalization/scaling/transfer/rebalance/parentorders/crossmargin.",
+          "validation": "Same391day development period2025-10-19T00:01Zto2026-11-14T00:01Z;13full30dayfolds+1daytail,>=10/13positive1xmonths,tailexcluded;recent40day3518x5,extension21day3705+5+5+6;cash/q inherited,onlyfinalcostexit. All reused history,not untouchedfinal orindependentfuture.",
+          "legacy_metadata_resolution": "OldETH persistence E.005 text descriptive,executableE.0075 authoritative;newS12/S20spec text corrected,not novelty itself. Oldspec/reportbytes/statusesunchanged. Context33days,no labels/foldcashresets.",
+          "current_change": "Only exit_buffer_fraction=0.005;native initial C,entry N,own lot-rounded q,commission/spread/slippage/laggedADV impact/funding/margin unchanged. New native actual simulation after reserve."
+        },
+        "parameters": {
+          "initial_capital_usdt": 3750.0,
+          "raw_entry_notional_fraction_of_initial_capital": 0.23333333333333334,
+          "fixed_entry_notional_usdt": 875,
+          "lookback_days": 29,
+          "return_hurdle": 0.03,
+          "start_utc": "2025-10-19T00:01:00Z",
+          "end_utc": "2026-11-14T00:01:00Z",
+          "warmup_days": 33,
+          "embargo_days": 0,
+          "walk_forward_folds": 14,
+          "walk_forward_test_days": 30,
+          "maintenance_margin_proxy": 0.01,
+          "initial_notional_cap_to_collateral": 1,
+          "costs": {
+            "per_side_commission": 0.0005,
+            "half_spread": 0.0001,
+            "slippage": 0.0002,
+            "impact": "0.5*sampledailylogvol20*sqrt(abs(orderquantity)*nativeOPEN/prior20fullperpdayquoteADV)",
+            "participation_max": 0.001,
+            "fee_provenance": "Frozen5bp perpetual assumption matches existing20261001T053425Z/carry.py;not a claim of historicalVIPfee schedule.",
+            "rounding": "NativeDecimal28adversetick,actualnormalizedlot/minnotional;no unavailablehistoricalmaxqty/percentfilter invented.",
+            "cost_multipliers": [
+              1,
+              2,
+              3
+            ],
+            "funding_stress": "Outflowsmultiplied,inflowsunchanged on actualexposure.",
+            "borrow": "Linearperpetualshortusescashcollateral,nounderlyingspotborrow;no borrowfees invented."
+          },
+          "input_hashes": {
+            "data/runs/automation/20261114T015057Z/extended391/BTC/perp_bars.parquet": "a0a45bdf64291d7d2351e7bd4549e9b514917811dc3b6d0d235096c5531a66b3",
+            "data/runs/automation/20261114T015057Z/extended391/BTC/mark_hour_bars.parquet": "ecd4239cceff4e18a8c7e515811ad5d018e3c00c9f3a33d30150f1510039a01b",
+            "data/runs/automation/20261114T015057Z/extended391/BTC/funding_settlement.parquet": "d77b26c4daec2a254d0a9683d346672bbaa7319a7f0554e8ccc6c00725b91d85",
+            "data/runs/automation/20261114T015057Z/extended391/BTC/perp_instrument_meta.parquet": "4e4d9da37ee3129957a80340bbefabe0123155b755fbaa3056f602ab49ca5f99"
+          },
+          "exit_buffer_fraction": 0.005,
+          "complete_30day_folds": 13,
+          "tail_fold_days": 1,
+          "positive_complete30d_folds_required": 10,
+          "entry_volatility_window_days": 10,
+          "entry_volatility_ceiling": 0.0275,
+          "entry_volatility_gate_scope": "new_or_reversed_position_only",
+          "sample_volatility_definition": "unbiasedsample_stdev_of_logclosej_over_closejminus1_forj_in_range_i_minusV_i;onlycompletedcloses;strictgreater_blocks",
+          "continuous_oos_days": 391,
+          "walk_forward_tail_days": 1,
+          "entry_directional_confirmation_lookback_days": 5,
+          "entry_directional_confirmation_hurdle": 0.0025,
+          "entry_directional_confirmation_scope": "new_or_reversed_position_only",
+          "entry_directional_confirmation_rule": "strict_direction_times_completed_recent_ROC_above_hurdle"
+        },
+        "validation_plan": "research/experiments/20261205T232548Z/plan.json",
+        "sources": [
+          {
+            "title": "Prior actually executed latest-realized-rate filter and native accounting",
+            "path": "research/experiments/20261110T011054Z/engine.py",
+            "sha256": "160df24dd06a74410e5ca88015e4b64ab4e61d6792fa79863edca649e1719f3a",
+            "access_date": "2026-11-10",
+            "role": "ExactoldsameM/F50ppmbank/parentsreusedreadonly;fullmedian/nativeaccountingASTunchanged."
+          },
+          {
+            "title": "Binance official USD-M funding rate history",
+            "url": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data",
+            "access_date": "2026-11-10",
+            "role": "ActualfundingTime/rate/markfields;normalized1hdelayassumed,notarrivalmeasurements."
+          },
+          {
+            "title": "Current actual settlement interval/availability audit",
+            "path": "research/experiments/20261110T051156Z/funding_signal_preflight.json",
+            "sha256": "77252773a2432b6ed8bc0104c2fe10341c96dffbf3ab5d20a1dce4f78e33d617",
+            "access_date": "2026-11-10",
+            "role": "1212 actual signed rates/timestamps perasset; latestinterval derivedfromconsecutivepastsource timestamps; normalizedconstant8notmeasuredgap."
+          },
+          {
+            "title": "Current budget-window/source availability audit",
+            "path": "research/experiments/20261110T071157Z/funding_signal_preflight.json",
+            "sha256": "8f08c379c3c2c7b5dc9a26618323b2e407546169aa6e5839085e59f4b86ce84f",
+            "access_date": "2026-11-10",
+            "role": "1212 actualsettlements/asset and pasttimestampinterval; source33days supports price19,cost21 and budgetVW+1<=13 closes."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T091228Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T111259Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T131400Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T151431Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Fresh actualNov10_16 official settlement public fields",
+            "path": "research/experiments/20261110T171502Z/funding16_nov10_preflight.json",
+            "sha256": "76efb250b4a26534a7a8cff08e0565da82ce1e55ca700fd79816adc0f158362e",
+            "access_date": "2026-11-10",
+            "role": "Original account actual public settlement fields only,beforebinding/reserve;not research marketwindow or otheraccountcashflows."
+          },
+          {
+            "title": "Immutable actualNov10_16 official funding fields reuse",
+            "path": "research/experiments/20261110T191703Z/funding16_nov10_preflight.json",
+            "sha256": "76efb250b4a26534a7a8cff08e0565da82ce1e55ca700fd79816adc0f158362e",
+            "access_date": "2026-11-10",
+            "role": "Original single own14:30to16:30 accountpublicfields only;L4/FEWM16alreadyonce. No new public capture/accountcashflow reuse/research market window."
+          }
+        ]
+      },
+      "complete_matches": [
+        {
+          "fingerprint": "1e5c803e644bd8d52bca22bddafaa4f4977036994fca55e3e219aa46c73ba3ec",
+          "status": "passed",
+          "result_available": true,
+          "report": "research/experiments/20261207T164046Z/report.json",
+          "report_sha256": "81de159a995b337e6444b9a75d30a5cf9244315d36c08ef30e53ba5355ef19d5"
+        }
+      ],
+      "actual_fingerprint": "1e5c803e644bd8d52bca22bddafaa4f4977036994fca55e3e219aa46c73ba3ec"
+    },
+    {
+      "asset": "ETH",
+      "value": 4,
+      "key": "lookback_days",
+      "N": 3500,
+      "complete_parameters": {
+        "initial_capital_usdt": 15000,
+        "raw_entry_notional_fraction_of_initial_capital": 0.23333333333333334,
+        "fixed_entry_notional_usdt": 3500,
+        "lookback_days": 4,
+        "return_hurdle": 0.02,
+        "start_utc": "2025-10-19T00:01:00Z",
+        "end_utc": "2026-11-14T00:01:00Z",
+        "warmup_days": 30,
+        "embargo_days": 3,
+        "walk_forward_folds": 14,
+        "walk_forward_test_days": 30,
+        "maintenance_margin_proxy": 0.01,
+        "initial_notional_cap_to_collateral": 1,
+        "costs": {
+          "per_side_commission": 0.0005,
+          "half_spread": 0.0001,
+          "slippage": 0.0002,
+          "impact": "0.5*sampledailylogvol20*sqrt(abs(orderquantity)*nativeOPEN/prior20fullperpdayquoteADV)",
+          "participation_max": 0.001,
+          "fee_provenance": "Frozen5bp perpetual assumption matches existing20261001T053425Z/carry.py;not a claim of historicalVIPfee schedule.",
+          "rounding": "NativeDecimal28adversetick,actualnormalizedlot/minnotional;no unavailablehistoricalmaxqty/percentfilter invented.",
+          "cost_multipliers": [
+            1,
+            2,
+            3
+          ],
+          "funding_stress": "Outflowsmultiplied,inflowsunchanged on actualexposure.",
+          "borrow": "Linearperpetualshortusescashcollateral,nounderlyingspotborrow;no borrowfees invented."
+        },
+        "input_hashes": {
+          "data/runs/automation/20261114T015057Z/extended391/ETH/perp_bars.parquet": "62db8f3b0206f60907cb2ab8f9f112cf51b5ae8a313d98c357d67c91ce5cd0a9",
+          "data/runs/automation/20261114T015057Z/extended391/ETH/mark_hour_bars.parquet": "03b8f0e39d4cd58713047f84926205c684c2a3d44aeefedd3d2e52cd8ce00685",
+          "data/runs/automation/20261114T015057Z/extended391/ETH/funding_settlement.parquet": "58612f8d4b71696e02a85eaeb7f7b4b095c0b2495412ac60394446db722cb0ec",
+          "data/runs/automation/20261114T015057Z/extended391/ETH/perp_instrument_meta.parquet": "4ee16a4365d150d6180bc1856ae33b7a1ef5581d1f2a4daecf11ba2eb408a8f6"
+        },
+        "exit_buffer_fraction": 0.0075,
+        "complete_30day_folds": 13,
+        "tail_fold_days": 1,
+        "positive_complete30d_folds_required": 10,
+        "signal_mode": "finite_EWMslope_entry_gated_reversal_entry_vol",
+        "trend_lookback_days": 16,
+        "entry_volatility_window_days": 6,
+        "entry_volatility_ceiling": 0.05625,
+        "long_entry_return_hurdle": 0.02,
+        "short_entry_return_hurdle": 0.02,
+        "trend_estimator": "finite_normalized_exponentially_weighted_mean_slope",
+        "trend_mean_includes_latest_complete_close": true,
+        "trend_window_days": 16,
+        "trend_decay_numerator": 15,
+        "trend_decay_denominator": 17,
+        "trend_slope_lag_days": 3,
+        "trend_slope_hurdle_fraction": 0.0075,
+        "trend_gate_scope": "new_or_reversed_position_only",
+        "entry_funding_filter": "volatility_relative_median_of_latest_N_eligible_realized_settlements_new_entry_only",
+        "entry_funding_min_age_hours": 1,
+        "entry_funding_max_age_hours": 36,
+        "entry_funding_missing_policy": "block_new_or_reversed_entry_only",
+        "entry_funding_availability_policy": "source_available_ts_lte_daily_signal_available_ts",
+        "entry_funding_outflow_formula": "max(desired_direction*median(lastNeligible_realized_rates),0)",
+        "entry_funding_same_direction_policy": "retain_actual_quantity_without_funding_exit",
+        "entry_funding_outflow_cap": 0.0002,
+        "entry_funding_even_median_policy": "arithmetic_mean_of_two_middle_rates",
+        "entry_funding_settlement_count": 4,
+        "entry_funding_budget_formula": "min(hardcap,ratio*pastVW_sample_daily_logvol*latest_eligible_completed_actual_interval_hours/24)",
+        "entry_funding_interval_source": "latesteligibleactualfundingTime_minus_immediatepredecessor;bothavailable<=signal;nsdifference/3600000000000_Decimal28;missing/nonpositive/over36hblocksnewentry",
+        "entry_funding_volatility_ratio": 0.0075,
+        "entry_funding_budget_volatility_window_days": 9,
+        "continuous_oos_days": 391,
+        "walk_forward_tail_days": 1,
+        "entry_direction_mode": "long_only",
+        "entry_side_policy": "negative base desired ->0;normal exit andsameq unchanged"
+      },
+      "baseline_spec": {
+        "kind": "strategy",
+        "family": "fixed-capital-signal-threshold-sensitivity",
+        "name": "native_ETH_trend_slope_hurdle_fraction_0.0075_N3500_391d",
+        "market": "perpetual",
+        "timeframe": "1d",
+        "universe": [
+          "ETH/USDT"
+        ],
+        "logic": {
+          "signal": "ETH longonly L5/H.02/E.0075;fast r=lastcompletedclose/close5completeddaysearlier-1. Contrarian base=-1 if r>.02,+1 if r<-.02,else actual if(actual==1 and r<.0075)or(actual==-1 and r>-.0075),else0. Finite normalized EWM S16 beta15/17, slope=level/completedlevel3daysearlier-1,strictK.0075;direction=+1 if slope>.0075,-1 if slope<-.0075,else0. Base accepted if base==actual or base==direction,else0. Fixed entryrisk sample-log-volV6/cap.05625:onlynew/reversed blocked if sigma>cap,equalitypasses. LatestM4mature1to36hinclusive/available<=signal signedactualfundmedian outgoingcost<=min(.0002,.0075*pastVW[7,8readonly,9]completedunbiasedsamplelogvol*latesteligiblepastactualintervalhours/24). Fundingbudget equalitypasses,missingblocksnewentryonly,heldq/normalexitunchanged;finallymax(desired,0). OldVW8nativeandparentsreadonly. BTCreadonlyL29 strictmainH[.03,.0325]/exitE.005/V10cap.0275/recent5directionalROCstrictly>.0025,newentrygatesonly,retainactualq. No fit/labels/futurevalues. EntryriskV6,carrybudgetVW7/8/9 andexecutionimpactV20 are separate.",
+          "execution": "EachnativefixedN/priorcompleteclose/LOTfloor,nextUTC00:01nativeOPENadversetick;closefirstonreverse,retainq,no dailyrebalance. C3750/15000. ChangedNactualnewq/fee/impact/fund/margin,oldNAVlinearresizing0. Terminalcostedflat.",
+          "costs": "Fee5bp+halfspread1bp+slip2bp+impact.5*past20samplelogvol*sqrt(actualabsq*OPEN/past20quoteADV).1/2/3execandfundingoutflowstress,positivefundincomeunboosted.LOT/tick/minnotional,participation<=.001,postfee1xentrycollateral,1%adverseclosedhourmarkmaintenanceproxy.Linearperpnosspotborrow.NoL2/TCA/fullhistoricaltiers/tickliquidationproof.",
+          "allocation": "Actual BTC C3750/N1000 and ETH C15000/N4000 independent whole banks,total18750,raw[1,1].20/80capitalfractions only,no normalization/scaling/transfer/rebalance/parentorders/crossmargin.",
+          "validation": "Same391day development period2025-10-19T00:01Zto2026-11-14T00:01Z;13full30dayfolds+1daytail,>=10/13positive1xmonths,tailexcluded;recent40day3518x5,extension21day3705+5+5+6;cash/q inherited,onlyfinalcostexit. All reused history,not untouchedfinal orindependentfuture.",
+          "legacy_metadata_resolution": "Only ETH entry_funding_budget_volatility_window_days7/9 changes. FastL5/return_hurdle/long_entry_return_hurdle/short_entry_return_hurdle.02,E.0075,finiteEWM16beta15/17lag3/K.0075,entryriskV6cap.05625,fundingM4/R.0075 andallmoney fixed. Oldspec/report/statusbytespreserved.",
+          "current_change": "Only trend_slope_hurdle_fraction=0.0075;native initial C,entry N,own lot-rounded q,commission/spread/slippage/laggedADV impact/funding/margin unchanged. New native actual simulation after reserve."
+        },
+        "parameters": {
+          "initial_capital_usdt": 15000,
+          "raw_entry_notional_fraction_of_initial_capital": 0.23333333333333334,
+          "fixed_entry_notional_usdt": 3500,
+          "lookback_days": 5,
+          "return_hurdle": 0.02,
+          "start_utc": "2025-10-19T00:01:00Z",
+          "end_utc": "2026-11-14T00:01:00Z",
+          "warmup_days": 30,
+          "embargo_days": 3,
+          "walk_forward_folds": 14,
+          "walk_forward_test_days": 30,
+          "maintenance_margin_proxy": 0.01,
+          "initial_notional_cap_to_collateral": 1,
+          "costs": {
+            "per_side_commission": 0.0005,
+            "half_spread": 0.0001,
+            "slippage": 0.0002,
+            "impact": "0.5*sampledailylogvol20*sqrt(abs(orderquantity)*nativeOPEN/prior20fullperpdayquoteADV)",
+            "participation_max": 0.001,
+            "fee_provenance": "Frozen5bp perpetual assumption matches existing20261001T053425Z/carry.py;not a claim of historicalVIPfee schedule.",
+            "rounding": "NativeDecimal28adversetick,actualnormalizedlot/minnotional;no unavailablehistoricalmaxqty/percentfilter invented.",
+            "cost_multipliers": [
+              1,
+              2,
+              3
+            ],
+            "funding_stress": "Outflowsmultiplied,inflowsunchanged on actualexposure.",
+            "borrow": "Linearperpetualshortusescashcollateral,nounderlyingspotborrow;no borrowfees invented."
+          },
+          "input_hashes": {
+            "data/runs/automation/20261114T015057Z/extended391/ETH/perp_bars.parquet": "62db8f3b0206f60907cb2ab8f9f112cf51b5ae8a313d98c357d67c91ce5cd0a9",
+            "data/runs/automation/20261114T015057Z/extended391/ETH/mark_hour_bars.parquet": "03b8f0e39d4cd58713047f84926205c684c2a3d44aeefedd3d2e52cd8ce00685",
+            "data/runs/automation/20261114T015057Z/extended391/ETH/funding_settlement.parquet": "58612f8d4b71696e02a85eaeb7f7b4b095c0b2495412ac60394446db722cb0ec",
+            "data/runs/automation/20261114T015057Z/extended391/ETH/perp_instrument_meta.parquet": "4ee16a4365d150d6180bc1856ae33b7a1ef5581d1f2a4daecf11ba2eb408a8f6"
+          },
+          "exit_buffer_fraction": 0.0075,
+          "complete_30day_folds": 13,
+          "tail_fold_days": 1,
+          "positive_complete30d_folds_required": 10,
+          "signal_mode": "finite_EWMslope_entry_gated_reversal_entry_vol",
+          "trend_lookback_days": 16,
+          "entry_volatility_window_days": 6,
+          "entry_volatility_ceiling": 0.05625,
+          "long_entry_return_hurdle": 0.02,
+          "short_entry_return_hurdle": 0.02,
+          "trend_estimator": "finite_normalized_exponentially_weighted_mean_slope",
+          "trend_mean_includes_latest_complete_close": true,
+          "trend_window_days": 16,
+          "trend_decay_numerator": 15,
+          "trend_decay_denominator": 17,
+          "trend_slope_lag_days": 3,
+          "trend_slope_hurdle_fraction": 0.0075,
+          "trend_gate_scope": "new_or_reversed_position_only",
+          "entry_funding_filter": "volatility_relative_median_of_latest_N_eligible_realized_settlements_new_entry_only",
+          "entry_funding_min_age_hours": 1,
+          "entry_funding_max_age_hours": 36,
+          "entry_funding_missing_policy": "block_new_or_reversed_entry_only",
+          "entry_funding_availability_policy": "source_available_ts_lte_daily_signal_available_ts",
+          "entry_funding_outflow_formula": "max(desired_direction*median(lastNeligible_realized_rates),0)",
+          "entry_funding_same_direction_policy": "retain_actual_quantity_without_funding_exit",
+          "entry_funding_outflow_cap": 0.0002,
+          "entry_funding_even_median_policy": "arithmetic_mean_of_two_middle_rates",
+          "entry_funding_settlement_count": 4,
+          "entry_funding_budget_formula": "min(hardcap,ratio*pastVW_sample_daily_logvol*latest_eligible_completed_actual_interval_hours/24)",
+          "entry_funding_interval_source": "latesteligibleactualfundingTime_minus_immediatepredecessor;bothavailable<=signal;nsdifference/3600000000000_Decimal28;missing/nonpositive/over36hblocksnewentry",
+          "entry_funding_volatility_ratio": 0.0075,
+          "entry_funding_budget_volatility_window_days": 9,
+          "continuous_oos_days": 391,
+          "walk_forward_tail_days": 1,
+          "entry_direction_mode": "long_only",
+          "entry_side_policy": "negative base desired ->0;normal exit andsameq unchanged"
+        },
+        "validation_plan": "research/experiments/20261205T232548Z/plan.json",
+        "sources": [
+          {
+            "title": "Prior actually executed latest-realized-rate filter and native accounting",
+            "path": "research/experiments/20261110T011054Z/engine.py",
+            "sha256": "160df24dd06a74410e5ca88015e4b64ab4e61d6792fa79863edca649e1719f3a",
+            "access_date": "2026-11-10",
+            "role": "ExactoldsameM/F50ppmbank/parentsreusedreadonly;fullmedian/nativeaccountingASTunchanged."
+          },
+          {
+            "title": "Binance official USD-M funding rate history",
+            "url": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data",
+            "access_date": "2026-11-10",
+            "role": "ActualfundingTime/rate/markfields;normalized1hdelayassumed,notarrivalmeasurements."
+          },
+          {
+            "title": "Current actual settlement interval/availability audit",
+            "path": "research/experiments/20261110T051156Z/funding_signal_preflight.json",
+            "sha256": "77252773a2432b6ed8bc0104c2fe10341c96dffbf3ab5d20a1dce4f78e33d617",
+            "access_date": "2026-11-10",
+            "role": "1212 actual signed rates/timestamps perasset; latestinterval derivedfromconsecutivepastsource timestamps; normalizedconstant8notmeasuredgap."
+          },
+          {
+            "title": "Current budget-window/source availability audit",
+            "path": "research/experiments/20261110T071157Z/funding_signal_preflight.json",
+            "sha256": "8f08c379c3c2c7b5dc9a26618323b2e407546169aa6e5839085e59f4b86ce84f",
+            "access_date": "2026-11-10",
+            "role": "1212 actualsettlements/asset and pasttimestampinterval; source33days supports price19,cost21 and budgetVW+1<=13 closes."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T091228Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T111259Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T131400Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T151431Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Fresh actualNov10_16 official settlement public fields",
+            "path": "research/experiments/20261110T171502Z/funding16_nov10_preflight.json",
+            "sha256": "76efb250b4a26534a7a8cff08e0565da82ce1e55ca700fd79816adc0f158362e",
+            "access_date": "2026-11-10",
+            "role": "Original account actual public settlement fields only,beforebinding/reserve;not research marketwindow or otheraccountcashflows."
+          },
+          {
+            "title": "Immutable actualNov10_16 official funding fields reuse",
+            "path": "research/experiments/20261110T191703Z/funding16_nov10_preflight.json",
+            "sha256": "76efb250b4a26534a7a8cff08e0565da82ce1e55ca700fd79816adc0f158362e",
+            "access_date": "2026-11-10",
+            "role": "Original single own14:30to16:30 accountpublicfields only;L4/FEWM16alreadyonce. No new public capture/accountcashflow reuse/research market window."
+          }
+        ]
+      },
+      "complete_matches": [
+        {
+          "fingerprint": "4c7446b79c0e28442ff5753a89d52b9d7a721b028d78c50a46cf4f87fe95d364",
+          "status": "rejected",
+          "result_available": true,
+          "report": "research/experiments/20261206T082843Z/report.json",
+          "report_sha256": "df3833a5f104116e2b9729906638dbf503941e96753566d68a8e1c6b56ec0fd1"
+        }
+      ],
+      "actual_fingerprint": "4c7446b79c0e28442ff5753a89d52b9d7a721b028d78c50a46cf4f87fe95d364"
+    },
+    {
+      "asset": "ETH",
+      "value": 5,
+      "key": "lookback_days",
+      "N": 3500,
+      "complete_parameters": {
+        "initial_capital_usdt": 15000,
+        "raw_entry_notional_fraction_of_initial_capital": 0.23333333333333334,
+        "fixed_entry_notional_usdt": 3500,
+        "lookback_days": 5,
+        "return_hurdle": 0.02,
+        "start_utc": "2025-10-19T00:01:00Z",
+        "end_utc": "2026-11-14T00:01:00Z",
+        "warmup_days": 30,
+        "embargo_days": 3,
+        "walk_forward_folds": 14,
+        "walk_forward_test_days": 30,
+        "maintenance_margin_proxy": 0.01,
+        "initial_notional_cap_to_collateral": 1,
+        "costs": {
+          "per_side_commission": 0.0005,
+          "half_spread": 0.0001,
+          "slippage": 0.0002,
+          "impact": "0.5*sampledailylogvol20*sqrt(abs(orderquantity)*nativeOPEN/prior20fullperpdayquoteADV)",
+          "participation_max": 0.001,
+          "fee_provenance": "Frozen5bp perpetual assumption matches existing20261001T053425Z/carry.py;not a claim of historicalVIPfee schedule.",
+          "rounding": "NativeDecimal28adversetick,actualnormalizedlot/minnotional;no unavailablehistoricalmaxqty/percentfilter invented.",
+          "cost_multipliers": [
+            1,
+            2,
+            3
+          ],
+          "funding_stress": "Outflowsmultiplied,inflowsunchanged on actualexposure.",
+          "borrow": "Linearperpetualshortusescashcollateral,nounderlyingspotborrow;no borrowfees invented."
+        },
+        "input_hashes": {
+          "data/runs/automation/20261114T015057Z/extended391/ETH/perp_bars.parquet": "62db8f3b0206f60907cb2ab8f9f112cf51b5ae8a313d98c357d67c91ce5cd0a9",
+          "data/runs/automation/20261114T015057Z/extended391/ETH/mark_hour_bars.parquet": "03b8f0e39d4cd58713047f84926205c684c2a3d44aeefedd3d2e52cd8ce00685",
+          "data/runs/automation/20261114T015057Z/extended391/ETH/funding_settlement.parquet": "58612f8d4b71696e02a85eaeb7f7b4b095c0b2495412ac60394446db722cb0ec",
+          "data/runs/automation/20261114T015057Z/extended391/ETH/perp_instrument_meta.parquet": "4ee16a4365d150d6180bc1856ae33b7a1ef5581d1f2a4daecf11ba2eb408a8f6"
+        },
+        "exit_buffer_fraction": 0.0075,
+        "complete_30day_folds": 13,
+        "tail_fold_days": 1,
+        "positive_complete30d_folds_required": 10,
+        "signal_mode": "finite_EWMslope_entry_gated_reversal_entry_vol",
+        "trend_lookback_days": 16,
+        "entry_volatility_window_days": 6,
+        "entry_volatility_ceiling": 0.05625,
+        "long_entry_return_hurdle": 0.02,
+        "short_entry_return_hurdle": 0.02,
+        "trend_estimator": "finite_normalized_exponentially_weighted_mean_slope",
+        "trend_mean_includes_latest_complete_close": true,
+        "trend_window_days": 16,
+        "trend_decay_numerator": 15,
+        "trend_decay_denominator": 17,
+        "trend_slope_lag_days": 3,
+        "trend_slope_hurdle_fraction": 0.0075,
+        "trend_gate_scope": "new_or_reversed_position_only",
+        "entry_funding_filter": "volatility_relative_median_of_latest_N_eligible_realized_settlements_new_entry_only",
+        "entry_funding_min_age_hours": 1,
+        "entry_funding_max_age_hours": 36,
+        "entry_funding_missing_policy": "block_new_or_reversed_entry_only",
+        "entry_funding_availability_policy": "source_available_ts_lte_daily_signal_available_ts",
+        "entry_funding_outflow_formula": "max(desired_direction*median(lastNeligible_realized_rates),0)",
+        "entry_funding_same_direction_policy": "retain_actual_quantity_without_funding_exit",
+        "entry_funding_outflow_cap": 0.0002,
+        "entry_funding_even_median_policy": "arithmetic_mean_of_two_middle_rates",
+        "entry_funding_settlement_count": 4,
+        "entry_funding_budget_formula": "min(hardcap,ratio*pastVW_sample_daily_logvol*latest_eligible_completed_actual_interval_hours/24)",
+        "entry_funding_interval_source": "latesteligibleactualfundingTime_minus_immediatepredecessor;bothavailable<=signal;nsdifference/3600000000000_Decimal28;missing/nonpositive/over36hblocksnewentry",
+        "entry_funding_volatility_ratio": 0.0075,
+        "entry_funding_budget_volatility_window_days": 9,
+        "continuous_oos_days": 391,
+        "walk_forward_tail_days": 1,
+        "entry_direction_mode": "long_only",
+        "entry_side_policy": "negative base desired ->0;normal exit andsameq unchanged"
+      },
+      "baseline_spec": {
+        "kind": "strategy",
+        "family": "fixed-capital-signal-threshold-sensitivity",
+        "name": "native_ETH_trend_slope_hurdle_fraction_0.0075_N3500_391d",
+        "market": "perpetual",
+        "timeframe": "1d",
+        "universe": [
+          "ETH/USDT"
+        ],
+        "logic": {
+          "signal": "ETH longonly L5/H.02/E.0075;fast r=lastcompletedclose/close5completeddaysearlier-1. Contrarian base=-1 if r>.02,+1 if r<-.02,else actual if(actual==1 and r<.0075)or(actual==-1 and r>-.0075),else0. Finite normalized EWM S16 beta15/17, slope=level/completedlevel3daysearlier-1,strictK.0075;direction=+1 if slope>.0075,-1 if slope<-.0075,else0. Base accepted if base==actual or base==direction,else0. Fixed entryrisk sample-log-volV6/cap.05625:onlynew/reversed blocked if sigma>cap,equalitypasses. LatestM4mature1to36hinclusive/available<=signal signedactualfundmedian outgoingcost<=min(.0002,.0075*pastVW[7,8readonly,9]completedunbiasedsamplelogvol*latesteligiblepastactualintervalhours/24). Fundingbudget equalitypasses,missingblocksnewentryonly,heldq/normalexitunchanged;finallymax(desired,0). OldVW8nativeandparentsreadonly. BTCreadonlyL29 strictmainH[.03,.0325]/exitE.005/V10cap.0275/recent5directionalROCstrictly>.0025,newentrygatesonly,retainactualq. No fit/labels/futurevalues. EntryriskV6,carrybudgetVW7/8/9 andexecutionimpactV20 are separate.",
+          "execution": "EachnativefixedN/priorcompleteclose/LOTfloor,nextUTC00:01nativeOPENadversetick;closefirstonreverse,retainq,no dailyrebalance. C3750/15000. ChangedNactualnewq/fee/impact/fund/margin,oldNAVlinearresizing0. Terminalcostedflat.",
+          "costs": "Fee5bp+halfspread1bp+slip2bp+impact.5*past20samplelogvol*sqrt(actualabsq*OPEN/past20quoteADV).1/2/3execandfundingoutflowstress,positivefundincomeunboosted.LOT/tick/minnotional,participation<=.001,postfee1xentrycollateral,1%adverseclosedhourmarkmaintenanceproxy.Linearperpnosspotborrow.NoL2/TCA/fullhistoricaltiers/tickliquidationproof.",
+          "allocation": "Actual BTC C3750/N1000 and ETH C15000/N4000 independent whole banks,total18750,raw[1,1].20/80capitalfractions only,no normalization/scaling/transfer/rebalance/parentorders/crossmargin.",
+          "validation": "Same391day development period2025-10-19T00:01Zto2026-11-14T00:01Z;13full30dayfolds+1daytail,>=10/13positive1xmonths,tailexcluded;recent40day3518x5,extension21day3705+5+5+6;cash/q inherited,onlyfinalcostexit. All reused history,not untouchedfinal orindependentfuture.",
+          "legacy_metadata_resolution": "Only ETH entry_funding_budget_volatility_window_days7/9 changes. FastL5/return_hurdle/long_entry_return_hurdle/short_entry_return_hurdle.02,E.0075,finiteEWM16beta15/17lag3/K.0075,entryriskV6cap.05625,fundingM4/R.0075 andallmoney fixed. Oldspec/report/statusbytespreserved.",
+          "current_change": "Only trend_slope_hurdle_fraction=0.0075;native initial C,entry N,own lot-rounded q,commission/spread/slippage/laggedADV impact/funding/margin unchanged. New native actual simulation after reserve."
+        },
+        "parameters": {
+          "initial_capital_usdt": 15000,
+          "raw_entry_notional_fraction_of_initial_capital": 0.23333333333333334,
+          "fixed_entry_notional_usdt": 3500,
+          "lookback_days": 5,
+          "return_hurdle": 0.02,
+          "start_utc": "2025-10-19T00:01:00Z",
+          "end_utc": "2026-11-14T00:01:00Z",
+          "warmup_days": 30,
+          "embargo_days": 3,
+          "walk_forward_folds": 14,
+          "walk_forward_test_days": 30,
+          "maintenance_margin_proxy": 0.01,
+          "initial_notional_cap_to_collateral": 1,
+          "costs": {
+            "per_side_commission": 0.0005,
+            "half_spread": 0.0001,
+            "slippage": 0.0002,
+            "impact": "0.5*sampledailylogvol20*sqrt(abs(orderquantity)*nativeOPEN/prior20fullperpdayquoteADV)",
+            "participation_max": 0.001,
+            "fee_provenance": "Frozen5bp perpetual assumption matches existing20261001T053425Z/carry.py;not a claim of historicalVIPfee schedule.",
+            "rounding": "NativeDecimal28adversetick,actualnormalizedlot/minnotional;no unavailablehistoricalmaxqty/percentfilter invented.",
+            "cost_multipliers": [
+              1,
+              2,
+              3
+            ],
+            "funding_stress": "Outflowsmultiplied,inflowsunchanged on actualexposure.",
+            "borrow": "Linearperpetualshortusescashcollateral,nounderlyingspotborrow;no borrowfees invented."
+          },
+          "input_hashes": {
+            "data/runs/automation/20261114T015057Z/extended391/ETH/perp_bars.parquet": "62db8f3b0206f60907cb2ab8f9f112cf51b5ae8a313d98c357d67c91ce5cd0a9",
+            "data/runs/automation/20261114T015057Z/extended391/ETH/mark_hour_bars.parquet": "03b8f0e39d4cd58713047f84926205c684c2a3d44aeefedd3d2e52cd8ce00685",
+            "data/runs/automation/20261114T015057Z/extended391/ETH/funding_settlement.parquet": "58612f8d4b71696e02a85eaeb7f7b4b095c0b2495412ac60394446db722cb0ec",
+            "data/runs/automation/20261114T015057Z/extended391/ETH/perp_instrument_meta.parquet": "4ee16a4365d150d6180bc1856ae33b7a1ef5581d1f2a4daecf11ba2eb408a8f6"
+          },
+          "exit_buffer_fraction": 0.0075,
+          "complete_30day_folds": 13,
+          "tail_fold_days": 1,
+          "positive_complete30d_folds_required": 10,
+          "signal_mode": "finite_EWMslope_entry_gated_reversal_entry_vol",
+          "trend_lookback_days": 16,
+          "entry_volatility_window_days": 6,
+          "entry_volatility_ceiling": 0.05625,
+          "long_entry_return_hurdle": 0.02,
+          "short_entry_return_hurdle": 0.02,
+          "trend_estimator": "finite_normalized_exponentially_weighted_mean_slope",
+          "trend_mean_includes_latest_complete_close": true,
+          "trend_window_days": 16,
+          "trend_decay_numerator": 15,
+          "trend_decay_denominator": 17,
+          "trend_slope_lag_days": 3,
+          "trend_slope_hurdle_fraction": 0.0075,
+          "trend_gate_scope": "new_or_reversed_position_only",
+          "entry_funding_filter": "volatility_relative_median_of_latest_N_eligible_realized_settlements_new_entry_only",
+          "entry_funding_min_age_hours": 1,
+          "entry_funding_max_age_hours": 36,
+          "entry_funding_missing_policy": "block_new_or_reversed_entry_only",
+          "entry_funding_availability_policy": "source_available_ts_lte_daily_signal_available_ts",
+          "entry_funding_outflow_formula": "max(desired_direction*median(lastNeligible_realized_rates),0)",
+          "entry_funding_same_direction_policy": "retain_actual_quantity_without_funding_exit",
+          "entry_funding_outflow_cap": 0.0002,
+          "entry_funding_even_median_policy": "arithmetic_mean_of_two_middle_rates",
+          "entry_funding_settlement_count": 4,
+          "entry_funding_budget_formula": "min(hardcap,ratio*pastVW_sample_daily_logvol*latest_eligible_completed_actual_interval_hours/24)",
+          "entry_funding_interval_source": "latesteligibleactualfundingTime_minus_immediatepredecessor;bothavailable<=signal;nsdifference/3600000000000_Decimal28;missing/nonpositive/over36hblocksnewentry",
+          "entry_funding_volatility_ratio": 0.0075,
+          "entry_funding_budget_volatility_window_days": 9,
+          "continuous_oos_days": 391,
+          "walk_forward_tail_days": 1,
+          "entry_direction_mode": "long_only",
+          "entry_side_policy": "negative base desired ->0;normal exit andsameq unchanged"
+        },
+        "validation_plan": "research/experiments/20261205T232548Z/plan.json",
+        "sources": [
+          {
+            "title": "Prior actually executed latest-realized-rate filter and native accounting",
+            "path": "research/experiments/20261110T011054Z/engine.py",
+            "sha256": "160df24dd06a74410e5ca88015e4b64ab4e61d6792fa79863edca649e1719f3a",
+            "access_date": "2026-11-10",
+            "role": "ExactoldsameM/F50ppmbank/parentsreusedreadonly;fullmedian/nativeaccountingASTunchanged."
+          },
+          {
+            "title": "Binance official USD-M funding rate history",
+            "url": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data",
+            "access_date": "2026-11-10",
+            "role": "ActualfundingTime/rate/markfields;normalized1hdelayassumed,notarrivalmeasurements."
+          },
+          {
+            "title": "Current actual settlement interval/availability audit",
+            "path": "research/experiments/20261110T051156Z/funding_signal_preflight.json",
+            "sha256": "77252773a2432b6ed8bc0104c2fe10341c96dffbf3ab5d20a1dce4f78e33d617",
+            "access_date": "2026-11-10",
+            "role": "1212 actual signed rates/timestamps perasset; latestinterval derivedfromconsecutivepastsource timestamps; normalizedconstant8notmeasuredgap."
+          },
+          {
+            "title": "Current budget-window/source availability audit",
+            "path": "research/experiments/20261110T071157Z/funding_signal_preflight.json",
+            "sha256": "8f08c379c3c2c7b5dc9a26618323b2e407546169aa6e5839085e59f4b86ce84f",
+            "access_date": "2026-11-10",
+            "role": "1212 actualsettlements/asset and pasttimestampinterval; source33days supports price19,cost21 and budgetVW+1<=13 closes."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T091228Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T111259Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T131400Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T151431Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Fresh actualNov10_16 official settlement public fields",
+            "path": "research/experiments/20261110T171502Z/funding16_nov10_preflight.json",
+            "sha256": "76efb250b4a26534a7a8cff08e0565da82ce1e55ca700fd79816adc0f158362e",
+            "access_date": "2026-11-10",
+            "role": "Original account actual public settlement fields only,beforebinding/reserve;not research marketwindow or otheraccountcashflows."
+          },
+          {
+            "title": "Immutable actualNov10_16 official funding fields reuse",
+            "path": "research/experiments/20261110T191703Z/funding16_nov10_preflight.json",
+            "sha256": "76efb250b4a26534a7a8cff08e0565da82ce1e55ca700fd79816adc0f158362e",
+            "access_date": "2026-11-10",
+            "role": "Original single own14:30to16:30 accountpublicfields only;L4/FEWM16alreadyonce. No new public capture/accountcashflow reuse/research market window."
+          }
+        ]
+      },
+      "complete_matches": [
+        {
+          "fingerprint": "21f58648102bac0fe4ca394cf9c39450ace80908e5c7763a896d7054e93c529d",
+          "status": "rejected",
+          "result_available": true,
+          "report": "research/experiments/20261205T232548Z/report.json",
+          "report_sha256": "fee2428cfa731a8d65f1910f9c0a6874ef7e4d1a18859cb46a7cef30f541bfb6"
+        }
+      ],
+      "actual_fingerprint": "21f58648102bac0fe4ca394cf9c39450ace80908e5c7763a896d7054e93c529d"
+    },
+    {
+      "asset": "ETH",
+      "value": 6,
+      "key": "lookback_days",
+      "N": 3500,
+      "complete_parameters": {
+        "initial_capital_usdt": 15000,
+        "raw_entry_notional_fraction_of_initial_capital": 0.23333333333333334,
+        "fixed_entry_notional_usdt": 3500,
+        "lookback_days": 6,
+        "return_hurdle": 0.02,
+        "start_utc": "2025-10-19T00:01:00Z",
+        "end_utc": "2026-11-14T00:01:00Z",
+        "warmup_days": 30,
+        "embargo_days": 3,
+        "walk_forward_folds": 14,
+        "walk_forward_test_days": 30,
+        "maintenance_margin_proxy": 0.01,
+        "initial_notional_cap_to_collateral": 1,
+        "costs": {
+          "per_side_commission": 0.0005,
+          "half_spread": 0.0001,
+          "slippage": 0.0002,
+          "impact": "0.5*sampledailylogvol20*sqrt(abs(orderquantity)*nativeOPEN/prior20fullperpdayquoteADV)",
+          "participation_max": 0.001,
+          "fee_provenance": "Frozen5bp perpetual assumption matches existing20261001T053425Z/carry.py;not a claim of historicalVIPfee schedule.",
+          "rounding": "NativeDecimal28adversetick,actualnormalizedlot/minnotional;no unavailablehistoricalmaxqty/percentfilter invented.",
+          "cost_multipliers": [
+            1,
+            2,
+            3
+          ],
+          "funding_stress": "Outflowsmultiplied,inflowsunchanged on actualexposure.",
+          "borrow": "Linearperpetualshortusescashcollateral,nounderlyingspotborrow;no borrowfees invented."
+        },
+        "input_hashes": {
+          "data/runs/automation/20261114T015057Z/extended391/ETH/perp_bars.parquet": "62db8f3b0206f60907cb2ab8f9f112cf51b5ae8a313d98c357d67c91ce5cd0a9",
+          "data/runs/automation/20261114T015057Z/extended391/ETH/mark_hour_bars.parquet": "03b8f0e39d4cd58713047f84926205c684c2a3d44aeefedd3d2e52cd8ce00685",
+          "data/runs/automation/20261114T015057Z/extended391/ETH/funding_settlement.parquet": "58612f8d4b71696e02a85eaeb7f7b4b095c0b2495412ac60394446db722cb0ec",
+          "data/runs/automation/20261114T015057Z/extended391/ETH/perp_instrument_meta.parquet": "4ee16a4365d150d6180bc1856ae33b7a1ef5581d1f2a4daecf11ba2eb408a8f6"
+        },
+        "exit_buffer_fraction": 0.0075,
+        "complete_30day_folds": 13,
+        "tail_fold_days": 1,
+        "positive_complete30d_folds_required": 10,
+        "signal_mode": "finite_EWMslope_entry_gated_reversal_entry_vol",
+        "trend_lookback_days": 16,
+        "entry_volatility_window_days": 6,
+        "entry_volatility_ceiling": 0.05625,
+        "long_entry_return_hurdle": 0.02,
+        "short_entry_return_hurdle": 0.02,
+        "trend_estimator": "finite_normalized_exponentially_weighted_mean_slope",
+        "trend_mean_includes_latest_complete_close": true,
+        "trend_window_days": 16,
+        "trend_decay_numerator": 15,
+        "trend_decay_denominator": 17,
+        "trend_slope_lag_days": 3,
+        "trend_slope_hurdle_fraction": 0.0075,
+        "trend_gate_scope": "new_or_reversed_position_only",
+        "entry_funding_filter": "volatility_relative_median_of_latest_N_eligible_realized_settlements_new_entry_only",
+        "entry_funding_min_age_hours": 1,
+        "entry_funding_max_age_hours": 36,
+        "entry_funding_missing_policy": "block_new_or_reversed_entry_only",
+        "entry_funding_availability_policy": "source_available_ts_lte_daily_signal_available_ts",
+        "entry_funding_outflow_formula": "max(desired_direction*median(lastNeligible_realized_rates),0)",
+        "entry_funding_same_direction_policy": "retain_actual_quantity_without_funding_exit",
+        "entry_funding_outflow_cap": 0.0002,
+        "entry_funding_even_median_policy": "arithmetic_mean_of_two_middle_rates",
+        "entry_funding_settlement_count": 4,
+        "entry_funding_budget_formula": "min(hardcap,ratio*pastVW_sample_daily_logvol*latest_eligible_completed_actual_interval_hours/24)",
+        "entry_funding_interval_source": "latesteligibleactualfundingTime_minus_immediatepredecessor;bothavailable<=signal;nsdifference/3600000000000_Decimal28;missing/nonpositive/over36hblocksnewentry",
+        "entry_funding_volatility_ratio": 0.0075,
+        "entry_funding_budget_volatility_window_days": 9,
+        "continuous_oos_days": 391,
+        "walk_forward_tail_days": 1,
+        "entry_direction_mode": "long_only",
+        "entry_side_policy": "negative base desired ->0;normal exit andsameq unchanged"
+      },
+      "baseline_spec": {
+        "kind": "strategy",
+        "family": "fixed-capital-signal-threshold-sensitivity",
+        "name": "native_ETH_trend_slope_hurdle_fraction_0.0075_N3500_391d",
+        "market": "perpetual",
+        "timeframe": "1d",
+        "universe": [
+          "ETH/USDT"
+        ],
+        "logic": {
+          "signal": "ETH longonly L5/H.02/E.0075;fast r=lastcompletedclose/close5completeddaysearlier-1. Contrarian base=-1 if r>.02,+1 if r<-.02,else actual if(actual==1 and r<.0075)or(actual==-1 and r>-.0075),else0. Finite normalized EWM S16 beta15/17, slope=level/completedlevel3daysearlier-1,strictK.0075;direction=+1 if slope>.0075,-1 if slope<-.0075,else0. Base accepted if base==actual or base==direction,else0. Fixed entryrisk sample-log-volV6/cap.05625:onlynew/reversed blocked if sigma>cap,equalitypasses. LatestM4mature1to36hinclusive/available<=signal signedactualfundmedian outgoingcost<=min(.0002,.0075*pastVW[7,8readonly,9]completedunbiasedsamplelogvol*latesteligiblepastactualintervalhours/24). Fundingbudget equalitypasses,missingblocksnewentryonly,heldq/normalexitunchanged;finallymax(desired,0). OldVW8nativeandparentsreadonly. BTCreadonlyL29 strictmainH[.03,.0325]/exitE.005/V10cap.0275/recent5directionalROCstrictly>.0025,newentrygatesonly,retainactualq. No fit/labels/futurevalues. EntryriskV6,carrybudgetVW7/8/9 andexecutionimpactV20 are separate.",
+          "execution": "EachnativefixedN/priorcompleteclose/LOTfloor,nextUTC00:01nativeOPENadversetick;closefirstonreverse,retainq,no dailyrebalance. C3750/15000. ChangedNactualnewq/fee/impact/fund/margin,oldNAVlinearresizing0. Terminalcostedflat.",
+          "costs": "Fee5bp+halfspread1bp+slip2bp+impact.5*past20samplelogvol*sqrt(actualabsq*OPEN/past20quoteADV).1/2/3execandfundingoutflowstress,positivefundincomeunboosted.LOT/tick/minnotional,participation<=.001,postfee1xentrycollateral,1%adverseclosedhourmarkmaintenanceproxy.Linearperpnosspotborrow.NoL2/TCA/fullhistoricaltiers/tickliquidationproof.",
+          "allocation": "Actual BTC C3750/N1000 and ETH C15000/N4000 independent whole banks,total18750,raw[1,1].20/80capitalfractions only,no normalization/scaling/transfer/rebalance/parentorders/crossmargin.",
+          "validation": "Same391day development period2025-10-19T00:01Zto2026-11-14T00:01Z;13full30dayfolds+1daytail,>=10/13positive1xmonths,tailexcluded;recent40day3518x5,extension21day3705+5+5+6;cash/q inherited,onlyfinalcostexit. All reused history,not untouchedfinal orindependentfuture.",
+          "legacy_metadata_resolution": "Only ETH entry_funding_budget_volatility_window_days7/9 changes. FastL5/return_hurdle/long_entry_return_hurdle/short_entry_return_hurdle.02,E.0075,finiteEWM16beta15/17lag3/K.0075,entryriskV6cap.05625,fundingM4/R.0075 andallmoney fixed. Oldspec/report/statusbytespreserved.",
+          "current_change": "Only trend_slope_hurdle_fraction=0.0075;native initial C,entry N,own lot-rounded q,commission/spread/slippage/laggedADV impact/funding/margin unchanged. New native actual simulation after reserve."
+        },
+        "parameters": {
+          "initial_capital_usdt": 15000,
+          "raw_entry_notional_fraction_of_initial_capital": 0.23333333333333334,
+          "fixed_entry_notional_usdt": 3500,
+          "lookback_days": 5,
+          "return_hurdle": 0.02,
+          "start_utc": "2025-10-19T00:01:00Z",
+          "end_utc": "2026-11-14T00:01:00Z",
+          "warmup_days": 30,
+          "embargo_days": 3,
+          "walk_forward_folds": 14,
+          "walk_forward_test_days": 30,
+          "maintenance_margin_proxy": 0.01,
+          "initial_notional_cap_to_collateral": 1,
+          "costs": {
+            "per_side_commission": 0.0005,
+            "half_spread": 0.0001,
+            "slippage": 0.0002,
+            "impact": "0.5*sampledailylogvol20*sqrt(abs(orderquantity)*nativeOPEN/prior20fullperpdayquoteADV)",
+            "participation_max": 0.001,
+            "fee_provenance": "Frozen5bp perpetual assumption matches existing20261001T053425Z/carry.py;not a claim of historicalVIPfee schedule.",
+            "rounding": "NativeDecimal28adversetick,actualnormalizedlot/minnotional;no unavailablehistoricalmaxqty/percentfilter invented.",
+            "cost_multipliers": [
+              1,
+              2,
+              3
+            ],
+            "funding_stress": "Outflowsmultiplied,inflowsunchanged on actualexposure.",
+            "borrow": "Linearperpetualshortusescashcollateral,nounderlyingspotborrow;no borrowfees invented."
+          },
+          "input_hashes": {
+            "data/runs/automation/20261114T015057Z/extended391/ETH/perp_bars.parquet": "62db8f3b0206f60907cb2ab8f9f112cf51b5ae8a313d98c357d67c91ce5cd0a9",
+            "data/runs/automation/20261114T015057Z/extended391/ETH/mark_hour_bars.parquet": "03b8f0e39d4cd58713047f84926205c684c2a3d44aeefedd3d2e52cd8ce00685",
+            "data/runs/automation/20261114T015057Z/extended391/ETH/funding_settlement.parquet": "58612f8d4b71696e02a85eaeb7f7b4b095c0b2495412ac60394446db722cb0ec",
+            "data/runs/automation/20261114T015057Z/extended391/ETH/perp_instrument_meta.parquet": "4ee16a4365d150d6180bc1856ae33b7a1ef5581d1f2a4daecf11ba2eb408a8f6"
+          },
+          "exit_buffer_fraction": 0.0075,
+          "complete_30day_folds": 13,
+          "tail_fold_days": 1,
+          "positive_complete30d_folds_required": 10,
+          "signal_mode": "finite_EWMslope_entry_gated_reversal_entry_vol",
+          "trend_lookback_days": 16,
+          "entry_volatility_window_days": 6,
+          "entry_volatility_ceiling": 0.05625,
+          "long_entry_return_hurdle": 0.02,
+          "short_entry_return_hurdle": 0.02,
+          "trend_estimator": "finite_normalized_exponentially_weighted_mean_slope",
+          "trend_mean_includes_latest_complete_close": true,
+          "trend_window_days": 16,
+          "trend_decay_numerator": 15,
+          "trend_decay_denominator": 17,
+          "trend_slope_lag_days": 3,
+          "trend_slope_hurdle_fraction": 0.0075,
+          "trend_gate_scope": "new_or_reversed_position_only",
+          "entry_funding_filter": "volatility_relative_median_of_latest_N_eligible_realized_settlements_new_entry_only",
+          "entry_funding_min_age_hours": 1,
+          "entry_funding_max_age_hours": 36,
+          "entry_funding_missing_policy": "block_new_or_reversed_entry_only",
+          "entry_funding_availability_policy": "source_available_ts_lte_daily_signal_available_ts",
+          "entry_funding_outflow_formula": "max(desired_direction*median(lastNeligible_realized_rates),0)",
+          "entry_funding_same_direction_policy": "retain_actual_quantity_without_funding_exit",
+          "entry_funding_outflow_cap": 0.0002,
+          "entry_funding_even_median_policy": "arithmetic_mean_of_two_middle_rates",
+          "entry_funding_settlement_count": 4,
+          "entry_funding_budget_formula": "min(hardcap,ratio*pastVW_sample_daily_logvol*latest_eligible_completed_actual_interval_hours/24)",
+          "entry_funding_interval_source": "latesteligibleactualfundingTime_minus_immediatepredecessor;bothavailable<=signal;nsdifference/3600000000000_Decimal28;missing/nonpositive/over36hblocksnewentry",
+          "entry_funding_volatility_ratio": 0.0075,
+          "entry_funding_budget_volatility_window_days": 9,
+          "continuous_oos_days": 391,
+          "walk_forward_tail_days": 1,
+          "entry_direction_mode": "long_only",
+          "entry_side_policy": "negative base desired ->0;normal exit andsameq unchanged"
+        },
+        "validation_plan": "research/experiments/20261205T232548Z/plan.json",
+        "sources": [
+          {
+            "title": "Prior actually executed latest-realized-rate filter and native accounting",
+            "path": "research/experiments/20261110T011054Z/engine.py",
+            "sha256": "160df24dd06a74410e5ca88015e4b64ab4e61d6792fa79863edca649e1719f3a",
+            "access_date": "2026-11-10",
+            "role": "ExactoldsameM/F50ppmbank/parentsreusedreadonly;fullmedian/nativeaccountingASTunchanged."
+          },
+          {
+            "title": "Binance official USD-M funding rate history",
+            "url": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data",
+            "access_date": "2026-11-10",
+            "role": "ActualfundingTime/rate/markfields;normalized1hdelayassumed,notarrivalmeasurements."
+          },
+          {
+            "title": "Current actual settlement interval/availability audit",
+            "path": "research/experiments/20261110T051156Z/funding_signal_preflight.json",
+            "sha256": "77252773a2432b6ed8bc0104c2fe10341c96dffbf3ab5d20a1dce4f78e33d617",
+            "access_date": "2026-11-10",
+            "role": "1212 actual signed rates/timestamps perasset; latestinterval derivedfromconsecutivepastsource timestamps; normalizedconstant8notmeasuredgap."
+          },
+          {
+            "title": "Current budget-window/source availability audit",
+            "path": "research/experiments/20261110T071157Z/funding_signal_preflight.json",
+            "sha256": "8f08c379c3c2c7b5dc9a26618323b2e407546169aa6e5839085e59f4b86ce84f",
+            "access_date": "2026-11-10",
+            "role": "1212 actualsettlements/asset and pasttimestampinterval; source33days supports price19,cost21 and budgetVW+1<=13 closes."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T091228Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T111259Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T131400Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Current original-account actualNov10_08 official settlement fields",
+            "path": "research/experiments/20261110T151431Z/funding08_nov10_preflight.json",
+            "sha256": "3dbe07c16085b51f552bc4f7bfced648b8bbd544df349f0922c24d0f795b7ac1",
+            "access_date": "2026-11-10",
+            "role": "Accountpublicfields only,beforebinding/reserve;not researchmarketwindow or anotheraccountcashflow."
+          },
+          {
+            "title": "Fresh actualNov10_16 official settlement public fields",
+            "path": "research/experiments/20261110T171502Z/funding16_nov10_preflight.json",
+            "sha256": "76efb250b4a26534a7a8cff08e0565da82ce1e55ca700fd79816adc0f158362e",
+            "access_date": "2026-11-10",
+            "role": "Original account actual public settlement fields only,beforebinding/reserve;not research marketwindow or otheraccountcashflows."
+          },
+          {
+            "title": "Immutable actualNov10_16 official funding fields reuse",
+            "path": "research/experiments/20261110T191703Z/funding16_nov10_preflight.json",
+            "sha256": "76efb250b4a26534a7a8cff08e0565da82ce1e55ca700fd79816adc0f158362e",
+            "access_date": "2026-11-10",
+            "role": "Original single own14:30to16:30 accountpublicfields only;L4/FEWM16alreadyonce. No new public capture/accountcashflow reuse/research market window."
+          }
+        ]
+      },
+      "complete_matches": [
+        {
+          "fingerprint": "9c4bb496839168d9947f84c269df718709599c53478d81b92eaea753296f5129",
+          "status": "rejected",
+          "result_available": true,
+          "report": "research/experiments/20261206T082843Z/report.json",
+          "report_sha256": "df3833a5f104116e2b9729906638dbf503941e96753566d68a8e1c6b56ec0fd1"
+        }
+      ],
+      "actual_fingerprint": "9c4bb496839168d9947f84c269df718709599c53478d81b92eaea753296f5129"
+    }
+  ],
+  "graph_grid": [
+    {
+      "W": 0.00625,
+      "K": 4,
+      "components_if_actual": null,
+      "exact_actual_graph_matches": []
+    },
+    {
+      "W": 0.00625,
+      "K": 5,
+      "components_if_actual": null,
+      "exact_actual_graph_matches": []
+    },
+    {
+      "W": 0.00625,
+      "K": 6,
+      "components_if_actual": null,
+      "exact_actual_graph_matches": []
+    },
+    {
+      "W": 0.03,
+      "K": 4,
+      "components_if_actual": [
+        {
+          "fingerprint": "3b6729451be120a0eab4f2d161ef00701354d734eabf058e37a63ff2caddbe5a",
+          "weight": 1
+        },
+        {
+          "fingerprint": "4c7446b79c0e28442ff5753a89d52b9d7a721b028d78c50a46cf4f87fe95d364",
+          "weight": 1
+        }
+      ],
+      "exact_actual_graph_matches": [
+        {
+          "fingerprint": "348d3beb1125668d6ac6ebc481a53fe7b0107481040dd375af311fbddaf2d2d1",
+          "status": "rejected",
+          "result_available": true,
+          "report": "research/experiments/20261206T082843Z/report.json"
+        }
+      ]
+    },
+    {
+      "W": 0.03,
+      "K": 5,
+      "components_if_actual": [
+        {
+          "fingerprint": "3b6729451be120a0eab4f2d161ef00701354d734eabf058e37a63ff2caddbe5a",
+          "weight": 1
+        },
+        {
+          "fingerprint": "21f58648102bac0fe4ca394cf9c39450ace80908e5c7763a896d7054e93c529d",
+          "weight": 1
+        }
+      ],
+      "exact_actual_graph_matches": [
+        {
+          "fingerprint": "a22b8c2aa88446b1ea1895adf5e8135e915f53849f6ccb26e664694fdfd199e6",
+          "status": "passed",
+          "result_available": true,
+          "report": "research/experiments/20261205T232548Z/report.json"
+        }
+      ]
+    },
+    {
+      "W": 0.03,
+      "K": 6,
+      "components_if_actual": [
+        {
+          "fingerprint": "3b6729451be120a0eab4f2d161ef00701354d734eabf058e37a63ff2caddbe5a",
+          "weight": 1
+        },
+        {
+          "fingerprint": "9c4bb496839168d9947f84c269df718709599c53478d81b92eaea753296f5129",
+          "weight": 1
+        }
+      ],
+      "exact_actual_graph_matches": [
+        {
+          "fingerprint": "eac89bf614527a53f2875ca519f1ede0d691c597967ef7b075f073590e4c187a",
+          "status": "rejected",
+          "result_available": true,
+          "report": "research/experiments/20261206T082843Z/report.json"
+        }
+      ]
+    },
+    {
+      "W": 0.035,
+      "K": 4,
+      "components_if_actual": [
+        {
+          "fingerprint": "1e5c803e644bd8d52bca22bddafaa4f4977036994fca55e3e219aa46c73ba3ec",
+          "weight": 1
+        },
+        {
+          "fingerprint": "4c7446b79c0e28442ff5753a89d52b9d7a721b028d78c50a46cf4f87fe95d364",
+          "weight": 1
+        }
+      ],
+      "exact_actual_graph_matches": [
+        {
+          "fingerprint": "26d56b74a00b05532e39c3b60b5eef8c9debf5a8676b86d45e061a8682ff9967",
+          "status": "passed",
+          "result_available": true,
+          "report": "research/experiments/20261207T164046Z/report.json"
+        }
+      ]
+    },
+    {
+      "W": 0.035,
+      "K": 5,
+      "components_if_actual": [
+        {
+          "fingerprint": "1e5c803e644bd8d52bca22bddafaa4f4977036994fca55e3e219aa46c73ba3ec",
+          "weight": 1
+        },
+        {
+          "fingerprint": "21f58648102bac0fe4ca394cf9c39450ace80908e5c7763a896d7054e93c529d",
+          "weight": 1
+        }
+      ],
+      "exact_actual_graph_matches": [
+        {
+          "fingerprint": "9ec8e5825a596c9b3b0ae9aaae97df6262713401c4a8d7df21099a46fd4eab10",
+          "status": "passed",
+          "result_available": true,
+          "report": "research/experiments/20261207T164046Z/report.json"
+        }
+      ]
+    },
+    {
+      "W": 0.035,
+      "K": 6,
+      "components_if_actual": [
+        {
+          "fingerprint": "1e5c803e644bd8d52bca22bddafaa4f4977036994fca55e3e219aa46c73ba3ec",
+          "weight": 1
+        },
+        {
+          "fingerprint": "9c4bb496839168d9947f84c269df718709599c53478d81b92eaea753296f5129",
+          "weight": 1
+        }
+      ],
+      "exact_actual_graph_matches": [
+        {
+          "fingerprint": "79b73a650cab914e8940137229e77f0356024584eae7d52cbad9714e1da5538a",
+          "status": "passed",
+          "result_available": true,
+          "report": "research/experiments/20261207T164046Z/report.json"
+        }
+      ]
+    }
+  ],
+  "raw_bank_weights": [
+    1,
+    1
+  ],
+  "bank_capitals_usdt": [
+    3750,
+    15000
+  ],
+  "new_native": 1,
+  "new_parents": 3,
+  "no_market_account_or_economic_calculations": true
+}
