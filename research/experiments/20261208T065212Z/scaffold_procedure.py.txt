@@ -1,0 +1,73 @@
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,hashlib,gzip
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261208T044946Z';R=ROOT/'research/experiments/20261208T065212Z';sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+assert any('FLOCK' in z and '1797389' in z.split() for z in Path('/proc/locks').read_text().splitlines()) and not(R/'plan.json').exists() and not(R/'source_adaptation.json').exists()
+def edit(n,f):
+ q=R/n;s=f(q.read_text());ast.parse(s);q.write_text(s)
+def normalized(text):
+ t=ast.parse(text)
+ for n in ast.walk(t):
+  if not isinstance(n,ast.List):continue
+  if all(isinstance(x,ast.Constant) for x in n.elts) and [x.value for x in n.elts]==[.01,.0125,.015,.0175,.02,.0225,.025,.0275,.03,.0325,.035]:n.elts=n.elts[1:]
+  elif all(isinstance(x,ast.Call) and isinstance(x.func,ast.Name) and x.func.id=='F' and len(x.args)==1 and isinstance(x.args[0],ast.Constant) for x in n.elts) and [x.args[0].value for x in n.elts]==['.01','.0125','.015','.0175','.02','.0225','.025','.0275','.03','.0325','.035']:n.elts=n.elts[1:]
+ return ast.dump(t,include_attributes=False)
+for n,old,new in [('engine_extended.py',"p['return_hurdle'] in [.0125,.015,.0175,.02,.0225,.025,.0275,.03,.0325,.035]","p['return_hurdle'] in [.01,.0125,.015,.0175,.02,.0225,.025,.0275,.03,.0325,.035]"),('audit.py',"h in [F('.0125'),F('.015'),F('.0175'),F('.02'),F('.0225'),F('.025'),F('.0275'),F('.03'),F('.0325'),F('.035')]","h in [F('.01'),F('.0125'),F('.015'),F('.0175'),F('.02'),F('.0225'),F('.025'),F('.0275'),F('.03'),F('.0325'),F('.035')]")]:
+ q=R/n;s=q.read_text();assert s.count(old)==1;s=s.replace(old,new);assert normalized(s)==normalized((P/n).read_text());q.write_text(s)
+edit('freeze_signal.py',lambda s:s.replace('H.0125/.03/.035','H.01/.03/.035').replace('仅缺H.0125组件','仅缺H.01组件').replace("representative_preset={'W':.0125,'K':5}","representative_preset={'W':.01,'K':5}"))
+zero="{'SMA':0,'candidate':0,'l4h02':0,'fewm':0}";fund="{'SMA':0,'candidate':0,'l4h02':6,'fewm':6}"
+s=(R/'prepare.py').read_text().replace('PID==1779414','PID==1797389').replace("==h['next_new_actual_funding_pending_by_own_window']=="+zero,"==h['next_new_actual_funding_pending_by_own_window']=="+fund).replace("h['retained_first_actual_funding_source_count']==42","h['retained_first_actual_funding_source_count']==43")
+s=s.replace('SMA/C Dec7_02:30..04:30 and LF Dec7_04:10..06:10 all4 marks only funding0daily0','SMA/C Dec7_04:30..06:30 marks-only;LF Dec7_06:10..08:10 actual08funding6each,daily0;use own quantity and negative debit cost stress')
+ast.parse(s);(R/'prepare.py').write_text(s)
+previous_contract=rd(P/'next_research_state.json')['next_SMA_rebinding_contract']
+for n,key in [('forward.py','mark_only_base'),('audit_forward.py','mark_only_audit'),('forward_registry.py','mark_only_registry')]:
+ src=ROOT/previous_contract['template_sources'][key];s=src.read_text();ast.parse(s);(R/n).write_text(s)
+folder=R/'next_SMA_mark_only_templates';folder.mkdir()
+for n in ['forward.py','audit_forward.py','forward_registry.py']:
+ s=(R/n).read_text().replace(P.name,R.name);ast.parse(s);(folder/(n+'.txt')).write_text(s)
+edit('capture_LF_inputs.py',lambda s:s.replace("w['fewm']['expected_funding_records']==w['l4h02']['expected_funding_records']==0","w['fewm']['expected_funding_records']==w['l4h02']['expected_funding_records']==6"))
+s=(R/'signal_units.py').read_text().replace("'BTC_primary_H':[.0125,.03,.035]","'BTC_primary_H':[.01,.03,.035]")
+node=next(n for n in ast.parse(s).body if isinstance(n,ast.FunctionDef) and n.name=='normalized');old=ast.get_source_segment(s,node);new=ast.get_source_segment(Path(__file__).read_text(),next(n for n in ast.parse(Path(__file__).read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='normalized'));s=s.replace(old,new)
+s=s.replace("{a:w[a]['expected_funding_records'] for a in ['SMA','candidate','l4h02','fewm']}=="+zero,"{a:w[a]['expected_funding_records'] for a in ['SMA','candidate','l4h02','fewm']}=="+fund)
+s=s.replace("pre['source_count']==42","pre['source_count']==43").replace("badLF['l4h02']['expected_funding_records']=6\ntry:assert badLF['l4h02']['expected_funding_records']==0","badLF['l4h02']['expected_funding_records']=0\ntry:assert badLF['l4h02']['expected_funding_records']==6")
+s=s.replace("h in [F('.0125'), F('.015')","h in [F('.01'), F('.0125')").replace('for value in [.0125,.015,.0175,.02,.0225,.025,.0275,.03,.0325,.035,.01375]:','for value in [.01,.0125,.015,.0175,.02,.0225,.025,.0275,.03,.0325,.035,.01125]:').replace('want=value!=.01375','want=value!=.01125').replace('duplicate_LF6_funding_rejected','missing_LF6_funding_rejected')
+s=s.replace("put(R/'signal_primitive_verification.json'","assert rd(R/'current_Dec7_08_pre_reserve_source_admission.json')['passed']\nput(R/'signal_primitive_verification.json'")
+ast.parse(s);(R/'signal_units.py').write_text(s)
+s=(R/'definitions.py').read_text().replace('previous_primary_H015_controls.json','previous_primary_H0125_controls.json').replace("'bound_first_actual_source_count':42","'bound_first_actual_source_count':43").replace("'round_work_plan.json'","'round_work_plan.json','prior_Dec7_08_first_GET_provenance.json','current_Dec7_08_pre_reserve_source_admission.json'")
+ast.parse(s);(R/'definitions.py').write_text(s)
+edit('exports.py',lambda s:s.replace('ROC H.0125/.03/.035','ROC H.01/.03/.035'))
+s=(R/'collect.py').read_text().replace("['source_count']==42","['source_count']==43").replace('all42_first_sources','all43_first_sources').replace('原42份','原43份').replace('H.0125/.03/.035','H.01/.03/.035').replace(zero,fund).replace('len(flows)==0','len(flows)==12')
+s=s.replace("and flows==[]","and len(flows)==12").replace("assert all(w[a]['expected_funding_records']==0 and w[a]['expected_daily_events_utc']==[] for a in accounts)","assert counts=="+fund+" and all(w[a]['expected_daily_events_utc']==[] for a in accounts)")
+s=s.replace('own_actualDec7_00_cashflows=flows','own_actualDec7_00_cashflows=[z for z in flows if z[\'actual_settlement_ns\']==int(t7)]').replace('prior_Dec7_00_positive_short_income_preserved_current_no_funding=True','prior_Dec7_00_booked_once_preserved=True')
+s+="""
+t8='1796630400000000000';now8={a:fullcounts[a]['funding'].get(t8,0) for a in fullcounts};assert now8=={'candidate':0,'l4h02':6,'fewm':6}
+assert len(flows)==12 and all(z['actual_settlement_ns']==int(t8) and z['account'] in ['l4h02','fewm'] for z in flows)
+assert all(D(z['own_amount_usdt'])<0 for z in flows if z['asset']=='BTC') and all(D(z['own_amount_usdt'])==0 for z in flows if z['asset']=='ETH')
+x=rd(R/'account_window_verification.json');x.update(actualDec7_08_unique_counts=now8,own_actualDec7_08_cashflows=flows,current_negative_BTC_short_debits_and_each_cost_multiplier_independently_reconciled=True,zero_ETH_position_settlement_records_kept=True);put(R/'account_window_verification.json',x)
+x=rd(R/'next_research_state.json');x['UTC_midnight_handoff'].update(actual_Dec7_08_counts_by_account=now8,L4_FEWM_actualDec7_08_booked_once=True,single_C_actualDec7_08_not_yet_booked=True,all3_perp_actualDec7_08_booked_once=False);put(R/'next_research_state.json',x)
+"""
+ast.parse(s);(R/'collect.py').write_text(s)
+edit('checks.py',lambda s:s.replace(zero,fund).replace("len(aw['current_own_funding_cashflows'])==0","len(aw['current_own_funding_cashflows'])==12 and aw['actualDec7_08_unique_counts']=={'candidate':0,'l4h02':6,'fewm':6}").replace('current_all4_marks_only_prior_Dec7_midnight_once_preserved','current_LF_actual_Dec7_08_negative_debits_and_prior_midnight_once_preserved'))
+fixed=['audit_incremental.py','engine_extended.py','engine.py','core391_tail_safe.py','audit_helpers_complete.py','audit_native.py','portfolio.py','observe_fewm.py','market.py'];assert all(sha(R/n)==sha(P/n) for n in fixed if n!='engine_extended.py');assert normalized((R/'engine_extended.py').read_text())==normalized((P/'engine_extended.py').read_text())
+for a in ['candidate','l4h02','fewm']:
+ q=R/(a+'_completed_fold_audit_plan.json');d=rd(P/q.name);d.update(round=R.name,recorded_utc=datetime.now(timezone.utc).isoformat(),planned_source_sha256=sha(R/('audit_'+a+'_30day_recovery.py')),unchanged_original_auditor_sha256=sha(R/'audit_incremental.py'));put(q,d)
+(R/'prior_Dec7_00_first_GET_provenance.json').write_bytes((P/'prior_Dec7_00_first_GET_provenance.json').read_bytes())
+src=P/'next_new_funding_first_GET_provenance.json';dest=R/'prior_Dec7_08_first_GET_provenance.json';dest.write_bytes(src.read_bytes());proof=rd(dest);assert proof['passed'] and proof['next_retained_source_count']==43 and len(proof['events'])==2
+for event in proof['events']:
+ assert event['actual_timestamp_ns']==[1796630400000000000] and sha(ROOT/event['source_document'])==event['source_document_sha256'] and sha(ROOT/event['first_successful_GET_raw'])==event['first_successful_GET_raw_sha256']
+ raw=gzip.decompress((ROOT/event['first_successful_GET_raw']).read_bytes());assert hashlib.sha256(raw).hexdigest()==event['first_successful_GET_body_sha256'] and all(z in json.loads(raw) for z in event['actual_public_fields'])
+ assert all(str(z['fundingRate']).startswith('-') for z in event['actual_public_fields'])
+put(R/'current_Dec7_08_pre_reserve_source_admission.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'before_any_current_reserve':True,'bound_source_count_derived_from_previous_entries':43,'prior_original_first_GET_provenance':str(dest.relative_to(ROOT)),'prior_original_first_GET_provenance_sha256':sha(dest),'first_asset_response_UTC_and_document_creation_UTC_preserved_separately':True,'expected_current_funding_by_account':fund,'expected_current_funding_map':{'SMA':0,'candidate':0,'l4h02':6,'fewm':6},'expected_current_daily_all0':True,'expected_current_cashflow_records':12,'rate_sign_alone_is_not_cashflow_sign_use_own_signed_quantity':True,'negative_debit_times_cost_multiplier_income_unamplified_zero_rows_kept':True,'cashflow_or_policy_or_account_calculations':0})
+put(R/'source_adaptation.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'prior_round':P.name,'guard_only_new_H':.01,'eight_money_module_bytes_exact':True,'engine_and_independent_policy_money_AST_unchanged_after_only_new_H_membership_removed':True,'current_LF_actual_Dec7_08_funding6_C_SMA0_daily_all0':True,'SMA_current_mark_templates_exact_prepared_sources':True,'next_SMA_mark_only_real_full89_background':True,'future_Dec8_daily_requires_real_full90_before_its_reserve':True,'actual_first_sources_derived_and_verified_before_reserve':43,'original_Float_SMA65_raw75_25_10bp_preserved':True,'broker_pid':1797389,'frozen_kernels_sha256':{n:sha(R/n) for n in fixed},'no_current_financial_or_account_calculations':True})
+for f in R.glob('*.py'):ast.parse(f.read_text())
+assert len(list(R.glob('*.py')))==42
+put(R/'source_copy_inventory.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'prior_round':P.name,'scaffold_snapshot_only_final_binding_authoritative':True,'files':{f.name:{'scaffold_sha256':sha(f)} for f in R.glob('*.py')},'no_financial_or_account_calculations':True})
+(R/'execution_plan.md').write_text('''# 本轮固定执行计划
+
+轮次20261208T065212Z，固定cwd/main/同一原始FLOCK；完整读取登记、历史结论与初始16项实测证据，先处理未推送工作；不委派。
+BTC29主阈值H0.01/0.03/0.035 × ETH ROC4/5/6；BTC退出0.005、确认5日0.0025、VW10cap0.0275及ETH完整其余规则保持。精确查重后仅1个新BTC组件、3新父组合，旧实际结果只读；预先固定H0.0125同组件/同ETH期限4项旧对照。原始整银行乘数[1,1]，本金3750/15000，总18750 USDT，目标875/3500占初始23.3333%，不归一化、不转账、不缩放旧数量，不采用到冻结账户。
+固定391天复用开发历史2025-10-19T00:01..2026-11-14T00:01，33日已闭合背景，13×30日+1日尾段、近期40日8×5日、扩展21日5/5/5/6。完整spec/规则/参数/权重/失败门槛先保存，每项reserve成功后实际1/2/3成本，独立审计并finish全部正负及失败结果；完整连续NAV整体DD，不称未触碰最终测试、独立未来显著性或稳定实盘盈利。
+原账户本轮SMA/C Dec7_04:30..06:30仅marks；LF Dec7_06:10..08:10覆盖实际08资金费，各6条，全部日事件0。来源43份从上轮entries与原始成功GET核对，负BTC/ETH费率与准确rate/mark/NS、每资产最早GET UTC及文档创建UTC分开保留。资金费必须用各自此前signed quantity；负现金流乘1/2/3倍成本，正收入不放大，ETH零持仓零金额记录保留；不照搬另一账户或前次正费率收入。旧Dec7_00及Dec6负资金费只保留，不重复。SMA复用真实full89/exact88/87/86/85/84及原Float SMA65/1%/raw75:25/10bp；未来Dec8日事件先取真实full90/exact89prefix再reserve。
+同步main→bootstrap/inventory→prepare/capture→freeze/signal_units/admission→bind/reserve→evaluate/audit/exports/finish一次→L4/FEWM/C/SMA各一次及独立审计→review/archive/registry/collect/nextfund/retain/transport/checks→只读比较/实际负资金费与首次来源复核/中文报告/无损CSVgzip→final_review→同锁系统python3监控两命令→封存→仅相关证据main commit/非强制push→逐远端核验→释放原锁→SHA相同的本轮可重建私有源清理。下一C窗口可能覆盖已保存08资金费，仅保存待记元数据，不提前现金流或推进账户；所有文案窗口从account_windows派生。保留全部账本、冻结规则和实测/失败，不下真实订单。
+''')
+(R/'scaffold_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared42 sources;H01 enum-only before reserve;43 actual sources including original08GET;currentLF6fundC/SMA0day0;negative debit cost/own quantity/zero rows required;no economic calls',flush=True)
