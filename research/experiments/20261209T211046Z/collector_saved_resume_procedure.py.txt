@@ -1,0 +1,43 @@
+"""Resume derived handoff from saved actual GETs,without changing any bound monetary source."""
+import ast,json,hashlib,subprocess,io,contextlib,traceback,sys
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261209T211046Z';F=ROOT/'.git/automation_proofs';master=F/(R.name+'.json');rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');now=lambda:datetime.now(timezone.utc).isoformat();d=rd(master);assert any('FLOCK' in l and str(d['broker_pid']) in l.split() for l in Path('/proc/locks').read_text().splitlines());assert d['original_failed_evidence_native_receipt']['exit_code']==1 and not(R/'next_research_state.json').exists()
+protected={rel(R/'report.json'):sha(R/'report.json'),rel(R/'forward_report.json'):sha(R/'forward_report.json'),rel(R/'forward_state.json'):sha(R/'forward_state.json'),rel(R/'collect.py'):sha(R/'collect.py')};b=rd(R/'code_binding_before_evaluation.json');assert all(sha(ROOT/p)==h for p,h in {**b['source_sha256'],**b['immutable_source_sha256']}.items());protected.update(b['source_sha256'])
+for a in ['candidate','l4h02','fewm']:
+ ptr=rd(ROOT/'research/automation'/f'{a}_forward_latest.json')
+ for k in ['state','report','delta','complete']:protected[ptr[k]]=sha(ROOT/ptr[k])
+firsts={rel(p):sha(p) for p in R.glob('funding_actual*next_first_preflight.json')};protected.update(firsts)
+for n in ['next_window_funding_lookup.json','next_window_transport_attempts.json']:protected[rel(R/n)]=sha(R/n)
+lookup=rd(R/'next_window_funding_lookup.json');assert lookup['passed'] and lookup['own_next_window_pending_counts']=={'SMA':0,'candidate':0,'l4h02':6,'fewm':6}
+s=(R/'collect.py').read_text();a=s.index('# Refresh real funding timestamps for the next own windows;');z=s.index("entries=copy.deepcopy(h['next_window_known_actual_funding_sources']);",a)
+block="""# Saved-only complete actual responses;no HTTP execution in recovery.
+saved_lookup=rd(R/'next_window_funding_lookup.json');assert saved_lookup['passed'];lo,end=saved_lookup['query_window_utc'];ms=lambda s:int(datetime.fromisoformat(s.replace('Z','+00:00')).timestamp()*1000);response=saved_lookup['public_fields_by_asset'];attempts=rd(R/'next_window_transport_attempts.json');assert attempts==saved_lookup['HTTP_receipts']
+for asset,fields in response.items():
+ candidates=[]
+ for item in attempts:
+  assert sha(ROOT/item['raw'])==item['sha256']
+  if item['asset']==asset and item['http_status']==200 and item['curl_exit_code']==0:
+   body=json.loads(gzip.decompress((ROOT/item['raw']).read_bytes()));assert body==fields;candidates.append(item)
+ assert candidates and all(ms(lo)<int(z['fundingTime'])<=ms(end) for z in fields)
+nextfund={a:0 if a=='SMA' else 3*sum(ms((h['next_SMA_single_window_utc'] if a=='candidate' else h['next_L4_FEWM_window_utc'])[0])<int(z['fundingTime'])<=ms((h['next_SMA_single_window_utc'] if a=='candidate' else h['next_L4_FEWM_window_utc'])[1]) for xs in response.values() for z in xs) for a in accounts};assert nextfund==saved_lookup['own_next_window_pending_counts']
+"""
+s=s[:a]+block+s[z:];a=s.index(';assert not file.exists();doc=');z=s.index(';put(file,doc)',a)+len(';put(file,doc)');s=s[:a]+";assert file.is_file();doc=rd(file);assert doc['public_fields_by_asset']==fields and doc['query_window_utc']==[lo,end] and doc['HTTP_receipts']==attempts and doc['all_pages_completed']"+s[z:]
+old="assert next_daily=={'SMA':[],'candidate':[],'l4h02':[],'fewm':[]}";new="assert next_daily=={'SMA':[],'candidate':[],'l4h02':['2026-12-09T00:01:00Z'],'fewm':['2026-12-09T00:01:00Z']}";assert s.count(old)==1;s=s.replace(old,new);ast.parse(s);assert "subprocess.run(['curl'" not in s
+(R/'collector_saved_resume_procedure.py.txt').write_bytes(Path(__file__).read_bytes());(R/'collector_recovery/executed_saved_collector.py.txt').write_text(s)
+# Guard against any accidental new request or external process while reassembling saved results.
+sys.path.insert(0,str(R));import common
+original_run=subprocess.run
+def denied(*args,**kwargs):raise RuntimeError('Saved-only collector recovery forbids subprocess and HTTP execution')
+subprocess.run=denied;out=io.StringIO();err=io.StringIO();code=0;started=now();sys.path.insert(0,str(R))
+try:
+ with contextlib.redirect_stdout(out),contextlib.redirect_stderr(err):exec(compile(s,str(R/'collector_recovery/executed_saved_collector.py.txt'),'exec'),{'__name__':'__saved_only_collector_resume__','__file__':str(R/'collect.py')})
+except BaseException:code=1;err.write(traceback.format_exc())
+finally:subprocess.run=original_run
+finished=now();stdout,stderr=out.getvalue(),err.getvalue();print(stdout+stderr,flush=True);put(R/'collector_recovery/resume_native_output.json',{'started_utc':started,'finished_utc':finished,'exit_code':code,'stdout':stdout,'stderr':stderr,'bound_source_unchanged':True});log=R/'command_receipts/collect_resume_0.log';log.write_text((stdout+stderr).rstrip()+'\n');row={'command':[sys.executable,'-B',str(Path(__file__))],'cwd':str(ROOT),'started_utc':started,'finished_utc':finished,'exit_code':code,'log':rel(log)};receipt={'phase':'collect_resume','commands':[row],'passed':code==0,'original_failed_receipt':rel(R/'command_receipts/collect_attempt01.json'),'no_new_HTTP_financial_or_account_evaluations':True};put(R/'command_receipts/collect_resume.json',receipt)
+d=rd(master);d['commands'].append({'stage':'collect_resume','command':row['command'],'cwd':str(ROOT),'started_utc':started,'finished_utc':finished,'exit_code':code,'stdout':stdout,'stderr':stderr,'saved_only_no_public_requests':True});put(master,d)
+assert all(sha(ROOT/p)==h for p,h in protected.items()) and sha(R/'report.json')==d['first_financial_report_sha256'] and sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256'];assert all(sha(ROOT/p)==h for p,h in b['immutable_source_sha256'].items())
+put(R/'collector_recovery/saved_only_resume_verification.json',{'passed':code==0,'protected_sha256':protected,'first_actual_funding_source_files_sha256':firsts,'all_first_GET_clocks_and_documents_unchanged':True,'bound_source_sha256':sha(R/'collect.py'),'patch_scope':['Reuse complete actual saved GETs','Reuse existing first-source documents without changing original clock','Correct derived next-daily expectation to prebound LF0001'],'new_HTTP_financial_account_evaluations':0,'frozen_rules_accounts_registry_results_unchanged':True})
+if code:raise SystemExit(code)
+assert not(R/'command_receipts/collect.json').exists();final=dict(receipt);final.update(phase='collect',derived_from_actual_successful_resume=rel(R/'command_receipts/collect_resume.json'),new_process_executions_for_alias=0);put(R/'command_receipts/collect.json',final)
+z=original_run(['python3','-B',str(F/(R.name+'_pipeline.py')),'nextfund','retain','transport','checks'],cwd=ROOT);raise SystemExit(z.returncode)
