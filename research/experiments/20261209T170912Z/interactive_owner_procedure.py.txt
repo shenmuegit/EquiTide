@@ -1,0 +1,11 @@
+import fcntl,json,os,sys,subprocess
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();assert str(ROOT)=='/home/desktop/Documents/Codex/EquiTide' and subprocess.check_output(['git','rev-parse','--show-toplevel'],text=True).strip()==str(ROOT);F=ROOT/'.git/automation_proofs';rid='20261209T170912Z';master=F/(rid+'.json');assert not master.exists()
+with (ROOT/'research/automation/branch.lock').open('a+') as lock:
+ print('Waiting for actual interactive main FLOCK',flush=True);fcntl.flock(lock,fcntl.LOCK_EX);d={'round':rid,'working_directory':str(ROOT),'branch':'main','broker_pid':os.getpid(),'started_utc':datetime.now(timezone.utc).isoformat(),'status':'interactive_main_FLOCK_held','commands':[],'native_receipts':[]};master.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n');print(json.dumps({'locked':True,'pid':os.getpid(),'root':str(ROOT),'round':rid}),flush=True)
+ for line in sys.stdin:
+  if line.strip()=='release':
+   d=json.loads(master.read_text());assert d['native_publication_receipt']['exit_code']==0 and d['native_shared6_under_original_flock_receipt']['exit_code']==0;break
+ else:raise RuntimeError('Interactive ownership input closed before verified publication')
+ fcntl.flock(lock,fcntl.LOCK_UN);print('actual original interactive main FLOCK released',flush=True)
