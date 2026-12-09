@@ -1,0 +1,35 @@
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,hashlib,copy,sys
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261209T070048Z';P=ROOT/'research/experiments/20261209T050048Z';F=ROOT/'.git/automation_proofs';sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');assert any('FLOCK' in l and '2030127' in l.split() for l in Path('/proc/locks').read_text().splitlines())
+for p in P.glob('*.py'):
+ if p.name in ['bootstrap.py','commands.py']:continue
+ q=R/p.name;assert not q.exists();q.write_text(p.read_text().replace('20261209T030245Z',P.name))
+assert len(list(R.glob('*.py')))==42
+sys.path.insert(0,str(ROOT/'research/automation'));import registry as reg
+rs=reg.read_records(ROOT/'research/automation/registry.jsonl')
+# Read authoritative baseline FP from prior plan, rather than relying on a display name.
+plan=rd(P/'plan.json');fpETH=plan['baseline_native_fingerprint'];sp=rs[fpETH]['spec'];assert sp['parameters']['lookback_days']==5;assert sp['universe']==['ETHUSDT'] or 'ETH' in str(sp['universe'])
+ordered=[2];lookups=[];chosen=None
+for v in ordered:
+ q=copy.deepcopy(sp['parameters']);q.update(lookback_days=v,fixed_entry_notional_usdt=3500,raw_entry_notional_fraction_of_initial_capital=3500/q['initial_capital_usdt']);xs=[]
+ for fp,z in rs.items():
+  old=z.get('spec',{});pa=old.get('parameters',{})
+  if old.get('universe')==sp['universe'] and all(q.get(k)==pa.get(k) for k in set(q)|set(pa) if k not in {'persistence','prior_370day_source_fingerprint'}):xs.append({'fingerprint':fp,'status':z['status'],'result_available':z.get('result_available',False)})
+ lookups.append({'value':v,'exact_matches':xs})
+ if chosen is None and not any(z['result_available'] or z['status']=='reserved' for z in xs):chosen=v
+assert chosen==2
+q=R/'signal_inventory.py';s=q.read_text();old="'ETH':[3,4,5]";assert s.count(old)==1;s=s.replace(old,"'ETH':[2,3,4]");ast.parse(s);q.write_text(s)
+fixed=['audit_incremental.py','engine_extended.py','engine.py','core391_tail_safe.py','audit_helpers_complete.py','audit_native.py','portfolio.py','observe_fewm.py','market.py'];assert all(sha(R/n)==sha(P/n) for n in fixed)
+for n in ['prior_confirmation_surface_reference.json','prior_Dec7_00_first_GET_provenance.json','prior_Dec7_08_first_GET_provenance.json','prior_Dec7_16_first_GET_provenance.json','prior_Dec7_16_C_booking_verification.json','prior_Dec7_16_LF_booking_verification.json','prior_Dec8_00_first_GET_provenance.json','prior_Dec8_00_C_booking_verification.json','prior_Dec8_00_LF_booking_verification.json']:(R/n).write_bytes((P/n).read_bytes())
+def control(fp,W,K):
+ z=rs[fp];assert z['result_available'] and sha(ROOT/z['report'])==z['report_sha256'];c=next(c for c in rd(ROOT/z['report'])['configs'].values() if c['fingerprint']==fp);return {'name':c['name'],'fingerprint':fp,'scope':c['scope'],'asset':c['asset'],'W':W,'K':K,'spec':c['spec'],'spec_sha256':sha(ROOT/c['spec']),'archive':c['archive'],'archive_sha256':sha(ROOT/c['archive']),'report':z['report'],'report_sha256':z['report_sha256'],'status':z['status']}
+controls=[control(fpETH,None,5)];r=rd(P/'report.json')
+for W in [.03,.030625,.03125]:controls.append(control(next(c['fingerprint'] for c in r['all_current_grid'].values() if c['W']==W and c['K']==5),W,5))
+put(R/'previous_ETH_L5_controls.json',{'planned_before_any_current_reserve':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'counterpart_ETH_L':5,'scope':'Saved-only ETH5 native and same BTC W/ETH5 parents;all other complete parameters and raw whole-bank weights unchanged','controls':controls,'financial_or_account_computations':0});(F/(R.name+'_prepared_counterparts.json')).write_bytes((R/'previous_ETH_L5_controls.json').read_bytes())
+(R/'prior_Dec8_08_first_GET_provenance.json').write_bytes((P/'next_new_funding_first_GET_provenance.json').read_bytes())
+off=rd(P/'official_browser_source.json');off.update(recorded_utc=datetime.now(timezone.utc).isoformat(),access_date_UTC='2026-12-09');put(R/'official_browser_source.json',off)
+put(R/'batch_admission_plan.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'before_current_outcomes':True,'ETH_horizons_by_exact_availability_only':ordered,'BTC_primary_H':[.03,.030625,.03125],'ETH':[chosen,3,4],'additional_old_counterpart_ETH_L':5,'no_return_based_selection':True})
+put(R/'novelty_admission_preselection.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'registry_IDs':len(rs),'selected_ETH_L':chosen,'lookups':lookups,'availability_only_no_PnL':True})
+put(R/'round_work_plan.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'predeclared_before_current_outcomes':True,'direction':'Faster ETH2 mean-reversion horizon x existing BTC29 primary hurdles','hypothesis':'Test whether ETH2 produces different causal entries and cost-surviving diversification versus ETH3/4 with a fixed ETH5 control,after ETH3 failed standalone robustness;no outcome-dependent extension','axes':{'BTC_primary_H':[.03,.030625,.03125],'ETH_ROC_L':[chosen,3,4]},'raw_bank_weights':[1,1],'bank_capitals_usdt':[3750,15000],'entry_targets_usdt':[875,3500],'no_normalization':True,'unchanged_BTC':'ROC29 exit005 confirm5H0025 VW10cap0275','unchanged_ETH':'H02exit0075 longonly EWM16lag3strength0075 VW6cap05625 M4age36minlag1h R0075BudgetVW9','additional_old_counterpart_ETH_L':5,'expected_new_configs_if_inventory_confirms':[1,3],'current_funding_expected':{'SMA':0,'candidate':0,'l4h02':6,'fewm':6},'current_all_four_daily0':True,'SMA_existing_real_full90_exact89prefix':True,'prior_report':str(P/'report.json'),'prior_report_sha256':sha(P/'report.json'),'no_financial_or_account_execution':True,'no_delegation':True})
+(R/'initial_source_copy_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'copied42':True,'selected_ETH_L':chosen,'lookups':lookups,'nine_money_kernels_exact_before_new_domain_admission':True,'calculations':0}),flush=True)
