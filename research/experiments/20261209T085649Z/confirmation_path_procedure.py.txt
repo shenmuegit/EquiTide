@@ -1,0 +1,28 @@
+"""Read saved ETH-period banks and matched ETH5 parents; never simulate."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,gzip,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261209T085649Z';rd=lambda p:json.loads(p.read_text());gz=lambda p:json.loads(gzip.decompress(p.read_bytes()));sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();p=rd(R/'plan.json');r=rd(R/'report.json');before=sha(R/'report.json');prior=rd(R/'previous_ETH_L5_controls.json');assert prior['planned_before_any_current_reserve'] and prior['counterpart_ETH_L']==5
+cache={}
+def old_config(z):
+ assert sha(ROOT/z['report'])==z['report_sha256']
+ if z['report'] not in cache:cache[z['report']]=rd(ROOT/z['report'])
+ return next(c for c in cache[z['report']]['configs'].values() if c['fingerprint']==z['fingerprint'])
+rows=[];parents=[];expanded=[];oldtuples=set()
+for ref in p['read_only_references'].values():
+ c=old_config(ref);oldtuples.add(tuple(c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']))
+for c in r['configs'].values():
+ ctrl=next(z for z in prior['controls'] if z['scope']==c['scope'] and (c['scope']=='native' or z['W']==c['W']));oc=old_config(ctrl);oldtuples.add(tuple(oc['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']));comparison=[]
+ if c['scope']=='native':
+  assert c['asset']==ctrl['asset']=='ETH';na,oa=gz(ROOT/c['archive']),gz(ROOT/ctrl['archive'])
+ for k in ['1','2','3']:
+  z={'cost':int(k),'full_NAV_hash_equal':c['scenes'][k]['NAV_sha256_f64le']==oc['scenes'][k]['NAV_sha256_f64le'],'saved_metric_deltas':{m:c['scenes'][k][m]-oc['scenes'][k][m] for m in ['net_return_pct','max_drawdown_pct','sharpe_365','calmar']}}
+  if c['scope']=='native':
+   a,b=na['scenes'][k],oa['scenes'][k];sig=lambda xs:[{f:v[f] for f in ['decision_index','signal_available_ts_ns','execution_ts_ns','desired_direction','state_before','state_after']} for v in xs];sx,sy=sig(a['decisions']),sig(b['decisions']);assert len(sx)==len(sy)==391;z.update(trades_equal=a['trades']==b['trades'],funding_events_equal=a['funding_events']==b['funding_events'],state_segments_equal=a['state_segments']==b['state_segments'],economic_decision_transitions_equal=sx==sy,changed_economic_decision_indices=[x['decision_index'] for x,y in zip(sx,sy) if x!=y]);rows.append({'new_fingerprint':c['fingerprint'],'old_fingerprint':ctrl['fingerprint'],'asset':'ETH','new_ETH_L':c['K'],'old_ETH_L':5,**z})
+  else:z['parent_has_no_separate_order_or_trade_ledger']=True
+  comparison.append(z)
+ if c['scope']=='parent':parents.append({'new_fingerprint':c['fingerprint'],'old_fingerprint':ctrl['fingerprint'],'BTC_primary_H':c['W'],'new_ETH_L':c['K'],'old_ETH_L':5,'all3cost_full_NAV_equal':all(x['full_NAV_hash_equal'] for x in comparison),'cost_metric_deltas':{str(x['cost']):x['saved_metric_deltas'] for x in comparison}})
+ expanded.append({'new_fingerprint':c['fingerprint'],'old_fingerprint':ctrl['fingerprint'],'scope':c['scope'],'BTC_primary_H':c['W'],'ETH_L':c['K'],'counterpart_ETH_L':5,'all3cost_NAV_equal':all(x['full_NAV_hash_equal'] for x in comparison),'cost_rows':comparison})
+a=rd(R/'NAV_alias_inventory.json');aliases=sum(len(z['new_names']) for z in a['groups'] if z['old_fingerprints']);effective=sum(not z['old_fingerprints'] for z in a['groups']);newtuples={tuple(c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']) for c in r['configs'].values()};expanded_aliases=sum(tuple(c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']) in oldtuples for c in r['configs'].values());expanded_effective=len(newtuples-oldtuples)
+assert len(rows)==3*p['expected_counts']['new_native'] and len(parents)==p['expected_counts']['new_parents'] and sha(R/'report.json')==before
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'native_cost_ledger_comparisons':rows,'parent_configuration_comparisons':parents,'new_configurations_matching_predeclared_old_NAV_paths':aliases,'new_effective_NAV_paths_beyond_these_old_controls':effective,'distinct_new_set_NAV_paths':a['distinct_allcost_NAV_paths'],'comparison_scope_not_global_historical_NAV_search':True,'additional_saved_counterpart_controls':expanded,'counterpart_ETH_L':5,'new_configuration_aliases_including_counterpart_controls':expanded_aliases,'new_effective_paths_beyond_all_predeclared_controls':expanded_effective,'extra_comparison_was_predeclared_before_reserve':True,'prior_confirmation_extremes_evidence':p['prior_confirmation_extremes_evidence'],'original_report_sha256':before,'new_financial_or_account_or_GET_executions':0};(R/'confirmation_path_verification.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print(json.dumps({'passed':True,'native_asset':'ETH','native_cost_rows':len(rows),'parent_same_BTC_ETH5_comparisons':len(parents),'old_aliased_configurations':expanded_aliases,'new_effective_paths':expanded_effective,'report_unchanged':True}),flush=True)
