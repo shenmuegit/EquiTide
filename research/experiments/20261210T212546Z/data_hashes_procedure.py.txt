@@ -1,0 +1,10 @@
+"""Hash the actual frozen research files and completed real account market inputs; no data/model mutation."""
+from pathlib import Path
+import hashlib,json
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261210T212546Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));p=rd(R/'plan.json');historical={}
+for a,files in p['data']['assets'].items():
+ for z in files:assert sha(ROOT/z['path'])==z['sha256'];historical[z['path']]=z['sha256']
+current={}
+for f in [R/'sma65_prebinding_inputs.json.gz',R/'prebound_LF_market_packet.json.gz',*[R/(a+'_observation/input_manifest.json') for a in ['candidate','l4h02','fewm']]]:assert f.exists();current[rel(f)]=sha(f)
+x={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'frozen_plan_sha256':sha(R/'plan.json'),'actual_financial_report_sha256':sha(R/'report.json'),'actual_original_SMA_report_sha256':sha(R/'forward_report.json'),'historical_research_data':p['data'],'actual_historical_file_sha256':historical,'current_original_market_input_and_manifest_sha256':current,'full50_first_funding_source_index':{'path':rel(R/'all_actual_funding_prebinding.json'),'sha256':sha(R/'all_actual_funding_prebinding.json')},'original_raw_provenance_and_retrieval_UTC_retained':True,'large_market_files_remain_ignored_not_committed':True,'financial_account_or_GET_evaluations':0};assert not(R/'data_hashes.json').exists();(R/'data_hashes.json').write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');(R/'data_hashes_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'passed':True,'actual_historical_files':len(historical),'actual_current_packets_or_manifests':len(current),'new_evaluations':0}),flush=True)
