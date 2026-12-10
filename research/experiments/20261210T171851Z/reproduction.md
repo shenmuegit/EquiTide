@@ -1,0 +1,3 @@
+固定cwd=/home/desktop/Documents/Codex/EquiTide/main/同一排他锁。实际argv/UTC/退出码见command_receipts和reproduction_commands。顺序：startup/bootstrap完整登记/历史→具体配置查重→各自实际预取输入与50首次源→freeze/units/real-warmup function admission/bind→逐项reserve→evaluate/audit/exports/finish一次→四原账户各一次/原审计→saved-only配对及前批完整NAV对比→review/archive40事件/registry/collect/nextfund/retain/transport/checks→图QA/无损压缩/中文报告→final_review→同锁系统python3两monitor命令→封存/main非强制push/远端共享6核验→释放/清理已提交同SHA副本。研究用既有venv，监控用系统python3。命令用于复现审查，不授权重跑已完成有效金融配置或账户窗口。
+
+实际报告末检首次失败并留档：final_readonly_review.py要求full87逐项标签，原说明为full89..84。按report_detail_recovery_procedure.py.txt仅修正文案，再由final_review_retry_procedure.py.txt调用原始、已绑定且未改字节的final_readonly_review.py，分别保留原失败和后续重检回执。未重跑任何金融配置或原账户窗口。
