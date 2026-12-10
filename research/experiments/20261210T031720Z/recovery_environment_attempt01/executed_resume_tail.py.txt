@@ -1,0 +1,28 @@
+sys.path.insert(0,str(R))
+def load_module(path,name):
+ spec=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(spec);sys.modules[name]=m;spec.loader.exec_module(m);return m
+def routed_cases(m):
+ old=m.base_decide;result=[]
+ try:
+  for value in [-1,0,1]:
+   m.base_decide=lambda *a,v=value,**k:(v,{});wanted,audit=m.decide({'parameters':{'entry_direction_mode':'short_only'}},{'asset':'ETH'},0,0);result.append({'raw':value,'wanted':wanted,'audit':audit})
+ finally:m.base_decide=old
+ return result
+before_module=load_module(R/'engine_extended.py','invalid_side_dispatch_red');red=routed_cases(before_module);assert [z['wanted'] for z in red]==[-1,0,1]
+s=(P/'engine_extended.py').read_text();needle=" if 'entry_premium_window_days' not in p:return raw,audit";assert s.count(needle)==1;s=s.replace(needle," if p.get('entry_direction_mode')=='short_only':\n  audit.update(raw_desired_before_side_filter=raw,allowed_direction='short_only');raw=min(raw,0)\n"+needle,1);ast.parse(s);(R/'engine_extended.py').write_text(s);green_module=load_module(R/'engine_extended.py','corrected_side_dispatch_green');green=routed_cases(green_module);assert [z['wanted'] for z in green]==[-1,0,0] and all(z['audit']['allowed_direction']=='short_only' and z['audit']['raw_desired_before_side_filter']==z['raw'] for z in green)
+for p in [R/'definitions.py',R/'run.py']:
+ t=p.read_text()
+ if p.name=='definitions.py':t=t.replace("z['fingerprint'] not in rs","(z['fingerprint'] not in rs or (not rs[z['fingerprint']].get('result_available') and rs[z['fingerprint']]['status'] in ['blocked','abandoned']))")
+ else:t=t.replace("pending=[z for z in batch if z['fingerprint'] not in rs]","pending=[z for z in batch if z['fingerprint'] not in rs or (not rs[z['fingerprint']].get('result_available') and rs[z['fingerprint']]['status'] in ['blocked','abandoned'])]")
+ ast.parse(t);p.write_text(t)
+p=R/'archive_registry.py';t=p.read_text();needle="xs=[x for x in rows if x['fingerprint']==fp];assert len(xs)==2 and xs[0]['status']=='reserved' and xs[1]['status']==own[fp]['status']";assert needle in t;t=t.replace(needle,"xs=[x for x in rows if x['fingerprint']==fp];financial=fp in {z['fingerprint'] for z in rd(R/'batch.json')};expected=['reserved','blocked','reserved',own[fp]['status']] if financial else ['reserved',own[fp]['status']];assert [x['status'] for x in xs]==expected");ast.parse(t);p.write_text(t)
+p=R/'collect.py';t=p.read_text().replace("'current_raw_reserve_finish_events':48","'current_raw_reserve_finish_events':72,'invalid_implementation_attempts':1,'faithful_configuration_attempts':1");ast.parse(t);p.write_text(t)
+p=R/'checks.py';t=p.read_text().replace("'financial_batch_and_each_original_account_executed_once':True","'financial_execution_attempts':2,'faithful_directional_configurations_executed_once':True,'each_original_account_executed_once':True");ast.parse(t);p.write_text(t)
+p=R/'registry_archive_plan.json';x=rd(p);x.update(own_raw_reserve_finish_events=72,retry_schema_extension_recorded_utc=now(),original_48_event_plan_preserved=rel(A/'registry_archive_plan.json'),invalid_attempt_has_no_spec_compliant_results=True);put(p,x)
+for phase in ['reserve','evaluate','audit']:
+ q=R/'command_receipts'/(phase+'.json');original_receipt=rd(q);dst=A/(phase+'_original_receipt.json');dst.write_bytes(q.read_bytes());rows=[]
+ for i,row in enumerate(original_receipt['commands']):
+  log=ROOT/row['log'];target=A/(phase+'_'+str(i)+'.log');target.write_bytes(log.read_bytes());rows.append({**row,'original_log_path':row['log'],'log':rel(target)})
+ put(R/'command_receipts'/(phase+'_attempt01.json'),{**original_receipt,'phase':phase+'_attempt01','commands':rows,'original_exact_receipt':rel(dst)});q.unlink()
+if (R/'reserve_batches').exists():(R/'reserve_batches').rename(A/'reserve_batches')
+(R/'code_binding_before_evaluation.json').unlink();(R/'trend_horizon_admission.json').unlink();d=rd(master);d['invalid_implementation_first_report']={'path':rel(A/'actual_executed_unverified_report.json'),'sha256':sha(A/'actual_executed_unverified_report.json'),'descriptor':rel(A/'report.json'),'original_first_financial_report_sha256':d.pop('first_financial_report_sha256'),'original_first_actual_financial_report_sha256':d.pop('first_actual_financial_report_sha256')};d.update(financial_execution_attempts=2,invalid_implementation_attempts=1,corrected_spec_compliant_attempts=1,valid_result_replays=0);put(master,d);proof={'passed':True,'recorded_utc':now(),'original_engine_source_sha256':source_map[rel(R/'engine_extended.py')]['sha256'],'corrected_engine_source_sha256':sha(R/'engine_extended.py'),'active_dispatch_red_actual_integer_cases':red,'active_dispatch_green_actual_integer_cases':green,'test_uses_stubbed_base_signal_no_market_or_financial_evaluation':True,'all12_original_specs_and_grid_unchanged':True,'all_original_unverified_outputs_and_source_bytes_preserved':True,'blocked_IDs':len(batch),'new_reserve_required_before_corrected_calculation':True,'current_accounts_not_run_or_changed':True};put(R/'corrected_policy_retry_admission.json',proof);(R/'correct_policy_retry_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('PASS original failed implementation preserved;12 IDs blocked;active dispatch red/green confirmed;new binding/reserve required',flush=True)
