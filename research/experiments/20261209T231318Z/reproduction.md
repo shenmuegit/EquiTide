@@ -1,0 +1,3 @@
+固定工作目录/main/原FLOCK；实际解释器、UTC、stdout和退出码见command_receipts。startup→bootstrap完整登记与既往结论→完整语义查重both_sides H1.75/2/2.25%及BTC门槛→scaffold保留9个原钱算核→prepare48来源/当前full90与真实LF午夜完整输入和冻结日核预绑定/nextSMA真实91背景→inventory/freeze/units/admission→bind→逐12spec reserve→evaluate/audit/exports/finish各一次→L4/FEWM/C/SMA各原窗口一次及独审→只读路径对比→review/archive/registry/collect/nextfund/retain/transport/checks→保存派生日期修正/文档/图表QA/无损压缩→final_review→同锁系统python3监控生成和检查→封存→main非强制commit/push并核远端SHA→锁内6个共享文件校验→释放锁→仅删已提交相同SHA私有副本。金融科学阶段使用现有研究venv，监控仅python3。下轮日事件需fresh1m+91日+原Float适配器事前绑定；本轮不执行下轮。
+
+实际执行的argv、工作目录、UTC和退出码另见reproduction_commands.json；完整stdout及逐阶段原始回执见command_receipts。失败及恢复分开保存，不授权重跑本轮已完成金融配置或原账户窗口。
