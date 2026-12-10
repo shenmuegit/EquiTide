@@ -1,0 +1,20 @@
+"""Post-result saved-only novelty review against the complete previous batch;never simulate or refinish."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261210T131551Z';P=ROOT/'research/experiments/20261210T111615Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));r=rd(R/'report.json');p=rd(R/'plan.json');old=rd(P/'report.json');ctx=rd(R/'context.json');before=sha(R/'report.json');assert sha(P/'report.json')==ctx['account_hashes_before'][rel(P/'report.json')]
+oldtuple={};sources={}
+def add(c,path,h):
+ assert sha(ROOT/path)==h;sources[path]=h;t=tuple(c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']);oldtuple.setdefault(t,[]).append({'fingerprint':c['fingerprint'],'name':c['name'],'source_report':path,'source_report_sha256':h})
+for c in old['configs'].values():add(c,rel(P/'report.json'),sha(P/'report.json'))
+for fp,c in r['read_only_configs'].items():
+ ref=p['read_only_references'][fp];add(c,ref['report'],ref['report_sha256'])
+for ref in rd(R/'previous_ETH_reference_controls.json')['controls']:
+ c=next(c for c in rd(ROOT/ref['report'])['configs'].values() if c['fingerprint']==ref['fingerprint']);add(c,ref['report'],ref['report_sha256'])
+rows=[];novel=set()
+for c in r['configs'].values():
+ t=tuple(c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']);matches=oldtuple.get(t,[])
+ if not matches:novel.add(t)
+ rows.append({'current_fingerprint':c['fingerprint'],'current_name':c['name'],'current_status':c['status'],'all3cost_full_NAV_sha256_f64le':dict(zip(['1','2','3'],t)),'saved_old_matches':matches,'old_path_alias':bool(matches)})
+assert len(rows)==len(r['configs']) and sha(R/'report.json')==before
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'scope':'Complete immediately previous12-config batch plus already-predeclared old controls;not a global historical search','post_result_saved_only_novelty_review':True,'comparison_scope_not_claimed_preregistered':True,'entire_previous_batch_read_not_return_selected_old_variants':True,'previous_actual_configurations':len(old['configs']),'all_prior_report_sources_sha256':sources,'current_configurations_with_old_NAV_alias':sum(x['old_path_alias'] for x in rows),'new_effective_full_cost_NAV_paths_in_this_expanded_scope':len(novel),'rows':rows,'current_report_sha256':before,'parameters_rules_weights_classifications_unchanged':True,'financial_account_or_GET_evaluations':0};(R/'previous_round_full_NAV_alias_verification.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');(R/'previous_round_full_NAV_alias_review_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({k:out[k] for k in ['passed','previous_actual_configurations','current_configurations_with_old_NAV_alias','new_effective_full_cost_NAV_paths_in_this_expanded_scope','financial_account_or_GET_evaluations']}),flush=True)

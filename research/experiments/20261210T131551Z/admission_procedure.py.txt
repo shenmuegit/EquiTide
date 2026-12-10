@@ -1,0 +1,37 @@
+"""Independently verify source-only side restriction and real closed warmup before reserve."""
+import ast,gzip,hashlib,json
+from pathlib import Path
+from datetime import datetime,timezone
+import polars as pl
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261210T131551Z';P=ROOT/'research/experiments/20261210T111615Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();d=rd(F/(R.name+'.json'));assert any('FLOCK' in x and str(d['broker_pid']) in x.split() for x in Path('/proc/locks').read_text().splitlines());assert not(R/'reserve_batches').exists() and not(R/'report.json').exists();p=rd(R/'plan.json');assert p['expected_counts']['new_configs']>0 and p['representative_preset']=={'W':.03,'K':.00625};fixed=['audit_incremental.py','engine.py','core391_tail_safe.py','audit_helpers_complete.py','audit_native.py','portfolio.py','observe_fewm.py','market.py','engine_extended.py'];assert all(sha(R/n)==sha(P/n) for n in fixed)
+def funcs(path):return [n for n in ast.parse(path.read_text()).body if isinstance(n,ast.FunctionDef)]
+assert all(ast.dump(x,include_attributes=False)==ast.dump(y,include_attributes=False) for x,y in zip(funcs(R/'engine_extended.py'),funcs(P/'engine_extended.py')))
+from decimal import Decimal as D
+node=next(n for n in funcs(R/'engine_extended.py') if n.name=='carry_cap');env={'D':D};exec(compile(ast.Module(body=[node],type_ignores=[]),'<unchanged actual carry_cap>','exec'),env);cases=[]
+for ratio in [.0075]:
+ for hours in [D(4),D(8),D(12),D(36)]:
+  result=env['carry_cap'](.02,ratio,{'events':[{'entry_interval_hours':hours}]});expected=min(D('.0002'),D(str(ratio))*D('.02')*hours/D(24));assert result==expected;cases.append({'ratio':ratio,'actual_interval_hours':str(hours),'actual':str(result),'independent':str(expected)})
+assert env['carry_cap'](.02,.0075,None) is None
+full=rd(R/'SMA_full91_prebinding.json');assert full['passed'] and full['fresh_own_minute_packet_complete'] and sha(ROOT/full['authority'])==full['sha256'];packet=json.loads(gzip.decompress((ROOT/full['authority']).read_bytes()));assert all(len(packet[a]['1d'])==91 and len(packet[a]['1m'])==121 for a in ['BTC','ETH']);assert rd(R/'prebound_LF_input_verification.json')['passed'];MIN=60*10**9;DAY=1440*MIN;decision=int(datetime.fromisoformat(p['time_boundaries']['oos_start_utc'].replace('Z','+00:00')).timestamp())*10**9;boundary=decision-MIN;warmup={}
+for asset,files in p['data']['assets'].items():
+ for v in files:assert sha(ROOT/v['path'])==v['sha256']
+ path=next(ROOT/v['path'] for v in files if v['path'].endswith('/perp_bars.parquet'));raw=pl.scan_parquet(path).filter((pl.col('open_ts')>=boundary-33*DAY)&(pl.col('open_ts')<boundary)).select('open_ts','available_ts','is_closed','close').collect();ts=raw['open_ts'].to_list();assert len(ts)==33*1440 and ts[0]==boundary-33*DAY and ts[-1]==boundary-MIN and all(y-x==MIN for x,y in zip(ts,ts[1:])) and raw['is_closed'].all() and all(a==t+MIN for t,a in zip(ts,raw['available_ts'].to_list()));warmup[asset]={'complete_closed_context_days':33,'first_open_ns':ts[0],'last_available_ns':raw['available_ts'][-1],'first_decision_ns':decision}
+# Real completed warmup prices test active window function, with an independent sum-of-squares formula.
+import math,statistics
+node=next(n for n in funcs(R/'engine_extended.py') if n.name=='budget_sigma');env2={'math':math,'statistics':statistics};exec(compile(ast.Module(body=[node],type_ignores=[]),'<unchanged actual budget_sigma>','exec'),env2);closes=[float(raw['close'][j]) for j in range(1439,len(raw),1440)];window_cases=[]
+for window in [9]:
+ value=env2['budget_sigma'](closes,len(closes),window);logs=[math.log(closes[j]/closes[j-1]) for j in range(len(closes)-window,len(closes))];mean=math.fsum(logs)/window;independent=math.sqrt(math.fsum((z-mean)**2 for z in logs)/(window-1));assert abs(value-independent)<1e-12;window_cases.append({'window':window,'actual':value,'independent':independent,'source':'actual ETH historical warmup completed daily closes'})
+for window in [0,6,11]:
+ try:env2['budget_sigma'](closes,len(closes),window)
+ except AssertionError:pass
+ else:raise AssertionError('Out-of-domain window accepted')
+# Check the active exit expression using only actual archived ETH returns and recorded held directions.
+from fractions import Fraction as Fr
+control=next(z for z in rd(R/'previous_ETH_reference_controls.json')['controls'] if z['scope']=='native');assert sha(ROOT/control['archive'])==control['archive_sha256'];arc=json.loads(gzip.decompress((ROOT/control['archive']).read_bytes()));node=next(n for n in funcs(R/'engine_extended.py') if n.name=='base_decide');assign=next(n for n in ast.walk(node) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='base' for t in n.targets));compiled=compile(ast.Expression(assign.value),'<actual ETH exit expression>','eval');exit_cases=[];checked=0
+for d in arc['scenes']['1']['decisions']:
+ rr=Fr(d['policy_audit']['return_exact']);units=D(d['state_before']['signed_units']);actual=(units>0)-(units<0)
+ for E in [.00625,.0075,.00875]:
+  h,e=Fr('.02'),Fr(str(E));value=eval(compiled,{'r':rr,'h':h,'e':e,'actual':actual});expected=(-1 if rr>h else 1 if rr<-h else 0 if not actual else (1 if rr<e else 0) if actual>0 else (-1 if rr>-e else 0));assert value==expected;checked+=1
+  if actual and Fr('.005')<abs(rr)<Fr('.01'):exit_cases.append({'return_exact':str(rr),'recorded_actual_direction':actual,'E':E,'actual_expression':value,'independent':expected})
+assert checked==391*3 and exit_cases
+x={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'before_any_current_reserve_or_result':True,'round':R.name,'axes':p['axes'],'new_configs':p['expected_counts']['new_configs'],'new_native':p['expected_counts']['new_native'],'new_parents':p['expected_counts']['new_parents'],'actual_closed_historical_context':warmup,'nine_money_kernel_sha256':{n:sha(R/n) for n in fixed},'engine_execution_quantity_cost_funding_margin_AST_identical':True,'all_nine_money_modules_and_all_ETH_decision_AST_identical':True,'actual_carry_cap_interval_ratio_cases':cases,'actual_window_function_real_warmup_cases':window_cases,'active_exit_expression_recorded_return_cases':exit_cases,'active_exit_expression_cases_checked':checked,'actual_settlement_fixture_archive':control['archive'],'actual_settlement_fixture_sha256':control['archive_sha256'],'engineering_checks_not_backtest_results':True,'SMA_real_full91_and_fresh_own_minute_packet_before_any_reserve':True,'financial_or_account_executions':0};(R/'trend_horizon_admission.json').write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');print('PASS 33closedday context/nine money modules/all execution AST/actual carry budget cases/real91 currentmarkpacket;0 backtests',flush=True)

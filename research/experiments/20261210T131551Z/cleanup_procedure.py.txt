@@ -1,0 +1,20 @@
+"""Delete only exact private source duplicates already verified in the published own commit."""
+import hashlib,json,subprocess
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261210T131551Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();master=F/(R.name+'.json');d=rd(master);m=rd(R/'data_manifest.json');assert d['native_final_integrity_receipt']['exit_code']==0 and d['native_flock_release']['exit_code']==0 and not Path('/proc/'+str(d['broker_pid'])).exists();assert all(sha(ROOT/p)==h for p,h in m['artifacts'].items());published={}
+for p,h in m['artifacts'].items():
+ if p.endswith('.txt'):published.setdefault(h,[]).append(p)
+removed=[];retained=[]
+for p in sorted(F.glob(R.name+'_*.py')):
+ h=sha(p);matches=published.get(h,[])
+ if not matches:retained.append({'path':str(p.relative_to(ROOT)),'sha256':h,'reason':'No exact published counterpart;retain unique necessary provenance'});continue
+ counterpart=matches[0];blob=subprocess.check_output(['git','show',d['commit']+':'+counterpart],cwd=ROOT);assert hashlib.sha256(blob).hexdigest()==h;removed.append({'private_path':str(p.relative_to(ROOT)),'verified_published_counterpart':counterpart,'sha256':h,'bytes':p.stat().st_size});p.unlink()
+for z in []:
+ p=ROOT/z['original_private_source'];q=ROOT/z['published_copy']
+ if p.exists():
+  assert p.parent==F and sha(p)==sha(q)==z['sha256'] and hashlib.sha256(subprocess.check_output(['git','show',d['commit']+':'+z['published_copy']],cwd=ROOT)).hexdigest()==z['sha256'];removed.append({'private_path':str(p.relative_to(ROOT)),'verified_published_counterpart':z['published_copy'],'sha256':z['sha256'],'bytes':p.stat().st_size});p.unlink()
+extra=F/(R.name+'_doc_blocks.txt')
+if extra.exists():
+ original=ROOT/'research/experiments/20261210T051250Z/documentation.py.txt';blob=subprocess.check_output(['git','show',d['commit']+':'+str(original.relative_to(ROOT))],cwd=ROOT);assert blob==original.read_bytes();ss=blob.decode();expected=ss[ss.index("ev=rd(R/'export_verification.json')"):ss.index("aw=rd(R/'account_window_verification.json')")]+ '\n# NEW_GET_BLOCK\n'+ss[ss.index('new_events=[]'):ss.index('# Publish prior round')];assert extra.read_text()==expected;removed.append({'private_path':str(extra.relative_to(ROOT)),'verified_published_reconstruction_source':str(original.relative_to(ROOT)),'sha256':sha(extra),'bytes':extra.stat().st_size});extra.unlink()
+assert all(sha(ROOT/p)==h for p,h in m['artifacts'].items()) and sha(R/'data_manifest.json')==d['manifest_sha256'];d['private_duplicate_cleanup']={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'removed_exact_source_duplicates':removed,'removed_bytes':sum(z['bytes'] for z in removed),'retained_unique_private_sources':retained,'all_result_ledgers_frozen_rules_registry_and_next_state_preserved':True};master.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n');print(json.dumps({'passed':True,'exact_private_duplicates_removed':len(removed),'bytes':sum(z['bytes'] for z in removed),'unique_private_sources_retained':len(retained),'all_published_evidence_unchanged':True}),flush=True)
