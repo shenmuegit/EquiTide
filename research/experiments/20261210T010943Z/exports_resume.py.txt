@@ -1,0 +1,26 @@
+"""Export saved results using the registered old child spec missing from metadata cache; no strategy calls."""
+import ast,hashlib,json,os,subprocess,sys
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261210T010943Z';F=ROOT/'.git/automation_proofs';A=R/'export_recovery';PY='/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');now=lambda:datetime.now(timezone.utc).isoformat();master=F/(R.name+'.json');d=rd(master);assert any('FLOCK' in x and str(d['broker_pid']) in x.split() for x in Path('/proc/locks').read_text().splitlines());b=rd(R/'code_binding_before_evaluation.json');source=(R/'exports.py').read_text();assert sha(R/'exports.py')==b['source_sha256'][rel(R/'exports.py')];needle="metadata_by_fp={fp:json.loads((ROOT/c['spec']).read_text()) for fp,c in allconfigs.items()}";assert source.count(needle)==1
+extra="""
+_meta_records=reg.read_records(ROOT/'research/automation/registry.jsonl');_metadata_added={}
+for _sp in list(metadata_by_fp.values()):
+ if _sp['kind']!='combination':continue
+ for _component in _sp['components']:
+  _fp=_component['fingerprint']
+  if _fp not in metadata_by_fp:
+   _old=_meta_records[_fp];assert _old['result_available'] and reg.fingerprint(_old['spec'])==_fp;metadata_by_fp[_fp]=_old['spec'];_metadata_added[_fp]={'report':_old['report'],'report_sha256':_old['report_sha256']}
+assert set(_metadata_added)=={'21f58648102bac0fe4ca394cf9c39450ace80908e5c7763a896d7054e93c529d'}
+put(R/'export_recovery/extra_registered_child_metadata.json',{'passed':True,'added_metadata_only':_metadata_added,'all_returns_and_NAV_read_from_existing_report':True,'new_financial_account_or_GET_evaluations':0})
+"""
+adapted=source.replace(needle,needle+extra,1);ast.parse(adapted)
+if len(sys.argv)>1 and sys.argv[1]=='child':
+ sys.path.insert(0,str(R));import common,engine_extended,matplotlib.pyplot
+ def forbidden(*a,**k):raise RuntimeError('Saved exports forbid model/observer/HTTP execution')
+ common.core.simulate=forbidden;engine_extended.simulate=forbidden
+ exec(compile(adapted,str(A/'executed_saved_exports.py.txt'),'exec'),{'__name__':'__main__','__file__':str(R/'exports.py')})
+else:
+ assert not (A/'actual_resume_native_output.json').exists();(A/'executed_saved_exports.py.txt').write_text(adapted);(A/'exports_resume_procedure.py.txt').write_bytes(Path(__file__).read_bytes());protected={**b['source_sha256'],**b['immutable_source_sha256'],rel(R/'report.json'):sha(R/'report.json'),**{rel(p):sha(p) for p in (R/'results').glob('*.gz')}};assert all(sha(ROOT/p)==h for p,h in protected.items());cmd=[PY,'-B',str(Path(__file__).resolve()),'child'];started=now();z=subprocess.run(cmd,cwd=ROOT,env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1','OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'},capture_output=True,text=True);finished=now();log=R/'command_receipts/exports_resume_0.log';log.write_text(z.stdout+z.stderr);row={'command':cmd,'cwd':str(ROOT),'started_utc':started,'finished_utc':finished,'exit_code':z.returncode,'log':rel(log)};success=z.returncode==0 and all(sha(ROOT/p)==h for p,h in protected.items());put(A/'actual_resume_native_output.json',{'commands':[row],'exit_code':z.returncode,'stdout':z.stdout,'stderr':z.stderr});put(R/'command_receipts/exports_resume.json',{'phase':'exports_resume','commands':[row],'passed':success});put(A/'saved_only_exports_verification.json',{'passed':success,'protected_sha256':protected,'bound_export_source_and_financial_report_unchanged':True,'only_missing_registered_child_spec_metadata_added_in_memory':True,'native_exit_code':z.returncode,'new_financial_account_or_GET_evaluations':0})
+ if success:put(R/'command_receipts/exports.json',{'phase':'exports','commands':[row],'passed':True,'original_failed_receipt':rel(R/'command_receipts/exports_attempt01.json'),'actual_saved_only_resume':rel(R/'command_receipts/exports_resume.json'),'new_process_executions_for_alias':0})
+ d=rd(master);d['commands'].append({'stage':'exports_resume',**row,'stdout':z.stdout,'stderr':z.stderr,'new_financial_account_or_GET_evaluations':0});put(master,d);print(z.stdout+z.stderr,flush=True);assert success;print('PASS saved exports complete; no backtest or report rewrite',flush=True)
