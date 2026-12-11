@@ -1,0 +1,34 @@
+"""Prepare H/E engineering primitives and marks-only original account documentation machinery."""
+from pathlib import Path
+import ast
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261211T112752Z';P=ROOT/'research/experiments/20261211T092922Z';F=ROOT/'.git/automation_proofs'
+files={'seal':'seal_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','monitor':'monitor_procedure.py.txt','postrelease':'postrelease_procedure.py.txt','final_integrity':'final_integrity_procedure.py.txt','cleanup':'cleanup_procedure.py.txt','previous_round_full_NAV_review':'previous_round_full_NAV_alias_review_procedure.py.txt','data_hashes':'data_hashes_procedure.py.txt','admission':'admission.py.txt'}
+for key,name in files.items():
+ s=(P/name).read_text().replace('20261211T092922Z','20261211T112752Z').replace('20261211T072722Z','20261211T092922Z')
+ if key=='admission':
+  s=s.replace("{'W':17,'K':2}","{'W':.0225,'K':.00625}").replace("midnight['actual_funding_timestamps_ns']==[1796889600001000000]","midnight['actual_funding_timestamps_ns']==[]").replace('for S in [15,16,17]:','for S in [16]:').replace('for lag in [2,3,4]:','for lag in [3]:').replace('assert len(lag_cases)==9','assert len(lag_cases)==1')
+  a=s.index('# Current own C funding stream,never another account quantity/cashflow.');b=s.index("x={'passed':True",a)
+  extra="""# H/E entry-priority and retention assignments on real recorded fixtures only;no return simulation.
+primitive_nodes=[next(n for n in decide_node.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id==name for t in n.targets)) for name in ['h','e','base']];primitive_code=compile(ast.Module(body=primitive_nodes,type_ignores=[]),'<unchanged active ETH H/E assignments>','exec');hysteresis_checked=0;hysteresis_cases=[]
+for decision in arc['scenes']['1']['decisions']:
+ rr=Q(decision['policy_audit']['return_exact']);units=D(decision['state_before']['signed_units']);held=(units>0)-(units<0)
+ for H in [.0175,.02,.0225]:
+  for E in [.00625,.0075,.00875]:
+   env={'F':Q,'p':{'return_hurdle':H,'exit_buffer_fraction':E},'r':rr,'actual':held};exec(primitive_code,env)
+   if abs(rr)>Q(str(H)):expected=-1 if rr>0 else 1
+   elif held==1:expected=int(rr<Q(str(E)))
+   elif held==-1:expected=-int(rr>-Q(str(E)))
+   else:expected=0
+   assert env['base']==expected and E<H;hysteresis_checked+=1
+   if len(hysteresis_cases)<36:hysteresis_cases.append({'H':H,'E':E,'real_recorded_ROC_exact':str(rr),'actual_recorded_held_direction':held,'active_base':env['base'],'independent_interval_result':expected,'engineering_only_not_config_return':True})
+assert hysteresis_checked==3519
+lf=rd(R/'prebound_LF_input_verification.json');cp=rd(R/'prebound_candidate_input_verification.json');assert lf['passed'] and lf['actual_funding_records_per_account']==0 and lf['actual_funding_timestamps_ns']==[] and cp['passed'] and cp['actual_funding_records']==0 and cp['actual_funding_timestamps_ns']==[];assert rd(R/'all_actual_funding_prebinding.json')['source_count']==52
+
+"""
+  s=s[:a]+extra+s[b:];s=s.replace("'own_C_actual08_original_normalizer_and_quantities_prebound':True,","'all_original_current_windows_marks_only_prebound':True,'active_H_E_real_recorded_fixture_checks':hysteresis_checked,'active_H_E_real_recorded_fixture_sample':hysteresis_cases,").replace("'current_C_actual08_funding_packet_and_original_kernel_prebinding':True","'current_C_marks_packet_and_original_kernel_prebinding':True")
+ if key in ['seal','final_integrity']:
+  s=s.replace("{'SMA':0,'candidate':6,'l4h02':0,'fewm':0} and len(aw['current_own_funding_cashflows'])==6","{'SMA':0,'candidate':0,'l4h02':0,'fewm':0} and len(aw['current_own_funding_cashflows'])==0").replace('current_C_funding_other_marks_verification.json','current_all_marks_prior08_verification.json').replace('ewm_lag_activation_diagnostic.json','entry_exit_activation_diagnostic.json').replace('spec_compliant_joint_ETH_ewm_lag_attempts','spec_compliant_joint_ETH_entry_exit_attempts')
+ if key=='final_integrity':s=s.replace("['elapsed_minutes']==51009","['elapsed_minutes']==51129")
+ if key=='publish':s=s.replace('research: test ETH EWM memory and reference lag','research: test ETH entry and exit hurdle interaction')
+ ast.parse(s);(F/(R.name+'_'+key+'.py')).write_text(s)
+s=(P/'documentation.py.txt').read_text();s=s[:s.index('# Preserve earliest original08 source')];s=s.replace('20261211T092922Z','20261211T112752Z').replace('20261211T072722Z','20261211T092922Z').replace('ETH_EWM_WINDOW','ETH_ENTRY_HURDLE').replace('ETH_SLOPE_LAG','ETH_EXIT_BUFFER');s=s.replace("{'SMA':0,'candidate':6,'l4h02':0,'fewm':0} and len(aw['current_own_funding_cashflows'])==6","{'SMA':0,'candidate':0,'l4h02':0,'fewm':0} and len(aw['current_own_funding_cashflows'])==0");s=s.replace("cp['actual_funding_timestamps_ns']==[1796889600001000000]","cp['actual_funding_timestamps_ns']==[]").replace('current_C_funding_other_marks_verification.json','current_all_marks_prior08_verification.json').replace("'current_C_actual08_funding_SMA_LF_marks_only':True","'current_all4_marks_only_prior_all3_08_kept_once':True");s=s.replace("'ETH_EWM_days':c['W'],'ETH_reference_lag_days':c['K'],'ETH_EWM_boundary'","'ETH_entry_H':c['W'],'ETH_exit_E':c['K'],'ETH_entry_boundary'").replace("'ETH_lag_boundary'","'ETH_exit_boundary'");s=s.replace('Current C books actualDec10_08 +1ms funding6;LF08 alreadyonce and currentLF/SMA marks;no daily/fills.All3perp08 books complete once.','Current all4 original windows marks only,no funding/day/fills.All3perp08 books were complete once and remain unchanged.');(F/(R.name+'_documentation_prefix.txt')).write_text(s);(R/'administrative_source_preparation.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared H/E real-fixture primitive checks and marks-only current/actual-GET-derived next state administration')
