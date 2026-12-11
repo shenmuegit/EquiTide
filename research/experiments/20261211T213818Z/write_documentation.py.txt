@@ -1,0 +1,46 @@
+"""Build saved-only lag/ROC report and explicit next-LF-midnight required-input handoff."""
+from pathlib import Path
+import ast
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261211T213818Z';P=ROOT/'research/experiments/20261211T193848Z';F=ROOT/'.git/automation_proofs'
+s=(P/'documentation.py.txt').read_text().replace('20261211T193848Z','__CURRENT__').replace('20261211T173953Z','20261211T193848Z').replace('__CURRENT__','20261211T213818Z')
+s=s.replace('ETH_EWM_WINDOW_DAYS','ETH_REFERENCE_LAG_DAYS').replace("'ETH_finite_EWM_window_days':c['W']","'ETH_reference_lag_D_days':c['W']").replace("'ETH_EWM_window_boundary':c['W']","'ETH_reference_lag_boundary':c['W']")
+s=s.replace("{'W':17,'K':4}","{'W':4,'K':4}").replace("c['W']==17 and c['K']==4","c['W']==4 and c['K']==4").replace('ewm_fastroc_activation_diagnostic','lag_fastroc_activation_diagnostic').replace('same_horizon_ewm_comparison','same_horizon_lag_comparison').replace('同ROC中间EWM窗口对照','同ROC中间参考间隔对照')
+s=s.replace('finite_EWM_window_beta_and_fast_L_rules_and_representative_consistent','reference_lag_raw_hurdle_and_fast_L_rules_and_representative_consistent').replace('next_mark_only_handoff_verification','next_midnight_handoff_verification')
+old="not any(h['next_window_original_daily_events'].values())";assert old in s;s=s.replace(old,"h['next_window_original_daily_events']['SMA']==h['next_window_original_daily_events']['candidate']==[] and h['next_window_original_daily_events']['l4h02']==h['next_window_original_daily_events']['fewm']==['2026-12-11T00:01:00Z']",1)
+a=s.index("h['next_source_note']=");b=s.index(";nh['effective_next_window_metadata_scope']",a)
+s=s[:a]+"h['next_source_note']=f'Current all4 original windows marks only,no funding/day/fills.Prior16/08/00/day kept once.Current bound53 earliest sources.Next LF crosses original UTC midnight with daily events={h[\"next_window_original_daily_events\"]} and actual pending funding={nf[\"actual_per_account_next_pending_counts\"]};retained sources={nf[\"retained_real_first_sources\"]},no early execution.Before ANY next reserve bind all original own new complete minutes/state/report/kernels,actual first funding responses,closed-day assembly and0001 execution reference.C/SMA next windows remain marks only with genuineSPOT92 exact91.No inferred settlement timestamps,principal reset,copying cashflows/units or research adoption.'"+s[b:]
+opening=r'''# ETH 趋势参考间隔与 fastROC 观察期交互验证
+
+预定有限归一EWM16 beta15/17的参考间隔D[2,3,4]完整日 × fastROC完成天数L[4,5,6]完整九格；代表D4/L4在本轮收益前固定。参考间隔改变趋势比值累计跨度和确认滞后，ROC改变反转偏离跨度，可能减少噪声或漏掉机会；不假定收益单调，不按当前结果换代表、扩网格或调整失败门槛。原始斜率门槛.0075保留，不除以D作日均化。
+
+完整读取{ctx['registry_events']}条事件/{ctx['registry_ids']}个ID与{len(ctx['prior_conclusions_read'])}份历史结论，初始16项无缺真实回测项。复用{p['expected_counts']['read_only_existing_grid_points']}个旧组合点，本轮{len(r['configs'])}份新spec逐项reserve成功后计算：新ETH组件{p['expected_counts']['new_native']}个、组合{p['expected_counts']['new_parents']}个，原生成本模拟{3*p['expected_counts']['new_native']}次、组合成本场景{3*p['expected_counts']['new_parents']}个，全部结果独审并finish。9个钱算模块字节不变。3个真实闭合价格的参考间隔/加权斜率公式核对、3个ROC公式检查和各391个固定strength/cap/H-E真实记录原语检查只是工程验证，不是额外策略回测或独立证据。
+
+有限EWM16按beta^j加权最近16个完整闭合价格并除以权重和；参考均值按同一窗口和beta向前D日计算。当前均值/参考均值-1>.0075为多方向、<-.0075为空方向，等号为0，保持原始比值门槛不按D缩放。固定H.02/E.0075：ROC>H做空、ROC<-H做多，否则原多仅ROC<E保留、原空仅ROC>-E保留，等号退出、入场优先；趋势、sample-logvol6cap.05625与成熟资金费只筛选新或反向入场，同方向仓位保留。固定budgetVW9 R.0075/M4age36/minlag1h；预算min(.0002,.0075*过去9日样本logvol*最近合格实际结算间隔小时/24)，不用未来费率或固定8小时间隔推断。BTC固定ROC29 H.03/exit.005/confirm5H.0025/entryVW10cap.0275。
+
+原始wholebank权重[1,1]保留：资本3750/15000合18750、初始资金占比20:80；入场目标875/3500合4375占23.3333%。闲置现金保留，不归一化、不线性缩放数量/NAV、不转账、再平衡或交叉保证金；同时间轴相加真实银行美元NAV，不平均收益或Sharpe。同资本/额度持有及现金对照保留，不采用到任何原冻结账户。
+'''
+tree=ast.parse(s);node=next(n for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='text' for t in n.targets) and isinstance(n.value,ast.JoinedStr));s=s.replace(ast.get_source_segment(s,node.value),'f"""'+opening+'"""',1)
+ending=r'''
+本轮四个原账户均只追加闭合分钟mark，资金费/日决策/新成交0；各自本金、现金、数量、desired、交易和已计成本连续，没有首笔重开、调仓或研究参数采用。三原永续Dec10_16真实1796918400001000000ns结算此前已各6行一次，本轮不重记，原08/00资金费和00:01日决策也各一次保留。C原BTC-.012/ETH-2.079，L4原BTC-.006/ETH-2.981，FEWM原BTC-.009/ETH0各自独立，不复制金额或数量。SMA原Float规则及旧累计亏损保留。
+
+所有reserve前已绑定53份最早来源、各自完整packet/state/report/原normalizer和真实SPOT92 exact91，full91/exact90及full89/full88/full87/full86/full85/full84逐条核对。16结算最早BTC GET=2026-12-11T14:03:00.436771Z、ETH GET=14:03:05.514734Z，文档=14:03:05.516840Z；原NS/rate/mark/原响应SHA和GET/文档UTC分别保留。后来的GET或空new_first_sources不能覆盖既有最早来源。三个原永续仍各1完整30日折、9项独审及3类故障拒绝，未达180天/六折，SMA也不足180天；这是延迟shadow重建，与十策略真实报价模拟分列，没有真实订单。
+
+下一SMA/C {h['next_SMA_single_window_utc']}，LF {h['next_L4_FEWM_window_utc']}；原日事件{h['next_window_original_daily_events']}，真实待记资金费{nf['actual_per_account_next_pending_counts']}，保留首次来源{nf['retained_real_first_sources']}份。下一LF窗口跨UTC午夜和原00:01决策；所有新增实际结算NS/rate/mark、最早GET与文档UTC及响应SHA已保存，当前不计入现金，也没有提前运行该决策。任何下一reserve前必须绑定L4/FEWM各自完整新分钟、当前state/report/原核、真实资金费源、闭合日累积与00:01执行参考，并验证旧上下文衔接，不能把其他账户的金额、数量或日信号复制过去。下一C/SMA窗口不跨午夜，仍可复用真实92 exact91及各自新分钟输入；之后若跨原SMA日决策，须按当时任务要求取得独立真实SPOT背景，不拼造新日。不照抄本轮零计数，不重记已完成16结算，不重开本金。
+
+{len(r['configs'])+12}个完成ID、{2*(len(r['configs'])+12)}条事件归档；公开GET实际失败{len(fail['facts'])}次，非零原生阶段{list(fail['nonzero_native_phases'])}按原生退出码/响应/源码留档；没有重跑已完成模型或账户窗口。全部正负折/成本场景/变体、完整账本、冻结规则、登记、必要代码/实际命令/数据哈希保留，日NAV无损gzip、图实际查看。只读监控只汇总已有报告和账户，不回测、产生成交或改冻结规则/本金/持仓，不重新部署或创建重复定时任务。
+
+只读访问[Binance官方SDK资金费源码](https://raw.githubusercontent.com/binance/binance-futures-connector-python/main/binance/um_futures/market.py)，访问UTC/版本SHA/原响应见primary_source_access，下载代码未执行。下轮先读全登记和结论，以经济依据预定新配置，不精确重跑已完成配置，不按当前收益改门槛。
+'''
+tree=ast.parse(s);node=next(n for n in tree.body if isinstance(n,ast.AugAssign) and isinstance(n.target,ast.Name) and n.target.id=='text' and isinstance(n.value,ast.JoinedStr) and '本轮四个原账户均只追加闭合分钟mark' in ast.get_source_segment(s,n.value));s=s.replace(ast.get_source_segment(s,node.value),'f"""'+ending+'"""',1)
+anchor="(R/'result.md').write_text(text)";assert s.count(anchor)==1
+extra="""assert h['next_window_original_daily_events']['l4h02']==h['next_window_original_daily_events']['fewm']==['2026-12-11T00:01:00Z']
+put(R/'next_LF_midnight_required_inputs.json',{'passed':True,'recorded_utc':now(),'current_windows_no_funding_daily_or_fills':True,'next_LF_window_utc':h['next_L4_FEWM_window_utc'],'next_original_daily_events_utc':h['next_window_original_daily_events'],'actual_next_funding_counts':nf['actual_per_account_next_pending_counts'],'retained_real_first_sources':nf['retained_real_first_sources'],'next_new_first_sources':nf['new_first_sources'],'before_ANY_next_reserve_must_bind':['each own complete new minute packet','each own current state and report','unchanged original normalizer/daily/funding kernels','all exact real funding sources with earliest GET provenance','own accumulated closed day and0001 execution reference with overlap checks'],'do_not_advance_accounts_or_generate_decisions_early':True,'next_SMA_C_marks_only_real92_reusable_but_own_fresh_inputs_required':True,'current_financial_account_or_GET_evaluations':0})
+for name in ['next_round_account_rebinding_requirements.json','next_research_admission_requirements.json','next_source_count_admission_requirements.json']:
+ z=rd(R/name);z.update(next_LF_midnight_required_inputs={'path':rel(R/'next_LF_midnight_required_inputs.json'),'sha256':sha(R/'next_LF_midnight_required_inputs.json')},next_original_daily_and_funding_binding_before_ANY_reserve=True);put(R/name,z)
+"""
+s=s.replace(anchor,extra+anchor,1)
+tree=ast.parse(s);call=next(n for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='write_text' and 'reproduction.md' in ast.get_source_segment(s,n.func.value));arg=call.args[0]
+repro='固定cwd=/home/desktop/Documents/Codex/EquiTide/main/原排他锁。实际argv/UTC/退出码见command_receipts和reproduction_commands。全登记/历史/初始16→lag2/3/4×ROC4/5/6九格，代表4/4，EWM16beta15/17/rawstrength.0075固定不日均化→53最早来源/SPOT92 exact91/各自新输入state/report/原核绑定→freeze/原语admission/bind→逐项reserve→evaluate/audit/exports/finish一次→原L4/FEWM/C/SMA各一次及独审（当前纯mark）→中心/上一整批/同ROC中间lag/实际节点只读比较→review/archive/registry/collect/nextfund/retain/transport/checks→图QA/无损压缩/中文报告与次轮LF午夜输入合同→final_review→同锁系统python3两monitor→封存/main非强制push/共享6核验→释放/只清理已发布同SHA可重建副本。当前不运行下一午夜资金费或日决策；已完成配置及窗口不可重跑。\n'
+s=s.replace(ast.get_source_segment(s,arg),repr(repro),1)
+ast.parse(s);(F/(R.name+'_documentation.py')).write_text(s)
+print('Prepared complete lag/ROC report and explicit next-LF-midnight binding contract;no model/account evaluation or early funding/decision execution',flush=True)

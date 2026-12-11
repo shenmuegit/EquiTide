@@ -1,0 +1,29 @@
+"""Prepare lag/ROC admission and next-LF-midnight saved-only verification/publication."""
+from pathlib import Path
+import ast
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261211T213818Z';P=ROOT/'research/experiments/20261211T193848Z';F=ROOT/'.git/automation_proofs'
+def rotate(s):return s.replace('20261211T193848Z','__CURRENT__').replace('20261211T173953Z','20261211T193848Z').replace('__CURRENT__','20261211T213818Z')
+files={'seal':'seal_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','monitor':'monitor_procedure.py.txt','postrelease':'postrelease_procedure.py.txt','final_integrity':'final_integrity_procedure.py.txt','cleanup':'cleanup_procedure.py.txt','previous_round_full_NAV_review':'previous_round_full_NAV_alias_review_procedure.py.txt','data_hashes':'data_hashes_procedure.py.txt','admission':'admission.py.txt','confirmation_path':'confirmation_path_procedure.py.txt','lag_fastroc_activation':'ewm_fastroc_activation_procedure.py.txt','same_horizon':'same_horizon_ewm_comparison_procedure.py.txt'}
+for key,name in files.items():
+ s=rotate((P/name).read_text())
+ if key=='admission':
+  s=s.replace("{'W':17,'K':4}","{'W':4,'K':4}").replace('for S in [15,16,17]:','for S in [16]:').replace('for lag in [3]:','for lag in [2,3,4]:')
+ if key=='confirmation_path':
+  s=s.replace("{'trend_lookback_days','trend_window_days','trend_decay_numerator','trend_decay_denominator','lookback_days'}","{'trend_slope_lag_days','lookback_days'}")
+  s=s.replace("q['trend_lookback_days']==q['trend_window_days']==c['W']","q['trend_lookback_days']==q['trend_window_days']==16").replace("q['trend_decay_numerator']==c['W']-1","q['trend_decay_numerator']==15").replace("q['trend_decay_denominator']==c['W']+1","q['trend_decay_denominator']==17").replace("q['trend_slope_lag_days']==3","q['trend_slope_lag_days']==c['W']")
+  s=s.replace("'ETH_finite_EWM_window_days':c['W']","'ETH_EWM_reference_lag_days':c['W']").replace('only_finite_EWM_window_decay_and_fast_ROC_changed','only_reference_lag_and_fast_ROC_changed').replace("'ewm_fastroc_pairs'","'lag_fastroc_pairs'")
+ if key=='lag_fastroc_activation':
+  s=s.replace("q['trend_lookback_days']==q['trend_window_days']==c['W']","q['trend_lookback_days']==q['trend_window_days']==16 and q['trend_slope_lag_days']==c['W']").replace("q['trend_decay_numerator']==c['W']-1","q['trend_decay_numerator']==15").replace("q['trend_decay_denominator']==c['W']+1","q['trend_decay_denominator']==17")
+  s=s.replace("au['slow_lookback_days']==c['W']","au['slow_lookback_days']==16 and au['slope_lag_days']==c['W']").replace("'W_finite_normalized_EWM_window_M_days'","'W_EWM_reference_lag_D_days'").replace('ewm_fastroc_activation','lag_fastroc_activation')
+ if key=='same_horizon':
+  s=s.replace("z['W']==16","z['W']==3").replace("diff=={'trend_lookback_days','trend_window_days','trend_decay_numerator','trend_decay_denominator'}","diff=={'trend_slope_lag_days'}").replace("'EWM_window_days':c['W']","'EWM_reference_lag_days':c['W']").replace('old_same_horizon_middle_EWM_window_fingerprint','old_same_horizon_middle_reference_lag_fingerprint').replace('middle-EWM-window','middle-reference-lag').replace('same_horizon_ewm_comparison','same_horizon_lag_comparison')
+ if key in ['seal','final_integrity']:
+  s=s.replace('ewm_fastroc_activation_diagnostic','lag_fastroc_activation_diagnostic').replace('joint_ETH_ewm_fastroc_attempts','joint_ETH_lag_fastroc_attempts')
+ if key=='seal':
+  s=s.replace('next_mark_only_handoff_verification','next_midnight_handoff_verification')
+  old="not any(h['next_window_original_daily_events'].values())";assert old in s;s=s.replace(old,"h['next_window_original_daily_events']['SMA']==h['next_window_original_daily_events']['candidate']==[] and h['next_window_original_daily_events']['l4h02']==h['next_window_original_daily_events']['fewm']==['2026-12-11T00:01:00Z']",1)
+ if key=='final_integrity':s=s.replace("['elapsed_minutes']==51609","['elapsed_minutes']==51729")
+ if key=='publish':s=s.replace('research: test ETH EWM memory and ROC horizon','research: test ETH reference lag and ROC horizon')
+ ast.parse(s);(F/(R.name+'_'+key+'.py')).write_text(s)
+(R/'administrative_source_preparation.py.txt').write_bytes(Path(__file__).read_bytes())
+print('Prepared three actual closed-price reference-lag cases and three ROC formulas;current original marks only/source53;next LF midnight calendar preserved,actual funding from GET;0 evaluations',flush=True)
