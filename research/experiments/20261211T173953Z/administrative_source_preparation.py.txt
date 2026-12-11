@@ -1,0 +1,34 @@
+"""Prepare strength/horizon primitives and C16 saved-only verification/publication helpers."""
+from pathlib import Path
+import ast,re
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261211T173953Z';P=ROOT/'research/experiments/20261211T153623Z';F=ROOT/'.git/automation_proofs';FUND={'SMA':0,'candidate':6,'l4h02':0,'fewm':0}
+def rotate(s):return s.replace('20261211T153623Z','__CURRENT__').replace('20261211T133322Z','20261211T153623Z').replace('__CURRENT__','20261211T173953Z')
+def current_guard(s):
+ s,n=re.subn(r"aw\['current_funding_records_by_account'\]\s*==\s*\{[^}]*\}","aw['current_funding_records_by_account']=="+repr(FUND),s);assert n>=1
+ return s.replace("len(aw['current_own_funding_cashflows'])==12","len(aw['current_own_funding_cashflows'])==6")
+files={'seal':'seal_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','monitor':'monitor_procedure.py.txt','postrelease':'postrelease_procedure.py.txt','final_integrity':'final_integrity_procedure.py.txt','cleanup':'cleanup_procedure.py.txt','previous_round_full_NAV_review':'previous_round_full_NAV_alias_review_procedure.py.txt','data_hashes':'data_hashes_procedure.py.txt','admission':'admission.py.txt','confirmation_path':'confirmation_path_procedure.py.txt','strength_fastroc_activation':'cap_fastroc_activation_procedure.py.txt'}
+for key,name in files.items():
+ s=rotate((P/name).read_text())
+ if key=='admission':
+  s=s.replace("{'W':.0525,'K':6}","{'W':.00875,'K':6}").replace('for cap in [.0525,.05625,.06]:','for cap in [.05625]:').replace('assert checked==1173','assert checked==391').replace('for hurdle in [.0075]:','for hurdle in [.00625,.0075,.00875]:').replace('assert strength_checked==391','assert strength_checked==1173')
+  s=s.replace("midnight['actual_funding_timestamps_ns']==[]","midnight['actual_funding_timestamps_ns']==[1796918400001000000]")
+  s=s.replace("lf['actual_funding_records_per_account']==6 and lf['actual_funding_timestamps_ns']==[1796918400001000000]","lf['actual_funding_records_per_account']==0 and lf['actual_funding_timestamps_ns']==[]")
+  s=s.replace("cp['actual_funding_records']==0 and cp['actual_funding_timestamps_ns']==[]","cp['actual_funding_records']==6 and cp['actual_funding_timestamps_ns']==[1796918400001000000]")
+  s=s.replace('current_LF16_funding_C_SMA_marks_prebound','current_C16_funding_LF_SMA_marks_prebound').replace('current_C_marks_packet_and_original_kernel_prebinding','current_C16_packet_and_original_kernel_prebinding')
+ if key=='confirmation_path':
+  s=s.replace("{'entry_volatility_ceiling','lookback_days'}","{'trend_slope_hurdle_fraction','lookback_days'}")
+  s=s.replace("q['entry_volatility_ceiling']==c['W']","q['entry_volatility_ceiling']==.05625").replace("q['trend_slope_hurdle_fraction']==.0075","q['trend_slope_hurdle_fraction']==c['W']")
+  s=s.replace("'ETH_entry_volatility_cap':c['W']","'ETH_trend_slope_hurdle_fraction':c['W']").replace("'old_center':{'cap':.05625,'H':.02,'L':5,'E':.0075}","'old_center':{'strength':.0075,'cap':.05625,'H':.02,'L':5,'E':.0075}")
+  s=s.replace('only_entry_logvol_cap_and_fast_ROC_changed','only_trend_strength_and_fast_ROC_changed').replace('cap.05625/L5/fixedH.02/E.0075 center','strength.0075/L5/fixedH.02/E.0075/cap.05625 center').replace("'cap_fastroc_pairs'","'strength_fastroc_pairs'")
+ if key=='strength_fastroc_activation':
+  s=s.replace("q['entry_volatility_ceiling']==c['W']","q['entry_volatility_ceiling']==.05625 and q['trend_slope_hurdle_fraction']==c['W']")
+  s=s.replace("au['entry_volatility_ceiling']==c['W']","au['entry_volatility_ceiling']==.05625 and au['slope_hurdle_fraction']==c['W']")
+  s=s.replace("au['observed_sample_logvol']>c['W']","au['observed_sample_logvol']>.05625").replace("'W_entry_logvol_cap_C'","'W_strict_EWM_slope_hurdle_S'").replace('cap_fastroc_activation','strength_fastroc_activation')
+  needle="assert base==expected;";assert needle in s;s=s.replace(needle,"slope=Q(au['slow_distance_exact']);strength=Q(str(c['W']));gate=1 if slope>strength else -1 if slope<-strength else 0;assert au['slowgate_direction']==gate and raw==(base if base==held or base==gate else 0);assert base==expected;",1)
+ if key in ['seal','final_integrity']:
+  s=current_guard(s).replace('current_LF16_funding_C_SMA_marks_verification','current_C16_funding_LF_SMA_marks_verification').replace('cap_fastroc_activation_diagnostic','strength_fastroc_activation_diagnostic').replace('joint_ETH_cap_fastroc_attempts','joint_ETH_strength_fastroc_attempts')
+ if key=='final_integrity':s=s.replace("['elapsed_minutes']==51369","['elapsed_minutes']==51489")
+ if key=='publish':s=s.replace('research: test ETH volatility cap and ROC horizon','research: test ETH trend strength and ROC horizon')
+ ast.parse(s);(F/(R.name+'_'+key+'.py')).write_text(s)
+(R/'administrative_source_preparation.py.txt').write_bytes(Path(__file__).read_bytes())
+print('Prepared391 cap fixtures/1173 strict-strength primitives/fixedH-E391/three real ROC formula checks;C16 exact funding6,LF/SMA marks;53 first sources;0 evaluations',flush=True)
