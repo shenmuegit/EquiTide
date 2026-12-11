@@ -1,0 +1,17 @@
+import json,os,subprocess,sys,hashlib
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261211T153623Z';F=ROOT/'.git/automation_proofs';PY='/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python'
+stages=sys.argv[1:];env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1','OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'}
+def assert_current_lock():
+ d=json.loads((F/(R.name+'.json')).read_text());pid=d['broker_pid'];assert Path('/proc/'+str(pid)).exists() and any('FLOCK' in l and str(pid) in l.split() for l in Path('/proc/locks').read_text().splitlines())
+for stage in stages:
+ assert_current_lock()
+ a=datetime.now(timezone.utc).isoformat();cmd=[PY,'-B',str(R/'commands.py'),stage];z=subprocess.run(cmd,cwd=ROOT,env=env,capture_output=True,text=True);path=F/(R.name+'.json');d=json.loads(path.read_text());d['commands'].append({'stage':stage,'command':cmd,'cwd':str(ROOT),'started_utc':a,'finished_utc':datetime.now(timezone.utc).isoformat(),'exit_code':z.returncode,'stdout':z.stdout,'stderr':z.stderr});
+ if stage=='evaluate' and (R/'report.json').exists():
+  h=hashlib.sha256((R/'report.json').read_bytes()).hexdigest();assert 'first_financial_report_sha256' not in d;d['first_financial_report_sha256']=h;d['first_actual_financial_report_sha256']=h;d['model_replays']=0
+ if stage=='forward' and (R/'forward_report.json').exists():
+  h=hashlib.sha256((R/'forward_report.json').read_bytes()).hexdigest();assert 'first_actual_SMA_report_sha256' not in d;d['first_actual_SMA_report_sha256']=h
+ path.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n');print(z.stdout+z.stderr,flush=True)
+ assert_current_lock()
+ if z.returncode:raise SystemExit(z.returncode)

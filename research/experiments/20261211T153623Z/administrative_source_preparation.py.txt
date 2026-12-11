@@ -1,0 +1,42 @@
+"""Prepare cap/fastROC admission, saved-only analysis and original LF16 funding verification helpers."""
+from pathlib import Path
+import ast
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261211T153623Z';P=ROOT/'research/experiments/20261211T133322Z';F=ROOT/'.git/automation_proofs'
+def rotate(s):return s.replace('20261211T133322Z','__CURRENT__').replace('20261211T112752Z','20261211T133322Z').replace('__CURRENT__','20261211T153623Z')
+files={'seal':'seal_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','monitor':'monitor_procedure.py.txt','postrelease':'postrelease_procedure.py.txt','final_integrity':'final_integrity_procedure.py.txt','cleanup':'cleanup_procedure.py.txt','previous_round_full_NAV_review':'previous_round_full_NAV_alias_review_procedure.py.txt','data_hashes':'data_hashes_procedure.py.txt','admission':'admission.py.txt','confirmation_path':'confirmation_path_procedure.py.txt','cap_fastroc_activation':'entry_fastroc_activation_procedure.py.txt'}
+for key,name in files.items():
+ s=rotate((P/name).read_text())
+ if key=='admission':
+  s=s.replace("{'W':.0225,'K':6}","{'W':.0525,'K':6}").replace('for cap in [.05625]:','for cap in [.0525,.05625,.06]:').replace('assert checked==391','assert checked==1173').replace('for H in [.0175,.02,.0225]:','for H in [.02]:').replace('assert hysteresis_checked==1173','assert hysteresis_checked==391').replace('active_fixed_exit_H_real_recorded_fixture','active_fixed_H_E_real_recorded_fixture')
+  s=s.replace("lf['actual_funding_records_per_account']==0 and lf['actual_funding_timestamps_ns']==[]","lf['actual_funding_records_per_account']==6 and lf['actual_funding_timestamps_ns']==[1796918400001000000]").replace("['source_count']==52","['source_count']==53").replace("'all_original_current_windows_marks_only_prebound':True","'current_LF16_funding_C_SMA_marks_prebound':True")
+ if key=='confirmation_path':
+  s=s.replace("{'return_hurdle','long_entry_return_hurdle','short_entry_return_hurdle','lookback_days'}","{'entry_volatility_ceiling','lookback_days'}")
+  s=s.replace("q['return_hurdle']==q['long_entry_return_hurdle']==q['short_entry_return_hurdle']==c['W']","q['return_hurdle']==q['long_entry_return_hurdle']==q['short_entry_return_hurdle']==.02 and q['entry_volatility_ceiling']==c['W']")
+  s=s.replace("q['entry_volatility_ceiling']==.05625","q['entry_volatility_ceiling']==c['W']")
+  s=s.replace("'ETH_entry_H':c['W']","'ETH_entry_volatility_cap':c['W']").replace("'old_center':{'H':.02,'L':5,'E':.0075}","'old_center':{'cap':.05625,'H':.02,'L':5,'E':.0075}")
+  s=s.replace('only_symmetric_entry_and_fast_ROC_changed','only_entry_logvol_cap_and_fast_ROC_changed').replace('H.02/L5/fixedE.0075 center','cap.05625/L5/fixedH.02/E.0075 center').replace('symmetric H/fast horizon L','entry logvol cap C/fast horizon L').replace("'entry_fastroc_pairs'","'cap_fastroc_pairs'")
+ if key=='cap_fastroc_activation':
+  s=s.replace("q['return_hurdle']==q['long_entry_return_hurdle']==q['short_entry_return_hurdle']==c['W']","q['return_hurdle']==q['long_entry_return_hurdle']==q['short_entry_return_hurdle']==.02 and q['entry_volatility_ceiling']==c['W']")
+  s=s.replace("au['long_entry_return_hurdle']==au['short_entry_return_hurdle']==c['W']","au['long_entry_return_hurdle']==au['short_entry_return_hurdle']==.02 and au['entry_volatility_ceiling']==c['W']")
+  s=s.replace("H=Q(str(c['W']))","H=Q('.02')").replace("au['observed_sample_logvol']>.05625","au['observed_sample_logvol']>c['W']").replace("'W_symmetric_entry_H'","'W_entry_logvol_cap_C'").replace('entry_fastroc_activation','cap_fastroc_activation').replace('actual registered H/L','actual registered cap C/L')
+ if key in ['seal','final_integrity']:
+  s=s.replace("{'SMA':0,'candidate':0,'l4h02':0,'fewm':0} and len(aw['current_own_funding_cashflows'])==0","{'SMA':0,'candidate':0,'l4h02':6,'fewm':6} and len(aw['current_own_funding_cashflows'])==12")
+  s=s.replace("['source_count']==52","['source_count']==53").replace("'current_first_sources':52","'current_first_sources':53").replace('joint_ETH_entry_fastroc_attempts','joint_ETH_cap_fastroc_attempts').replace('current_all_marks_prior08_verification','current_LF16_funding_C_SMA_marks_verification').replace('entry_fastroc_activation_diagnostic','cap_fastroc_activation_diagnostic')
+ if key=='seal':
+  needle="'current_Dec10_08_first_GET_preservation.json',"
+  assert needle in s;s=s.replace(needle,"'current_Dec10_16_first_GET_preservation.json','current_Dec10_16_funding_book_verification.json',"+needle,1)
+ if key=='final_integrity':s=s.replace("['elapsed_minutes']==51249","['elapsed_minutes']==51369")
+ if key=='publish':s=s.replace('research: test ETH entry hurdle and ROC horizon','research: test ETH volatility cap and ROC horizon')
+ if key=='data_hashes':s=s.replace('full52_first_funding_source_index','full53_first_funding_source_index')
+ ast.parse(s);(F/(R.name+'_'+key+'.py')).write_text(s)
+# Reuse only the actual saved-report/preservation prefix, with current axis and funding semantics.
+s=rotate((P/'documentation.py.txt').read_text());a=s.index("pr08=rd(R/'prior_Dec10_08");s=s[:a]
+s=s.replace('ETH_ENTRY_HURDLE','ETH_ENTRY_VOLATILITY_CAP').replace("'ETH_entry_H':c['W']","'ETH_entry_logvol_cap':c['W']").replace("'ETH_entry_boundary':c['W']","'ETH_logvol_cap_boundary':c['W']")
+s=s.replace("{'SMA':0,'candidate':0,'l4h02':0,'fewm':0} and len(aw['current_own_funding_cashflows'])==0","{'SMA':0,'candidate':0,'l4h02':6,'fewm':6} and len(aw['current_own_funding_cashflows'])==12")
+s=s.replace('current_all_marks_prior08_verification','current_LF16_funding_C_SMA_marks_verification').replace("'current_all4_marks_only_prior_all3_08_kept_once':True","'current_LF16_funding_C_SMA_marks_prior08_kept_once':True")
+s=s.replace("'current_bound_first_sources':52","'current_bound_first_sources':53").replace("'current_bound_source_count':52","'current_bound_source_count':53")
+a=s.index("h['next_source_note']=");b=s.index(";nh['effective_next_window_metadata_scope']",a)
+s=s[:a]+"h['next_source_note']=f'Current original LF Dec10_16 actual1796918400001000000ns funding6each booked once;C/SMA current marks.No daily/fills.All3 prior08/00/day kept once.Current53 earliest sources.Next actual pending={nf[\"actual_per_account_next_pending_counts\"]},retained sources={nf[\"retained_real_first_sources\"]};source fields/firstGET/actualNS preserved,no schedule inference or early booking.Before ANY next reserve bind fresh own minutes/current state/report/original kernels;no reset,copying cashflows/units or research adoption.'"+s[b:]
+(F/(R.name+'_documentation_prefix.txt')).write_text(s)
+(R/'administrative_source_preparation.py.txt').write_bytes(Path(__file__).read_bytes())
+print('Prepared supported cap/horizon helpers;1173 real cap-filter fixtures,391 fixedH/E checks,3 actual ROC formula checks;currentLF16 funding12rows/source53;no financial/account evaluation',flush=True)
