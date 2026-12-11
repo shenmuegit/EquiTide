@@ -1,0 +1,46 @@
+"""Build saved-only finite-EWM-memory x fastROC reporting,with original marks-only book preservation."""
+from pathlib import Path
+import ast,re
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261211T193848Z';P=ROOT/'research/experiments/20261211T173953Z';F=ROOT/'.git/automation_proofs'
+s=(P/'documentation.py.txt').read_text().replace('20261211T173953Z','__CURRENT__').replace('20261211T153623Z','20261211T173953Z').replace('__CURRENT__','20261211T193848Z')
+s=s.replace('ETH_TREND_STRENGTH','ETH_EWM_WINDOW_DAYS').replace("'ETH_trend_slope_hurdle':c['W']","'ETH_finite_EWM_window_days':c['W']").replace("'ETH_trend_strength_boundary':c['W']","'ETH_EWM_window_boundary':c['W']")
+s,n=re.subn(r"aw\['current_funding_records_by_account'\]\s*==\s*\{[^}]*\}","aw['current_funding_records_by_account']=={'SMA':0,'candidate':0,'l4h02':0,'fewm':0}",s);assert n>=1
+s=s.replace("len(aw['current_own_funding_cashflows'])==6","len(aw['current_own_funding_cashflows'])==0").replace("cp['actual_funding_timestamps_ns']==[1796918400001000000]","cp['actual_funding_timestamps_ns']==[]")
+s=s.replace('current_C16_funding_LF_SMA_marks_verification','current_all_marks_prior16_verification').replace("'current_C16_funding_LF_SMA_marks_prior16_08_kept_once':True","'current_all4_marks_prior_all3_16_08_kept_once':True").replace('current C16 handled separately','prior16 already complete,all current windows mark only')
+a=s.index("h['next_source_note']=");b=s.index(";nh['effective_next_window_metadata_scope']",a)
+s=s[:a]+"h['next_source_note']=f'Current all4 original windows marks only,funding/day/fills0.All3 original16/prior08/00/day already booked once and preserved.All53 earliest sources retained.Next actual pending={nf[\"actual_per_account_next_pending_counts\"]},sources={nf[\"retained_real_first_sources\"]},derived from complete fresh GET,no schedule inference or early booking.Before ANY next reserve bind own fresh minute packet/state/report/original kernels.No reset,copying cashflows/quantities or research adoption.'"+s[b:]
+s=s.replace("assert len(flows)==6 and {a:sum(z['account']==a for z in flows) for a in ['candidate','l4h02','fewm']}=={'candidate':6,'l4h02':0,'fewm':0}","assert flows==[]").replace('assert len(seen)==6','assert len(seen)==0')
+s=s.replace("'all3_Dec10_16_complete_once_current_C16_only':hour=='16'","'prior_all3_Dec10_16_kept_once_current_marks_only':hour=='16'")
+s=s.replace("actual_C_funding_records=6","actual_C_funding_records=0").replace("current_C16_funding_only=True","current_all4_marks_only=True")
+s=s.replace("{'W':.00875,'K':6}","{'W':17,'K':4}").replace("c['W']==.00875 and c['K']==6","c['W']==17 and c['K']==4").replace('strength_fastroc_activation_diagnostic','ewm_fastroc_activation_diagnostic')
+s=s.replace('same_horizon_strength_comparison','same_horizon_ewm_comparison').replace('同ROC中间门槛对照','同ROC中间EWM窗口对照')
+s=s.replace("'current_C16_own_cashflow_rows':6","'current_own_funding_cashflow_rows':0").replace('trend_strength_and_fast_L_rules_and_representative_consistent','finite_EWM_window_beta_and_fast_L_rules_and_representative_consistent')
+opening=r'''# ETH 有限EWM记忆与 fastROC 观察期交互验证
+
+预定有限归一EWM窗口M[15,16,17]日 × fastROC完成天数L[4,5,6]完整九格；每个M使用beta=(M-1)/(M+1)，参考lag3固定。代表M17/L4在本轮收益前固定。较长趋势记忆可能减少较快反转信号的噪声，也可能增加确认滞后；较短记忆可能提早确认但增加换手。不假定收益单调，不按本轮结果换代表、扩网格或调整失败判据。
+
+完整读取{ctx['registry_events']}条事件/{ctx['registry_ids']}个ID与{len(ctx['prior_conclusions_read'])}份历史结论，初始16项无缺真实回测项。复用{p['expected_counts']['read_only_existing_grid_points']}个旧组合点，本轮{len(r['configs'])}份新spec逐项reserve成功后计算：新ETH组件{p['expected_counts']['new_native']}个、组合{p['expected_counts']['new_parents']}个，原生成本模拟{3*p['expected_counts']['new_native']}次、组合成本场景{3*p['expected_counts']['new_parents']}个，全部正负结果独审后finish。9个钱算模块字节不变。3个真实闭合价格的窗口/衰减/参考斜率公式核对、3个ROC公式检查及各391个固定strength/cap/H-E真实记录原语检查只是工程验证，不是额外回测或独立证据。
+
+有限EWM_M按beta^j加权最近M个完整闭合价格并除以权重和；参考均值按同一M及beta向前lag3日计算。严格斜率门槛.0075固定：当前均值/参考均值-1>.0075为多方向、<-.0075为空方向，等号为0。固定H.02/E.0075：ROC>H做空、ROC<-H做多，否则原多仅ROC<E保留、原空仅ROC>-E保留，等号退出，入场优先。趋势、sample-logvol6cap.05625及成熟资金费仅筛选新/反向入场，原同方向仓位保留。固定budgetVW9 R.0075/M4age36/minlag1h；预算min(.0002,.0075*过去9日样本logvol*最近合格实际结算间隔小时/24)，不使用未来费率或固定8小时间隔推断。BTC固定ROC29 H.03/exit.005/confirm5H.0025/entryVW10cap.0275。
+
+原始wholebank权重[1,1]完整保留：资本3750/15000合18750、初始资金占比20:80；入场目标875/3500合4375，占23.3333%。闲置现金保留，不归一化、不线性缩放数量/NAV、不转账、再平衡或交叉保证金；同时间轴相加真实银行美元NAV，不平均收益或Sharpe。同资本/额度持有及现金对照保留，未采用到原冻结账户。
+'''
+tree=ast.parse(s);node=next(n for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='text' for t in n.targets) and isinstance(n.value,ast.JoinedStr));s=s.replace(ast.get_source_segment(s,node.value),'f"""'+opening+'"""',1)
+ending=r'''
+本轮四个原账户均只追加闭合分钟mark，资金费/日决策/新成交0；各自本金、现金、数量、desired、交易和已计成本保持连续，没有首笔重开、调仓或研究参数采用。三原永续Dec10_16真实1796918400001000000ns结算此前已各6行完整一次，本轮不重记；原08和00资金费/00:01日决策也各一次保留。C原BTC-.012/ETH-2.079，L4原BTC-.006/ETH-2.981，FEWM原BTC-.009/ETH0各自独立，不复制金额或数量。SMA原Float规则及旧累计亏损保留。
+
+全部reserve前绑定53份首次来源、每个自身完整packet/state/report/原normalizer及真实SPOT92 exact91；full91/exact90和full89/full88/full87/full86/full85/full84逐条核对。16结算最早BTC GET=2026-12-11T14:03:00.436771Z、ETH GET=14:03:05.514734Z、原文档=14:03:05.516840Z；原NS/rate/mark/响应SHA及GET/文档UTC分别保留，后来的GET或空new_first_sources不能替代最早来源。三永续仍各1完整30日折、9项独审及3类故障拒绝，未达180天/六折，SMA也不足180天。此为延迟shadow重建，与十策略真实报价模拟分列，没有真实订单。
+
+下一SMA/C {h['next_SMA_single_window_utc']}，LF {h['next_L4_FEWM_window_utc']}；原日事件{h['next_window_original_daily_events']}，实际待记资金费{nf['actual_per_account_next_pending_counts']}，保留首次来源{nf['retained_real_first_sources']}份。任何下一reserve前重绑自身新完整分钟、当前state/report及原核，按实际完整GET确定事件和来源数量，不照抄本轮计数；16已完成不可重记，不复制金额或重开本金。SMA可复用真实92 exact91，仍须自身新输入绑定。
+
+{len(r['configs'])+12}个完成ID、{2*(len(r['configs'])+12)}条事件归档。公共GET实际失败{len(fail['facts'])}次，非零原生准备阶段{list(fail['nonzero_native_phases'])}均按原退出码、响应及必要源码留档；未重新执行已完成模型或账户窗口。全部正负折/成本场景/变体、完整账本、冻结规则、登记、必要代码/实际命令/数据哈希保留；日NAV无损gzip、图实际查看。只读监控不回测、产生成交或改变冻结规则/本金/持仓，不重新部署网页或创建定时任务。
+
+只读访问[Binance官方SDK资金费源码](https://raw.githubusercontent.com/binance/binance-futures-connector-python/main/binance/um_futures/market.py)，访问UTC/版本SHA/原响应见primary_source_access，下载代码未执行。下轮先读全登记和结论，以经济依据预定新配置，不精确重跑完成配置，不按当前收益修改门槛。
+'''
+tree=ast.parse(s);node=next(n for n in tree.body if isinstance(n,ast.AugAssign) and isinstance(n.target,ast.Name) and n.target.id=='text' and isinstance(n.value,ast.JoinedStr) and '本轮candidate在Dec10_16' in ast.get_source_segment(s,n.value));s=s.replace(ast.get_source_segment(s,node.value),'f"""'+ending+'"""',1)
+tree=ast.parse(s);call=next(n for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='write_text' and 'reproduction.md' in ast.get_source_segment(s,n.func.value));arg=call.args[0]
+repro='固定cwd=/home/desktop/Documents/Codex/EquiTide/main/原排他锁。实际argv/UTC/退出码见command_receipts和reproduction_commands。全登记/历史/初始16→finiteEWM15/16/17×fastROC4/5/6九格，匹配beta(M-1)/(M+1)，代表17/4→53首次来源/SPOT92 exact91/各自新输入state/report/原核绑定→freeze/原语admission/bind→逐项reserve→evaluate/audit/exports/finish一次→原L4/FEWM/C/SMA各一次及独审（本轮纯mark）→中心/上一完整批次NAV/同ROC中间窗口及实际节点只读比较→review/archive/registry/collect/nextfund/retain/transport/checks→图QA/无损压缩/中文报告→final_review→同锁系统python3两monitor命令→封存/main非强制push/共享6核验→释放/只清理已发布同SHA可重建副本。已完成配置及窗口不可重跑。\n'
+s=s.replace(ast.get_source_segment(s,arg),repr(repro),1)
+assert 'pre_reserve_scaffold_recovery' not in s
+ast.parse(s);(F/(R.name+'_documentation.py')).write_text(s)
+print('Prepared complete saved-only EWM-window/ROC report;all original current windows marks only,prior16 once kept;0 model/account evaluations',flush=True)
