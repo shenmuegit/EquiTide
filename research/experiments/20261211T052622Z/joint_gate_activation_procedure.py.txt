@@ -1,0 +1,16 @@
+"""Count recorded gates for actual already-registered grid nodes;no counterfactual returns or orders."""
+from pathlib import Path
+from datetime import datetime,timezone
+from decimal import Decimal as D
+import gzip,hashlib,json
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261211T052622Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();r=rd(R/'report.json');before=sha(R/'report.json');rows=[]
+for c in r['all_current_native_grid'].values():
+ if c['asset']!='ETH':continue
+ assert sha(ROOT/c['archive'])==c['archive_sha256'];a=json.loads(gzip.decompress((ROOT/c['archive']).read_bytes()));q=a['spec']['parameters'];assert q['trend_slope_hurdle_fraction']==c['W'] and q['entry_volatility_ceiling']==c['K']
+ for cost,scene in a['scenes'].items():
+  decisions=scene['decisions'];assert len(decisions)==391;trend_blocks=vol_blocks=applied=fund_blocks=0
+  for z in decisions:
+   audit=z['policy_audit'];base=audit['ungated_desired'];raw=audit['raw_desired_before_entry_filter'];sigma=audit['observed_sample_logvol'];units=D(z['state_before']['signed_units']);held=(units>0)-(units<0);trend_blocks+=bool(base and base!=held and raw==0);vol_blocks+=bool(raw and raw!=held and sigma>c['K']);f=audit['funding_filter'];applied+=bool(f['applied']);fund_blocks+=bool(f['applied'] and f['blocked'])
+  rows.append({'W_strength':c['W'],'K_entry_vol_cap':c['K'],'fingerprint':c['fingerprint'],'cost':cost,'readonly':c.get('readonly',False),'archive':c['archive'],'archive_sha256':c['archive_sha256'],'actual_decisions':391,'recorded_strength_suppressed_new_or_reverse_desired':trend_blocks,'actual_pre_funding_volatility_gate_blocks':vol_blocks,'actual_funding_gate_applied':applied,'actual_funding_gate_blocks':fund_blocks,'actual_executions':scene['summary']['executions'],'actual_net_return_pct':scene['summary']['net_return_pct'],'actual_full_NAV_hash':scene['summary']['NAV_sha256_f64le']})
+assert len(rows)==27 and sha(R/'report.json')==before
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'scope':'Only already-reserved/finished new grid nodes or exact readonly old grid results.Each count uses its own actual state history,not another node or a synthetic/counterfactual strategy.','rows':rows,'report_sha256':before,'financial_account_or_GET_evaluations':0};(R/'joint_gate_activation_diagnostic.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');(R/'joint_gate_activation_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'passed':True,'actual_grid_cost_rows':27,'new_financial_evaluations':0}),flush=True)
