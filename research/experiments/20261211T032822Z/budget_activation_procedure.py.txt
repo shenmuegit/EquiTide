@@ -1,0 +1,18 @@
+"""Saved-only count of actual registered funding gates;no counterfactual strategy or return calculation."""
+from pathlib import Path
+from datetime import datetime,timezone
+from decimal import Decimal as D
+import gzip,hashlib,json
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261211T032822Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();r=rd(R/'report.json');before=sha(R/'report.json');controls=rd(R/'previous_ETH_reference_controls.json')['controls'];old=next(z for z in controls if z['scope']=='native');refs=[{'ratio':c['K'],'fingerprint':c['fingerprint'],'archive':c['archive'],'archive_sha256':c['archive_sha256'],'readonly':False} for c in r['configs'].values() if c['scope']=='native'];refs+=[{'ratio':.0075,'fingerprint':old['fingerprint'],'archive':old['archive'],'archive_sha256':old['archive_sha256'],'readonly':True}];rows=[]
+for ref in refs:
+ p=ROOT/ref['archive'];assert sha(p)==ref['archive_sha256'];a=json.loads(gzip.decompress(p.read_bytes()))
+ for cost,scene in a['scenes'].items():
+  decisions=scene['decisions'];assert len(decisions)==391;applied=[];margins=[]
+  for z in decisions:
+   f=z['policy_audit']['funding_filter'];assert D(str(f['budget_ratio']))==D(str(ref['ratio']))
+   if f['applied']:
+    applied.append(f)
+    if f['cap_fraction_per_settlement'] is not None and f['expected_outflow_fraction'] is not None:margins.append(D(f['cap_fraction_per_settlement'])-D(f['expected_outflow_fraction']))
+  rows.append({'ratio':ref['ratio'],'fingerprint':ref['fingerprint'],'cost':cost,'archive':ref['archive'],'archive_sha256':ref['archive_sha256'],'readonly_old_center':ref['readonly'],'actual_decisions':len(decisions),'actual_gate_applied':len(applied),'actual_applied_blocked':sum(bool(f['blocked']) for f in applied),'actual_applied_allowed':sum(not f['blocked'] for f in applied),'actual_applied_missing_fields':len(applied)-len(margins),'minimum_actual_cap_minus_outflow_fraction':str(min(margins)) if margins else None,'maximum_actual_cap_minus_outflow_fraction':str(max(margins)) if margins else None,'actual_nonnegative_margin_decisions':sum(x>=0 for x in margins),'actual_negative_margin_decisions':sum(x<0 for x in margins),'new_financial_evaluations':0})
+assert len(rows)==9 and sha(R/'report.json')==before
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'scope':'Only actual already-reserved/finished ratio variants and readonly old center;no unregistered sensitivity variants or counterfactual financial results','report_sha256':before,'rows':rows,'all_current_complete_NAV_alias_old_center':rd(R/'confirmation_path_verification.json')['new_configuration_aliases_including_counterpart_controls']==len(r['configs']),'interpretation':'Observed local budget-ratio perturbations do not produce a new complete costed NAV path on this reused development sample;not evidence of broad robustness or independent alpha','financial_account_or_GET_evaluations':0};(R/'funding_budget_activation_diagnostic.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');(R/'budget_activation_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'passed':True,'actual_gate_rows':rows,'new_evaluations':0}),flush=True)
