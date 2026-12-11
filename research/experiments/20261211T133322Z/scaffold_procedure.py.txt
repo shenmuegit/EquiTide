@@ -1,0 +1,70 @@
+"""Predeclare ETH symmetric entry H x fast ROC horizon L; unchanged monetary kernels."""
+import ast,copy,json,hashlib
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261211T133322Z';P=ROOT/'research/experiments/20261211T112752Z';F=ROOT/'.git/automation_proofs'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');now=lambda:datetime.now(timezone.utc).isoformat()
+assert rd(R/'command_receipts/bootstrap.json')['passed'] and rd(R/'context.json')['initial_16_missing_actual_results']==0
+assert any('FLOCK' in l and str(rd(F/(R.name+'.json'))['broker_pid']) in l.split() for l in Path('/proc/locks').read_text().splitlines())
+AX=[.0175,.02,.0225];AY=[4,5,6];AXES={'ETH_ENTRY_HURDLE':AX,'ETH_FAST_ROC_DAYS':AY};REP={'W':.0225,'K':6};CENTER={'W':.02,'K':5};ZERO=dict.fromkeys(['SMA','candidate','l4h02','fewm'],0)
+def rep(s,a,b):
+ assert a in s,a
+ return s.replace(a,b)
+def assignment(s,name,value):
+ node=next(z for z in ast.parse(s).body if isinstance(z,ast.Assign) and any(isinstance(t,ast.Name) and t.id==name for t in z.targets))
+ return s.replace(ast.get_source_segment(s,node.value),repr(value),1)
+fixed=['audit_incremental.py','engine.py','core391_tail_safe.py','audit_helpers_complete.py','audit_native.py','portfolio.py','observe_fewm.py','market.py','engine_extended.py']
+for f in P.glob('*.py'):
+ if f.name not in ['bootstrap.py','commands.py']:
+  s=f.read_text()
+  if f.name not in fixed:s=s.replace('20261211T092922Z',P.name).replace('2517088','2533483').replace('ETH_EXIT_BUFFER','ETH_FAST_ROC_DAYS')
+  (R/f.name).write_text(s)
+assert all(sha(R/n)==sha(P/n) for n in fixed)
+for f in P.glob('*.json'):
+ if f.name.startswith(('prior_','current_Dec7_','current_Dec8_')):(R/f.name).write_bytes(f.read_bytes())
+f=R/'signal_inventory.py';s=assignment(f.read_text(),'axes',AXES);s=rep(s,'q.update(return_hurdle=w,long_entry_return_hurdle=w,short_entry_return_hurdle=w,exit_buffer_fraction=k)','q.update(return_hurdle=w,long_entry_return_hurdle=w,short_entry_return_hurdle=w,lookback_days=k)');f.write_text(s)
+controls=copy.deepcopy(rd(P/'previous_ETH_reference_controls.json')['controls'])
+for z in controls:z.update(W=.02,K=5,coordinate_semantics='ETH symmetric entry H fraction x completed fast ROC lookback L days;fixed exit E .0075')
+put(R/'previous_ETH_reference_controls.json',{'planned_before_any_current_reserve':True,'recorded_utc':now(),'controls':controls,'scope':'Exact common ETH H.02/L5/E.0075 center;all capital,targets,costs,other filters fixed'})
+(R/'previous_same_H_both_sides_controls.json').write_bytes((P/'previous_same_H_both_sides_controls.json').read_bytes())
+rules={'signal':f'ETH对称入场H{AX} × fastROC完成天数L{AY}完整九格，固定退出E.0075；代表H.0225/L6在本轮结果前固定。较长观察期与较大门槛共同改变偏离尺度及反转选择性，较短期降低滞后但可能追随噪声；不假定收益单调，不按当前结果换代表或扩网格。ROC>H做空、ROC<-H做多，否则原多头仅ROC<E保留、原空头仅ROC>-E保留，等号退出，入场优先。固定ETH有限归一EWM16beta15/17 lag3 strength.0075/entryVW6cap.05625/budgetVW9 R.0075 M4age36minlag1h；BTC29 H.03/exit.005/confirm5H.0025/VW10cap.0275固定。旧中心/轴线优先复用，缺真实结果的配置先reserve后计算。','execution':'Only completed past close/ADV/logvol and mature actual funding;next-minuteOPEN,real lot/tick/minnotional,fee/spread/slippage/volume impact,funding and hour margin proxy.Fold cash and quantity continuous;costed terminal exit.No fit,labels,future funding,fixed8h research rate inference or outcome tuning.','allocation':'Raw wholebank[1,1],capital3750+15000=18750 initial20:80,entry875+3500=4375 initial23.3333%.Unused cash retained;no normalization,scaling,transfer,rebalance,crossmargin or frozen-account adoption.'}
+f=R/'freeze_signal.py';s=f.read_text().replace("z['K']==.0075","z['K']==5").replace("reuse(old['base_parent_fingerprint'],.02,.0075)","reuse(old['base_parent_fingerprint'],.02,5)").replace("reuse(old['baseline_native_fingerprint'],.02,.0075,control=True)","reuse(old['baseline_native_fingerprint'],.02,5,control=True)")
+s=rep(s,'JointH{w:g}_Exit{k:g}_FastROC5_EWM16','JointH{w:g}_FastROC{k:g}_Exit0075_EWM16').replace('fixed-capital-eth-entry-exit-joint-sensitivity','fixed-capital-eth-entry-fastroc-joint-sensitivity').replace('joint-eth-entry-exit-fixed-btc-parent','joint-eth-entry-fastroc-fixed-btc-parent')
+a=s.index("sp['logic']={'signal':");b=s.index(';path=R/',a)
+logic="sp['logic']={'signal':f'Only ETH symmetric entry H={w:g} and completed fastROC lookback L={k:g} vary jointly.Fixed hysteresis exit.0075;ROC>H short,ROC<-H long,otherwise retain long only ROC<.0075 or short only ROC>-.0075,equality exits,entry priority.Fixed EWM16 beta15/17 lag3 strength.0075,VW6cap.05625,budgetVW9 R.0075 M4age36/minlag1h.No fit/labels/future funding;next-minuteOPEN and unchanged money/cost/funding/margin.','allocation':'ETH C15000 N3500;BTC fixed H.03 C3750 N875 readonly;raw wholebanks[1,1],no normalization,quantity/NAV scaling,transfers or crossmargin.','execution':'Complete parameters authoritative;real lot/tick/minnotional/fees/spread/slip/volume impact/actual funding/hour risk;continuous folds,costed terminal flat.'}"
+s=s[:a]+logic+s[b:];s=assignment(s,'rules',rules)
+for key,value in [('axis_semantics',{'W':'ETH symmetric contrarian fast ROC entry H fraction;long and short hurdle parameters equal H','K':'Completed fast ROC lookback L in days;only indices i-1 and i-1-L used;exit fixed .0075'}),('default_control_preset',CENTER),('representative_preset',REP)]:
+ call=next(z for z in ast.walk(ast.parse(s)) if isinstance(z,ast.Call) and any(k.arg=='axis_semantics' for k in z.keywords));kw=next(k for k in call.keywords if k.arg==key);s=s.replace(ast.get_source_segment(s,kw.value),repr(value),1)
+f.write_text(s)
+for name in ['signal_units.py','checks.py']:
+ f=R/name;s=f.read_text();c='x' if name=='signal_units.py' else 'c'
+ cond=f"q['entry_direction_mode']=='both_sides' and q['return_hurdle']==q['long_entry_return_hurdle']==q['short_entry_return_hurdle']=={c}['W'] and q['lookback_days']=={c}['K'] and q['exit_buffer_fraction']==.0075 and q['trend_lookback_days']==q['trend_window_days']==16 and q['trend_decay_numerator']==15 and q['trend_decay_denominator']==17 and q['trend_slope_lag_days']==3 and q['trend_slope_hurdle_fraction']==.0075 and q['entry_volatility_window_days']==6 and q['entry_volatility_ceiling']==.05625 and q['entry_funding_volatility_ratio']==.0075 and q['entry_funding_budget_volatility_window_days']==9 and q['entry_funding_settlement_count']==4 and q['entry_funding_max_age_hours']==36"
+ if name=='signal_units.py':cond="x['asset']=='ETH' and "+cond+" and q['fixed_entry_notional_usdt']==3500 and q['initial_capital_usdt']==15000"
+ loop=next(n for n in ast.parse(s).body if isinstance(n,ast.For) and isinstance(n.target,ast.Name) and n.target.id==c);ifnode=next(n for n in loop.body if isinstance(n,ast.If));test=next(n for n in ifnode.body if isinstance(n,ast.Assert));s=s.replace(ast.get_source_segment(s,test.test),cond,1)
+ if name=='signal_units.py':
+  test=next(n for n in ast.parse(s).body if isinstance(n,ast.Assert) and "p['axes']" in ast.get_source_segment(s,n.test));s=s.replace(ast.get_source_segment(s,test.test),"len(b)==p['expected_counts']['new_configs'] and p['axes']=="+repr(AXES)+" and p['representative_preset']=="+repr(REP),1)
+ s=s.replace('ETH_entry_exit_domain_verification','ETH_entry_fastroc_domain_verification').replace('faithful_joint_ETH_entry_exit_configurations','faithful_joint_ETH_entry_fastroc_configurations')
+ f.write_text(s)
+f=R/'definitions.py';s=f.read_text().replace("'bound_first_actual_source_count':51","'bound_first_actual_source_count':52");f.write_text(s)
+f=R/'review_joint_economics.py';s=f.read_text().replace('ETH_exit_buffer_fraction','ETH_fast_ROC_lookback_days');f.write_text(s)
+f=R/'exports.py';s=f.read_text().replace('ETH exit-buffer fraction E','ETH fast ROC lookback L (completed days)').replace('ETH symmetric ROC5 entry hurdle H (fraction)','ETH symmetric entry hurdle H (fraction)')
+a=s.index('fig.suptitle(');b=s.index(';fig.savefig(',a);s=s[:a]+"fig.suptitle('ETH symmetric entry H '+str(p['axes']['ETH_ENTRY_HURDLE'])+' x fastROC days L '+str(p['axes']['ETH_FAST_ROC_DAYS'])+' |391 reused development days|3x costs\\nBTC H.03 Exit.005 Confirm5H.0025 VW10cap.0275 N875 C3750;ETH Exit.0075 EWM16beta15/17 lag3 strength.0075 VW6cap.05625 N3500 C15000\\nR.0075 budgetVW9 M4age36 minlag1h fixed;raw wholebanks[1,1],capital18750;local fractions do not replace full gates',fontsize=10)"+s[b:];f.write_text(s)
+f=R/'collect.py';s=f.read_text();a=s.index("h['next_source_note']=");b=s.index('\n',a);s=s[:a]+"h['next_source_note']=f'Current all four windows marks only;all3 original Dec10_08 own bookings kept once.No current daily/funding/fills.Next actual per-account pending counts from full publicGET={nextfund},retained sources={len(entries)};never infer fixed8h schedule or book future cashflow early.SMA next marks only reuse genuineSPOT92 exact91 but bind fresh own minute/state/report before ANY next reserve.Preserve original rules/cash/quantity/desired/costs;no reset or research adoption.'"+s[b:];f.write_text(s)
+folder=R/'next_SMA_mark_only_templates';folder.mkdir()
+for name in ['forward.py','audit_forward.py','forward_registry.py']:
+ s=(R/name).read_text()
+ if name=='forward_registry.py':
+  n=next(n for n in ast.parse(s).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='PREV' for t in n.targets));s=s.replace(ast.get_source_segment(s,n.value),"ROOT/'research/experiments/20261211T133322Z'",1)
+ (folder/(name+'.txt')).write_text(s)
+for a in ['candidate','l4h02','fewm']:
+ x=rd(P/(a+'_completed_fold_audit_plan.json'));x.update(round=R.name,recorded_utc=now(),planned_source_sha256=sha(R/('audit_'+a+'_30day_recovery.py')),unchanged_original_auditor_sha256=sha(R/'audit_incremental.py'));put(R/(a+'_completed_fold_audit_plan.json'),x)
+for n in ['SMA_original_Float_mark_source_adaptation.json','official_browser_source.json']:(R/n).write_bytes((P/n).read_bytes())
+for n in ['round_work_plan.json','batch_admission_plan.json']:put(R/n,{'recorded_utc':now(),'predeclared_before_current_outcomes':True,'hypothesis':rules['signal'],'axes':AXES,'representative_preset':REP,'default_control_preset':CENTER,'fixed_ETH_exit_buffer':.0075,'fixed_ETH_EWM_window':16,'fixed_ETH_beta':[15,17],'fixed_ETH_reference_lag':3,'fixed_ETH_strength':.0075,'fixed_ETH_entry_vol_window':6,'fixed_ETH_entry_vol_cap':.05625,'fixed_ETH_funding_R':.0075,'fixed_ETH_budget_vol_window':9,'fixed_ETH_funding_M':4,'fixed_ETH_funding_age_hours':36,'raw_bank_weights':[1,1],'bank_capitals_usdt':[3750,15000],'entry_targets_usdt':[875,3500],'no_normalization':True,'current_funding_expected':ZERO,'current_daily_expected':ZERO,'current_bound_first_sources':52,'all3_original08_complete_once_no_current_rebooking':True,'own_inputs_state_report_normalizers_before_ANY_reserve':True,'no_original_account_research_adoption':True,'next_actual_funding_to_be_queried_not_assumed_zero':True})
+put(R/'ETH_entry_fastroc_domain_verification.json',{'passed':True,'before_any_reserve':True,'symmetric_entry_H_axis':AX,'completed_fast_ROC_L_axis':AY,'fixed_exit_E':.0075,'financial_or_account_calculations':0})
+put(R/'source_copy_inventory.json',{'passed':True,'copied_python_sources':42,'nine_monetary_modules_byte_exact':{n:sha(R/n) for n in fixed},'financial_or_account_calculations':0})
+put(R/'source_adaptation.json',{'passed':True,'nine_monetary_modules_byte_exact':True,'current_funding_map':ZERO,'current_daily_map':ZERO,'before_any_current_reserve':True,'two_independent_ETH_axes':AXES})
+(R/'execution_plan.md').write_text('全登记/历史/初始16核验→ETH H1.75/2/2.25%×fastROC4/5/6天完整九格，代表2.25%/6天固定，退出.75%固定。BTC原银行复用；raw[1,1]资本18750/目标875+3500占23.3333%不归一化。真实旧中心/轴线复用，缺结果配置先逐项reserve后实际三成本/逐折/敏感性/独审/finish；9钱算模块不变。当前四账户全marks，52最早来源/SPOT92 exact91/各自新输入及状态、原核在ANY reserve前绑定，已完成08不重记。下轮资金费必须实际查询与登记真实首次来源，不照抄本轮零计数。全部正负与失败→检查/同锁monitor/main非强制push/共享6核验/释放/仅清理已发布同SHA副本。\n')
+(R/'scaffold_procedure.py.txt').write_bytes(Path(__file__).read_bytes())
+for f in R.glob('*.py'):ast.parse(f.read_text())
+assert len(list(R.glob('*.py')))==42
+print('Prepared42:ETH symmetric entry H x completed fastROC L;unchanged9 monetary kernels;all current original windows marks only;0 calculations',flush=True)

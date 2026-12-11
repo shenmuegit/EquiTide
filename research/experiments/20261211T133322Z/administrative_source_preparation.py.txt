@@ -1,0 +1,38 @@
+"""Prepare saved-only audit/documentation/publication helpers for predeclared ETH H x fast L."""
+from pathlib import Path
+import ast
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261211T133322Z';P=ROOT/'research/experiments/20261211T112752Z';F=ROOT/'.git/automation_proofs'
+def rotate(s):return s.replace('20261211T112752Z','__CURRENT__').replace('20261211T092922Z','20261211T112752Z').replace('__CURRENT__','20261211T133322Z')
+files={'seal':'seal_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','monitor':'monitor_procedure.py.txt','postrelease':'postrelease_procedure.py.txt','final_integrity':'final_integrity_procedure.py.txt','cleanup':'cleanup_procedure.py.txt','previous_round_full_NAV_review':'previous_round_full_NAV_alias_review_procedure.py.txt','data_hashes':'data_hashes_procedure.py.txt','admission':'admission.py.txt','confirmation_path':'confirmation_path_procedure.py.txt','entry_fastroc_activation':'entry_exit_activation_procedure.py.txt'}
+for key,name in files.items():
+ s=rotate((P/name).read_text())
+ if key=='admission':
+  s=s.replace("{'W':.0225,'K':.00625}","{'W':.0225,'K':6}").replace('for L in [5]:','for L in [4,5,6]:').replace('assert len(fast_cases)==1','assert len(fast_cases)==3').replace('for E in [.00625,.0075,.00875]:','for E in [.0075]:').replace('assert hysteresis_checked==3519','assert hysteresis_checked==1173').replace('active_H_E_real_recorded_fixture','active_fixed_exit_H_real_recorded_fixture')
+ if key=='confirmation_path':
+  s=s.replace("'short_entry_return_hurdle','exit_buffer_fraction'","'short_entry_return_hurdle','lookback_days'")
+  s=s.replace("q['exit_buffer_fraction']==c['K'] and c['K']<c['W']","q['lookback_days']==c['K'] and q['exit_buffer_fraction']==.0075")
+  s=s.replace("q['lookback_days']==5 and","bq['lookback_days']==5 and")
+  s=s.replace("'ETH_exit_E':c['K']","'ETH_fast_ROC_L_days':c['K']").replace("'old_center':{'H':.02,'E':.0075}","'old_center':{'H':.02,'L':5,'E':.0075}")
+  s=s.replace('symmetric H/exit E','symmetric H/fast horizon L').replace('only_symmetric_entry_and_exit_changed','only_symmetric_entry_and_fast_ROC_changed').replace('H.02/E.0075 center','H.02/L5/fixedE.0075 center').replace("'entry_exit_pairs'","'entry_fastroc_pairs'")
+ if key=='entry_fastroc_activation':
+  s=s.replace("q['exit_buffer_fraction']==c['K'] and c['K']<c['W']","q['lookback_days']==c['K'] and q['exit_buffer_fraction']==.0075")
+  s=s.replace("au['fast_lookback_days']==5","au['fast_lookback_days']==c['K']").replace("au['exit_buffer_fraction']==c['K']","au['exit_buffer_fraction']==.0075").replace("E=Q(str(c['K']))","E=Q('.0075')").replace("'K_exit_E'","'K_fast_ROC_L_days'").replace('entry_exit_activation','entry_fastroc_activation').replace('actual registered H/E','actual registered H/L')
+ if key=='seal':s=s.replace('entry_exit_activation_diagnostic','entry_fastroc_activation_diagnostic')
+ if key=='publish':s=s.replace('research: test ETH entry and exit hurdle interaction','research: test ETH entry hurdle and ROC horizon')
+ if key=='final_integrity':s=s.replace("['elapsed_minutes']==51129","['elapsed_minutes']==51249").replace('joint_ETH_entry_exit_attempts','joint_ETH_entry_fastroc_attempts')
+ ast.parse(s);(F/(R.name+'_'+key+'.py')).write_text(s)
+doc=rotate((P/'documentation.py.txt').read_text());a=doc.index("pr08=rd(R/'prior_Dec10_08");prefix=doc[:a];tail=doc[a:]
+tail=tail.replace("{'W':.0225,'K':.00625}","{'W':.0225,'K':6}").replace("c['K']==.00625","c['K']==6").replace('entry_exit_activation_diagnostic','entry_fastroc_activation_diagnostic')
+tail=tail.replace('# ETH 对称入场门槛与退出缓冲交互验证','# ETH 对称入场门槛与 fastROC 观察期交互验证')
+old='预定ETH fastROC5对称入场H[.0175,.02,.0225] × 退出缓冲E[.00625,.0075,.00875]完整九格，代表H.0225/E.00625在本轮结果前固定。较大入场偏离可能减少弱反转和换手，较早退出可能减少持有成本，也可能漏掉回升；二者交互不能由分开单参数结果推断，不假定收益单调，不按当前结果换代表、扩网格或改失败判据。固定BTC29 H.03和其余ETH规则。'
+new='预定ETH对称入场H[.0175,.02,.0225] × fastROC完成观察天数L[4,5,6]完整九格，退出缓冲固定E.0075；代表H.0225/L6在本轮结果前固定。观察期改变累计偏离尺度与信号滞后，门槛改变选择性，两者可能共同影响噪声反转与换手成本；不能由单轴结果推断，不假定收益单调，不按当前结果换代表、扩网格或改失败判据。固定BTC29 H.03和其余ETH规则。'
+assert old in tail;tail=tail.replace(old,new)
+tail=tail.replace('3519个H/E真实记录夹具上的入场优先/保留/退出独立原语检查','1173个真实记录夹具上的固定退出/H入场优先与保留原语检查、3个L基于真实闭合价格的独立ROC公式核对')
+tail=tail.replace('ETH fastROC5、有限归一EWM16','ETH fastROC各节点实际L4/5/6、固定E.0075、有限归一EWM16')
+tail=tail.replace('当前更晚GET与空new_first_sources不能替代最早来源，旧00来源同样保留。','当前更晚GET或新发现结算都不能替代08最早来源；各结算的来源分别留存，旧00来源同样保留。')
+old='一个已关闭bootstrap会话的重复轮询返回unknown process id，原bootstrap实际exit0已保留，没有重启原生进程或重跑模型/账户，见orchestration_poll_note。'
+assert old in tail;tail=tail.replace(old,'本轮没有重启已完成模型或账户窗口，所有真实失败依原始退出码与响应留存。')
+tail=tail.replace('H/E参数','H/L参数').replace('H/E九格','H/L九格').replace('H/E代表/两轴','H/L代表/两轴').replace('真实夹具3519个入场优先与保留退出原语检查','真实夹具1173个固定退出入场/保留原语及3个实际闭合ROC公式检查').replace('ETH对称ROC5入场H.0175/.02/.0225×退出E.00625/.0075/.00875九格','ETH对称入场H.0175/.02/.0225×fastROC4/5/6天九格，固定退出E.0075').replace('symmetric_H_and_E_rules_and_representative_consistent','symmetric_H_and_fast_L_rules_and_representative_consistent').replace('已关闭会话重复poll未重启进程，','')
+doc=prefix+tail;ast.parse(doc);(F/(R.name+'_documentation.py')).write_text(doc)
+(R/'administrative_source_preparation.py.txt').write_bytes(Path(__file__).read_bytes())
+print('Prepared saved-only helpers:1173 H/fixedE fixture checks and3 real fast ROC formulas;current sources52,next actual counts derived;no financial/account evaluations',flush=True)

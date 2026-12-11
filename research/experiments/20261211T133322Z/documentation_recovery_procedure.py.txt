@@ -1,0 +1,29 @@
+"""Recover only a saved-documentation axis label after preserving the actual failure."""
+import ast,json,sys,hashlib
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261211T133322Z';F=ROOT/'.git/automation_proofs';master=F/(R.name+'.json');rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+d=rd(master);failure=json.loads(sys.argv[1]);assert failure['exit_code']==1 and "KeyError: 'ETH_EXIT_BUFFER'" in failure['output'];assert any('FLOCK' in x and str(d['broker_pid']) in x.split() for x in Path('/proc/locks').read_text().splitlines())
+b=rd(R/'code_binding_before_evaluation.json');assert all(sha(ROOT/p)==h for p,h in {**b['source_sha256'],**b['immutable_source_sha256']}.items());assert sha(R/'report.json')==d['first_financial_report_sha256'] and sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256']
+f=F/(R.name+'_documentation.py');original=f.read_bytes();saved=R/'failed_documentation_attempt1.py.txt';assert not saved.exists();saved.write_bytes(original);s=original.decode();p=rd(R/'plan.json')
+# Minimal actual-input reproduction, before the single axis-map fix.
+try:p['axes']['ETH_EXIT_BUFFER']
+except KeyError as e:assert e.args==('ETH_EXIT_BUFFER',)
+else:raise AssertionError('Expected missing legacy axis was not reproduced')
+assert p['axes']['ETH_FAST_ROC_DAYS']==[4,5,6] and "'ETH_FAST_ROC_DAYS'" in (R/'exports.py').read_text()
+assert s.count("p['axes']['ETH_EXIT_BUFFER']")==2
+s=s.replace("p['axes']['ETH_EXIT_BUFFER']","p['axes']['ETH_FAST_ROC_DAYS']").replace("'ETH_exit_E':c['K']","'ETH_fast_ROC_L_days':c['K']").replace("'ETH_exit_boundary':c['K']","'ETH_fast_ROC_boundary':c['K']")
+assert 'ETH_EXIT_BUFFER' not in s
+old='本轮没有重启已完成模型或账户窗口，所有真实失败依原始退出码与响应留存。'
+assert old in s
+s=s.replace(old,old+'报告器首轮因继承旧轴名而KeyError，失败源码及原生exit1保留在failed_documentation_attempt1.py.txt和command_receipts/documentation_attempt1.json；只修正只读坐标字段后重生成，不修改参数、回测或账户结果。')
+ast.parse(s)
+for c in rd(R/'report.json')['all_current_grid'].values():assert c['W'] in p['axes']['ETH_ENTRY_HURDLE'] and c['K'] in p['axes']['ETH_FAST_ROC_DAYS']
+f.write_text(s)
+at=datetime.now(timezone.utc).isoformat();row={'command':['/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python','-B',str(f.relative_to(ROOT))],'cwd':str(ROOT),'exit_code':1,'combined_PTY_output':failure['output'],'native_tool_receipt':failure,'failure_recorded_utc':at,'source_at_failed_attempt':str(saved.relative_to(ROOT)),'source_at_failed_attempt_sha256':sha(saved),'scope':'Saved documentation only;no new financial/account evaluation'}
+put(R/'command_receipts/documentation_attempt1.json',{'phase':'documentation_attempt1','passed':False,'commands':[row]})
+rf=rd(R/'read_failures.json');assert 'documentation_attempt1' not in rf['nonzero_native_phases'];rf['nonzero_native_phases']['documentation_attempt1']=[row];put(R/'read_failures.json',rf)
+d['native_documentation_initial_failure']=failure;d['commands'].append({'stage':'documentation_attempt1',**row});put(master,d)
+put(R/'documentation_axis_recovery.json',{'passed':True,'recorded_utc':at,'root_cause':'Current H/L plan and actual exports use ETH_FAST_ROC_DAYS;inherited private documentation-prefix boundary diagnostic still read ETH_EXIT_BUFFER.','actual_legacy_key_error_reproduced_before_fix':True,'fixed_only_saved_coordinate_axis_and_labels':True,'failed_source':str(saved.relative_to(ROOT)),'failed_source_sha256':sha(saved),'failed_native_receipt':'command_receipts/documentation_attempt1.json','fixed_documentation_source_sha256':sha(f),'all42_bound_sources_and_all_immutable_inputs_unchanged':True,'first_financial_and_SMA_reports_unchanged':True,'financial_and_each_original_account_execution_attempts':1,'no_new_financial_or_account_or_publicGET_evaluations':0})
+(R/'documentation_recovery_procedure.py.txt').write_bytes(Path(__file__).read_bytes())
+print('Actual documentation exit1/source retained;missing legacy axis reproduced;H/L boundary field fixed;all42 monetary/source/input bindings and first reports unchanged;0 model/account replays',flush=True)
