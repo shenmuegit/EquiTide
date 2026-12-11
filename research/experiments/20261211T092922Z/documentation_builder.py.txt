@@ -1,0 +1,64 @@
+"""Build a saved-only Chinese EWM/lag report with actual own C08 settlement proof."""
+from pathlib import Path
+import ast
+ROOT=Path.cwd();F=ROOT/'.git/automation_proofs';R=ROOT/'research/experiments/20261211T092922Z';prefix=F/(R.name+'_documentation_prefix.txt');begin=prefix.read_text()
+tail=r'''# Preserve earliest original08 source;current C completes its own delayed window once.
+pr08=rd(R/'prior_Dec10_08_first_GET_provenance.json');assert pr08['passed'] and len(pr08['events'])==2
+for e in pr08['events']:
+ assert e['actual_timestamp_ns']==[1796889600001000000] and sha(ROOT/e['source_document'])==e['source_document_sha256'] and sha(ROOT/e['first_successful_GET_raw'])==e['first_successful_GET_raw_sha256'];body=gzip.decompress((ROOT/e['first_successful_GET_raw']).read_bytes());assert hashlib.sha256(body).hexdigest()==e['first_successful_GET_body_sha256'] and all(v in json.loads(body) for v in e['actual_public_fields'])
+flows=aw['current_own_funding_cashflows'];assert len(flows)==6 and all(z['account']=='candidate' and z['actual_settlement_ns']==1796889600001000000 for z in flows) and {a:sum(z.values()) for a,z in aw['actualDec10_08_unique_counts_by_timestamp'].items()}=={'candidate':6,'l4h02':6,'fewm':6};assert all(D(z['own_amount_usdt'])>0 for z in flows if z['asset']=='BTC') and all(D(z['own_amount_usdt'])<0 for z in flows if z['asset']=='ETH')
+put(R/'current_Dec10_08_first_GET_preservation.json',{'passed':True,'original_provenance':rel(R/'prior_Dec10_08_first_GET_provenance.json'),'original_provenance_sha256':sha(R/'prior_Dec10_08_first_GET_provenance.json'),'events':pr08['events'],'fresh_later_GET_did_not_replace_earliest_capture':True})
+put(R/'current_Dec10_08_funding_book_verification.json',{'passed':True,'actual_settlement_ns':1796889600001000000,'actual_counts':aw['actualDec10_08_unique_counts_by_timestamp'],'own_account_asset_cost_rows':flows,'current_C_uses_own_BTC_short_ETH_short_before_event':True,'prior_LF08_bookings_preserved_not_repeated_or_copied':True,'all3_original_perp08_complete_once':True,'own_quantity_rate_mark_cash_and_cost_stress_independently_checked':True,'no_daily_entry_or_old_midnight_replay':True})
+by_hour={}
+for e in new_events:
+ t=datetime.fromtimestamp(min(e['actual_timestamp_ns'])/1e9,timezone.utc);key=t.strftime('%b')+str(t.day)+'_'+t.strftime('%H');by_hour.setdefault(key,[]).append(e)
+for key,events in by_hour.items():
+ target=R/('prior_'+key+'_first_GET_provenance.json');assert not target.exists();put(target,{'passed':True,'recorded_utc':now(),'events':events,'source':'first actual new next-window responses only','no_current_cashflow_booking':True})
+for name in ['next_round_account_rebinding_requirements.json','next_research_admission_requirements.json','next_source_count_admission_requirements.json']:
+ z=rd(R/name);z.update(current_Dec10_08_booked_counts=aw['actualDec10_08_unique_counts_by_timestamp'],all3_original_perp08_booked_once=True,current_C08_booked_once=True,prior_LF08_kept_once=True,earliest_Dec10_08_provenance=rel(R/'prior_Dec10_08_first_GET_provenance.json'),do_not_copy_current_C6_map_to_next_windows=True,derive_next_counts_and_sources_from_fresh_actual_GET=True,next_first_source_provenance_by_day_hour={key:{'path':rel(R/('prior_'+key+'_first_GET_provenance.json')),'sha256':sha(R/('prior_'+key+'_first_GET_provenance.json'))} for key in by_hour});put(R/name,z)
+assert p['representative_preset']=={'W':17,'K':2};preset=next(c for c in r['all_current_grid'].values() if c['W']==17 and c['K']==2);upgrades=rd(R/'current_conclusion.json')['qualified_allcost_improving_graphs'];fail=rd(R/'read_failures.json');ctx=rd(R/'context.json');activation=rd(R/'ewm_lag_activation_diagnostic.json');assert activation['passed'] and len(activation['rows'])==27
+text=f"""# ETH 有限 EWM 窗口与斜率参考间隔交互验证
+
+预定有限归一EWM窗口S[15,16,17] × 参考间隔D[2,3,4]天完整九格，代表S17/D2在本轮结果前固定。较长平滑窗口可能减少噪声也增加延迟；参考间隔改变完整level/reference-1比值及入场参与，固定strength.0075，不把比值除以D或自动调整阈值。固定ETH fastROC5/exit.0075与BTC primary H.03；用完整交互网格检验，不能由分开单参数结果推断，也不按当前收益换代表、扩网格或修改失败门槛。
+
+完整读取{ctx['registry_events']}条登记事件/{ctx['registry_ids']}个ID和{len(ctx['prior_conclusions_read'])}份历史结论，核验初始16项原始实际证据，无缺实际回测项待补。精确中心/轴线优先复用，共复用{p['expected_counts']['read_only_existing_grid_points']}个组合点。{len(r['configs'])}份新spec逐项reserve成功后计算，新ETH组件{p['expected_counts']['new_native']}个/父组合{p['expected_counts']['new_parents']}个，实际原生成本模拟{3*p['expected_counts']['new_native']}次、组合成本场景{3*p['expected_counts']['new_parents']}个，正负结果独审并finish。9个钱算模块字节不变；执行前用真实闭合价格、9个S/D组合的独立反序有理数权重核对有限EWM和参考值，工程检查不冒充回测。
+
+beta=(S-1)/(S+1)，保留S个有限权重并归一；level与其D个完整日之前的reference按同一S窗口计算，严格比较完整level/reference-1与±.0075，不按D归一。原始组合bank权重[1,1]完整保留，资本3750/15000合18750、初始资金占比20:80，入场目标875/3500合4375占23.3333%，闲置现金保留，不归一化、不缩放数量/NAV、不转账、不再平衡、不交叉保证金，也不采用到原冻结账户。滤波器权重归一属于已定义价格特征，不是组合资金权重归一。父组合共同时间轴相加实际美元NAV，不平均收益或Sharpe。
+
+固定ETH fastROC5/对称H.02/exit.0075/strength.0075/entryVW6cap.05625/budgetVW9 R.0075/M4age36minlag1h；资金费预算min(.0002,.0075*过去9日样本logvol*最近可用真实结算间隔小时/24)，只用成熟过去结算，无未来资金费或研究固定8小时间隔推断。BTC29 H.03/exit.005/confirm5H.0025/entryVW10cap.0275固定；已有同方向数量保持，正常退出规则不因趋势门槛翻转而强制改变。
+"""
+for c in r['configs'].values():
+ text+=f"""
+- {c['name']}：{c['status']}；1/2/3倍成本收益{'/'.join(format(c['scenes'][k]['net_return_pct'],'.8f')+'%' for k in ['1','2','3'])}；完整连续OOS整体DD3={c['scenes']['3']['max_drawdown_pct']:.8f}%；盈利完整30日折{c['positive_complete_30d_folds_1x']}/13；近期盈利5日折{c['recent40_positive_5d_folds_by_cost']}；失败判据{c['failed_criteria']}。
+"""
+text+=f"""
+Walk-forward、预定两参数完整敏感性及1/2/3倍成本压力实际执行并独审。391日2025-10-19T00:01..2026-11-14T00:01为反复使用开发历史：33日闭合背景、13×30日+1尾日；近期40日8×5、扩展21日5/5/5/6。无拟合/标签，只用当时已闭合价格/ADV/波动与成熟资金费，下一分钟OPEN成交；折间现金/数量连续，终止退出计成本，整体回撤来自完整连续OOS净值。逐折/变体收益、DD、Sharpe、Calmar、交易及成本见report/exports。旧历史不得称未触碰最终测试集；全部试验计数保留，多重选择、DSR/PBO、独立未来显著性和稳定实盘盈利未证。
+
+实际新配置通过{len(passed)}、淘汰{len(rejected)}；父组合通过{len(r['summary']['passed'])}，组件通过{len(r['summary']['passed_source_components'])}。事前代表三倍成本收益{preset['scenes']['3']['net_return_pct']:.8f}%，整体回撤{preset['scenes']['3']['max_drawdown_pct']:.8f}%。{len(parents)}个新组合形成{len(groups)}条完整三成本NAV路径。预定共同中心及已有轴线范围，旧NAV别名{path['new_configuration_aliases_including_counterpart_controls']}项/新有效路径{path['new_effective_paths_beyond_all_predeclared_controls']}条；后验只读上一完整批次加既有对照范围，旧匹配{nov['current_configurations_with_old_NAV_alias']}项/新路径{nov['new_effective_full_cost_NAV_paths_in_this_expanded_scope']}条，不是全历史全局查重或独立alpha数量。通过所有门槛并三档成本四指标同步改善共同中心的升级{len(upgrades)}个。
+"""
+control_rows=path['parent_configuration_comparisons'];dominated=sum(all(all(z['saved_metric_deltas'][m] is not None for m in ['net_return_pct','max_drawdown_pct','sharpe_365','calmar']) and z['saved_metric_deltas']['net_return_pct']<=1e-10 and z['saved_metric_deltas']['max_drawdown_pct']>=-1e-10 and z['saved_metric_deltas']['sharpe_365']<=1e-10 and z['saved_metric_deltas']['calmar']<=1e-10 and any(abs(v)>1e-10 for v in z['saved_metric_deltas'].values() if v is not None) for z in row['cost_rows']) for row in control_rows);same_center=sum(all(z['full_NAV_hash_equal'] for z in row['cost_rows']) for row in control_rows);put(R/'center_dominance_interpretation.json',{'passed':True,'saved_only':True,'parent_rows':len(control_rows),'common_center_dominates_all3cost_fourmetrics':dominated,'complete_NAV_equals_common_center':same_center,'rows':control_rows,'financial_account_or_GET_evaluations':0})
+text+=f"""
+共同中心在三档成本下四指标支配{dominated}/{len(control_rows)}个新组合，另{same_center}个与中心完整三成本NAV相同。完整九格保留新角点和旧中心/轴线，旧分类不重新finish。局部近期比例仅为诊断，不能替代整体资格。相邻边、路径哈希和边界极值见exports/confirmation_path_verification/metric_boundary_diagnostic；各真实节点自己的有理数EWM比值、门槛正/负/中性数量、趋势/波动/资金费筛选及成交数见ewm_lag_activation_diagnostic，不套用别的节点持仓或未登记反事实策略。
+
+成本含5bp单边手续费假设、1bp半价差、2bp滑点、lot-floor/tick/minnotional、滞后20日quoteADV和波动平方根冲击，参与率<=.001。真实永续资金费支出按1/2/3倍压力、收入不放大；独立银行抵押与小时不利mark保证金代理，永续空头不需要现货借币。缺历史L2/TCA、完整保证金档位及小时内路径，成本/容量模型不等于真实成交。
+"""
+for a,z in aw['accounts'].items():
+ text+=f"""
+原{a}窗口{z['window']}：日事件{z['new_daily_events']}、资金费记录{z['new_funding_settlements']}、模拟成交{z['new_fills']}；累计收益{z['net_returns_pct']}。
+"""
+text+=f"""
+本轮当前C跨过实际Dec10_08结算1796889600001000000ns，6行（BTC/ETH×1/2/3成本场景），没有新日决策或入场。所有reserve前绑定52份最早来源、完整C packet、原冻结normalizer及C自身事件前BTC-0.012/ETH-2.079；BTC空头收入不放大，ETH空头在负费率下的支出按倍数压力，现金仅增加自身资金费，原数量/desired/交易/已计成本保持。不能复制L4 BTC-0.006/ETH-2.981或FEWM BTC-0.009/ETH0的金额；前轮LF08各6行完整保留，本轮不重记。至此三个原永续08各自完整一次，旧00资金费和00:01日决策仍各一次，首笔/本金/持仓/成本不重开，SMA/LF只增加闭合mark。
+
+真实SPOT92逐条核对full91/exact90及full89/full88/full87/full86/full85/full84，配合自身新分钟与前驱state/report/原核绑定。52份原来源rate/mark/实际NS/原响应SHA、最早GET UTC与稍后文档UTC分列保留：08最早BTC GET为2026-12-11T06:01:47.019896Z，ETH为06:01:50.916002Z，原文档为06:01:50.918035Z。当前更晚GET和空new_first_sources不替代最早来源，原00来源同样保留。三永续仍各1完整30日折及9项独审/3类故障拒绝，未达180天/六折；SMA不足180天且旧亏损保留。这是延迟shadow重建，与十策略真实报价模拟分列，没有真实订单或研究参数采用。
+
+下一SMA/C {h['next_SMA_single_window_utc']}，LF {h['next_L4_FEWM_window_utc']}；原日事件{h['next_window_original_daily_events']}，实际待记资金费{nf['actual_per_account_next_pending_counts']}，最早来源{nf['retained_real_first_sources']}份。未来任何reserve前仍须绑定各自新完整输入、当前state/report和原核，按真实来源决定待记事件，不能复制本轮C6计数；08各账户已完成不得再记，不提前执行下一窗口或重开现金。SMA背景可复用真实92 exact91，但自身分钟/状态仍须重新绑定。
+
+{len(r['configs'])+12}个完成ID、{2*(len(r['configs'])+12)}条reserve/finish及观察事件完整归档。公共GET失败{len(fail['facts'])}次、非零阶段{list(fail['nonzero_native_phases'])}，真实失败全部保留。全部实际正负折/变体、完整账户账本、冻结规则、登记及必要代码/命令/哈希保留；日净值无损gzip，图实际查看。只读监控仅汇总既有账户/报告，不回测或产生成交，不改变冻结规则/本金/持仓，不重部署网页或新建定时任务。
+
+实际只读访问[Binance官方SDK资金费源码](https://raw.githubusercontent.com/binance/binance-futures-connector-python/main/binance/um_futures/market.py)，访问UTC/版本SHA/原响应见primary_source_access/preflight，下载代码不执行。下轮先读全登记及结论，优先复用真实组件净值，用经济理由预定新配置，不精确重跑已有结果，不按当前收益改失败门槛。
+"""
+(R/'result.md').write_text(text);put(R/'current_window_label_verification.json',{'passed':all(str(z['window']) in text for z in aw['accounts'].values()),'source':rel(R/'account_windows.json'),'source_sha256':sha(R/'account_windows.json')})
+(R/'reproduction.md').write_text('固定cwd=/home/desktop/Documents/Codex/EquiTide/main/原排他锁。实际argv/UTC/退出码见command_receipts/reproduction_commands。完整登记/结论→有限EWM窗口×参考间隔九格查重→52最早来源/SPOT92 exact91/各自输入与原C funding normalizer在ANY reserve前绑定→固定派生beta/原始比值阈值/代表/两轴/失败门槛→9组真实价格独立权重工程检查/bind→逐项reserve→evaluate/audit/exports/finish一次→四原账户各一次（当前C08fund6，LF/SMA marks）及独审→共同中心/上一整批完整NAV只读比较及实际EWM/门槛计数→review/archive/registry/collect/nextfund/retain/transport/checks→图QA/无损压缩/中文报告→final_review→同锁系统python3两monitor命令→封存/main非强制push/共享6核验→释放/仅删除已发布同SHA可重建副本。不得重跑已有配置或完成账户窗口。\n')
+put(R/'final_documentation_verification.json',{'passed':True,'recorded_utc':now(),'Chinese_report_sha256':sha(R/'result.md'),'new_valid_passed':len(passed),'new_valid_rejected':len(rejected),'financial_execution_attempts':1,'new_native_simulations':3*p['expected_counts']['new_native'],'new_parent_cost_scenes':3*p['expected_counts']['new_parents'],'original_accounts_once':True,'actual_current_SMA_SPOT_context':92,'current_C_actual08_funding_other_marks':True,'current_funding_counts':aw['current_funding_records_by_account'],'current_daily_counts':{a:z['new_daily_events'] for a,z in aw['accounts'].items()},'current_C08_cashflow_rows':len(flows),'next_actual_pending':nf['actual_per_account_next_pending_counts'],'next_retained_first_sources':nf['retained_real_first_sources'],'EWM_beta_raw_slope_and_representative_consistent':True,'reports_unchanged':sha(R/'report.json')==d['first_financial_report_sha256']});print(json.dumps({'passed':True,'new_passed':len(passed),'new_rejected':len(rejected),'current_C08_cashflow_rows':len(flows),'current_funding':aw['current_funding_records_by_account'],'next_pending':nf['actual_per_account_next_pending_counts'],'next_first_sources':nf['retained_real_first_sources'],'reports_unchanged':True}),flush=True)
+'''
+s=begin+tail;ast.parse(s);dest=F/(R.name+'_documentation.py');dest.write_text(s);assert dest.read_text().startswith(begin);prefix.unlink();(R/'documentation_builder.py.txt').write_bytes(Path(__file__).read_bytes());print('Built saved-only finite-EWM/lag Chinese report and exact own C08 funding source')

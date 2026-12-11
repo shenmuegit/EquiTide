@@ -1,0 +1,17 @@
+"""Recorded registered EWM/lag slope and gate diagnostics;no counterfactual returns or new models."""
+from pathlib import Path
+from datetime import datetime,timezone
+from decimal import Decimal as D
+from fractions import Fraction as Q
+import gzip,hashlib,json
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261211T092922Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();r=rd(R/'report.json');before=sha(R/'report.json');rows=[]
+for c in r['all_current_native_grid'].values():
+ if c['asset']!='ETH':continue
+ assert sha(ROOT/c['archive'])==c['archive_sha256'];a=json.loads(gzip.decompress((ROOT/c['archive']).read_bytes()));q=a['spec']['parameters'];assert q['trend_lookback_days']==q['trend_window_days']==c['W'] and q['trend_slope_lag_days']==c['K'] and q['trend_decay_numerator']==c['W']-1 and q['trend_decay_denominator']==c['W']+1
+ for cost,scene in a['scenes'].items():
+  ds=scene['decisions'];assert len(ds)==391;pos=neg=zero=trend_blocks=vol_blocks=fund_applied=fund_blocks=0;slopes=[]
+  for z in ds:
+   au=z['policy_audit'];assert au['slow_lookback_days']==c['W'] and au['slope_lag_days']==c['K'];slope=Q(au['slow_distance_exact']);assert slope==Q(au['slow_mean_exact'])/Q(au['slow_reference_mean_exact'])-1;gate=au['slowgate_direction'];assert gate==(1 if slope>Q('.0075') else -1 if slope<Q('-.0075') else 0);pos+=gate==1;neg+=gate==-1;zero+=gate==0;slopes.append(slope);base=au['ungated_desired'];raw=au['raw_desired_before_entry_filter'];units=D(z['state_before']['signed_units']);held=(units>0)-(units<0);trend_blocks+=bool(base and base!=held and raw==0);vol_blocks+=bool(raw and raw!=held and au['observed_sample_logvol']>.05625);ff=au['funding_filter'];fund_applied+=bool(ff['applied']);fund_blocks+=bool(ff['applied'] and ff['blocked'])
+  rows.append({'W_EWM_days':c['W'],'K_reference_lag_days':c['K'],'derived_beta':str(Q(c['W']-1,c['W']+1)),'fingerprint':c['fingerprint'],'cost':cost,'readonly':c.get('readonly',False),'archive':c['archive'],'archive_sha256':c['archive_sha256'],'actual_decisions':391,'recorded_positive_raw_slope_gates':pos,'recorded_negative_raw_slope_gates':neg,'recorded_neutral_raw_slope_gates':zero,'minimum_recorded_full_slope_ratio_exact':str(min(slopes)),'maximum_recorded_full_slope_ratio_exact':str(max(slopes)),'slope_not_divided_by_reference_lag':True,'recorded_strength_suppressed_entry_desires':trend_blocks,'recorded_volatility_blocks':vol_blocks,'recorded_funding_filter_applied':fund_applied,'recorded_funding_filter_blocks':fund_blocks,'actual_executions':scene['summary']['executions'],'actual_net_return_pct':scene['summary']['net_return_pct'],'actual_full_NAV_hash':scene['summary']['NAV_sha256_f64le']})
+assert len(rows)==27 and sha(R/'report.json')==before
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'scope':'Only already-reserved/finished new nodes or exact existing grid;all diagnostics use each own actual recorded state and rational EWM values,not synthetic/counterfactual returns.','rows':rows,'report_sha256':before,'financial_account_or_GET_evaluations':0};(R/'ewm_lag_activation_diagnostic.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');(R/'ewm_lag_activation_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'passed':True,'actual_grid_cost_rows':27,'new_financial_evaluations':0}),flush=True)
