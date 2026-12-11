@@ -1,0 +1,17 @@
+"""Count actual registered fast-ROC/exit decisions;no counterfactual strategy or return computation."""
+from pathlib import Path
+from datetime import datetime,timezone
+from decimal import Decimal as D
+from fractions import Fraction as Q
+import gzip,hashlib,json
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261211T072722Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();r=rd(R/'report.json');before=sha(R/'report.json');rows=[]
+for c in r['all_current_native_grid'].values():
+ if c['asset']!='ETH':continue
+ assert sha(ROOT/c['archive'])==c['archive_sha256'];a=json.loads(gzip.decompress((ROOT/c['archive']).read_bytes()));q=a['spec']['parameters'];assert q['lookback_days']==c['W'] and q['exit_buffer_fraction']==c['K']
+ for cost,scene in a['scenes'].items():
+  ds=scene['decisions'];assert len(ds)==391;priority=retain=exit_count=reverse=trend_blocks=vol_blocks=fund_applied=fund_blocks=0
+  for z in ds:
+   audit=z['policy_audit'];assert audit['fast_lookback_days']==c['W'] and audit['exit_buffer_fraction']==c['K'];base=audit['ungated_desired'];raw=audit['raw_desired_before_entry_filter'];sigma=audit['observed_sample_logvol'];units=D(z['state_before']['signed_units']);held=(units>0)-(units<0);rr=Q(audit['return_exact']);priority+=abs(rr)>Q('.02');retain+=bool(held and base==held and abs(rr)<=Q('.02'));exit_count+=bool(held and base==0);reverse+=bool(held and base==-held);trend_blocks+=bool(base and base!=held and raw==0);vol_blocks+=bool(raw and raw!=held and sigma>.05625);ff=audit['funding_filter'];fund_applied+=bool(ff['applied']);fund_blocks+=bool(ff['applied'] and ff['blocked'])
+  rows.append({'W_fast_ROC_days':c['W'],'K_exit_buffer':c['K'],'fingerprint':c['fingerprint'],'cost':cost,'readonly':c.get('readonly',False),'archive':c['archive'],'archive_sha256':c['archive_sha256'],'actual_decisions':391,'recorded_contrarian_entry_priority_triggers':priority,'recorded_same_direction_hysteresis_holds':retain,'recorded_hysteresis_exit_desires':exit_count,'recorded_reverse_desires':reverse,'recorded_strength_blocks':trend_blocks,'recorded_volatility_blocks':vol_blocks,'recorded_funding_filter_applied':fund_applied,'recorded_funding_filter_blocks':fund_blocks,'actual_executions':scene['summary']['executions'],'actual_net_return_pct':scene['summary']['net_return_pct'],'actual_full_NAV_hash':scene['summary']['NAV_sha256_f64le']})
+assert len(rows)==27 and sha(R/'report.json')==before
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'scope':'Only already-reserved/finished new nodes or exact readonly existing grid;each count uses its own recorded actual state/decision.No unregistered counterfactual variants or financial replays.','rows':rows,'report_sha256':before,'financial_account_or_GET_evaluations':0};(R/'fast_exit_activation_diagnostic.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');(R/'fast_exit_activation_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'passed':True,'actual_grid_cost_rows':27,'new_financial_evaluations':0}),flush=True)
