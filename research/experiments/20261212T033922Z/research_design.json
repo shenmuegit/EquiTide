@@ -1,0 +1,39 @@
+{
+  "hypothesis": "ETH资金费预算样本logvol窗口VW[8,9,10]完整日 × fastROC L[4,5,6]九格；预定代表VW8/L4。固定EWM16 beta15/17 lag5/rawstrength.0075,H.02/exit.00875,entrylogvol6cap.05625,预算比R.0075/M4age36/minlag1h。预算min(.0002,.0075*过去VW日样本logvol*最近合格实际资金费间隔小时/24)；只用成熟过去实际结算，不推断固定8小时间隔或用未来费率。较短/长波动记忆会改变入场carry容忍与筛选，未预设收益单调，不按本轮结果换代表/扩网格/改门槛。ROC>H空、ROC<-H多，入场优先；否则原多仅ROC<exit保留、原空仅ROC>-exit保留，等号退出；趋势/波动/成熟资金费仅过滤新或反向入场，同向保留。BTC29H.03/exit.005/confirm5H.0025/VW10cap.0275不变。旧实际完整配置只读。",
+  "predeclared_before_current_outcomes": true,
+  "raw_weights": [
+    1,
+    1
+  ],
+  "complete_axes": {
+    "ETH_BUDGET_VOL_WINDOW_DAYS": [
+      8,
+      9,
+      10
+    ],
+    "ETH_FAST_ROC_DAYS": [
+      4,
+      5,
+      6
+    ]
+  },
+  "parameters_not_selected_from_current_outcomes": true,
+  "failure_criteria": {
+    "positive_all_costs": true,
+    "positive_complete30d_1x_min": 10,
+    "complete30d_fold_count": 13,
+    "recent40_positive_all_costs": true,
+    "recent40_positive5d_eachcost_min": 6,
+    "max_DD3_pct": 25,
+    "local_positive3_min": 0.6,
+    "local_recent_strict_min": 0.6,
+    "underlying_closes1_min": 4,
+    "gross_plus_funding_to_cost1_min": 2.5,
+    "no_native_violations": true,
+    "terminal_flat": true,
+    "min_days": 180,
+    "extension21_positive_all_costs": true,
+    "extension21_positive_fold_eachcost_min": 3
+  },
+  "development_history_reused": true
+}

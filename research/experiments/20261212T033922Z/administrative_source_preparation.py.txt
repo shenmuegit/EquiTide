@@ -1,0 +1,39 @@
+"""Prepare exact budget-window/ROC checks and marks-only account guards."""
+from pathlib import Path
+import ast,json,hashlib,re
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261212T033922Z';P=ROOT/'research/experiments/20261212T014022Z';F=ROOT/'.git/automation_proofs'
+def rot(s):return s.replace('20261212T014022Z','__CURRENT__').replace('20261211T234220Z','20261212T014022Z').replace('__CURRENT__','20261212T033922Z')
+ZERO="{'SMA': 0, 'candidate': 0, 'l4h02': 0, 'fewm': 0}"
+files={'seal':'seal_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','monitor':'monitor_procedure.py.txt','postrelease':'postrelease_procedure.py.txt','final_integrity':'final_integrity_procedure.py.txt','cleanup':'cleanup_procedure.py.txt','previous_round_full_NAV_review':'previous_round_full_NAV_alias_review_procedure.py.txt','data_hashes':'data_hashes_procedure.py.txt','admission':'admission.py.txt','confirmation_path':'confirmation_path_procedure.py.txt','budget_fastroc_activation':'exit_fastroc_activation_procedure.py.txt','same_horizon':'same_horizon_exit_comparison_procedure.py.txt'}
+for k,n in files.items():
+ s=rot((P/n).read_text()).replace('ETH_BUDGET_VOL_WINDOW_DAYS_OLD','ETH_BUDGET_VOL_WINDOW_DAYS').replace('ETH_EXIT_BUFFER_FRACTIONS','ETH_BUDGET_VOL_WINDOW_DAYS').replace('ETH_exit_fastroc','ETH_budget_fastroc')
+ if k=='admission':
+  s=s.replace("{'W':.00625,'K':4}","{'W':8,'K':4}").replace('for window in [9]:','for window in [8,9,10]:').replace('for E in [.00625,.0075,.00875]:','for E in [.00875]:').replace('hysteresis_checked==1173','hysteresis_checked==391')
+  s=s.replace("midnight['actual_daily_timestamp_ns']==1796947260000000000 and midnight['actual_funding_timestamps_ns']==[1796947200000000000] and set(midnight['actual_daily_payloads'])=={'BTC','ETH'}","midnight['actual_daily_timestamp_ns'] is None and midnight['actual_funding_timestamps_ns']==[] and midnight['actual_daily_payloads']=={}")
+  s=s.replace("cp['actual_funding_records']==6 and cp['actual_funding_timestamps_ns']==[1796947200000000000]","cp['actual_funding_records']==0 and cp['actual_funding_timestamps_ns']==[]").replace('SMA_original_Float_daily_source_adaptation','SMA_original_Float_mark_source_adaptation')
+  s=s.replace("'own_C_midnight_closed_day_funding0001_and_realSMA93_daily_prebound':True","'all4_original_marks_only_realSMA93_and_54_first_sources_prebound':True")
+ if k=='confirmation_path':
+  s=s.replace("{'trend_slope_lag_days','exit_buffer_fraction','lookback_days'}","{'trend_slope_lag_days','exit_buffer_fraction','entry_funding_budget_volatility_window_days','lookback_days'}")
+  s=re.sub(r"(?<![A-Za-z_])q\['exit_buffer_fraction'\]==c\['W'\]","q['exit_buffer_fraction']==.00875",s)
+  s=re.sub(r"(?<![A-Za-z_])q\['entry_funding_budget_volatility_window_days'\]==9","q['entry_funding_budget_volatility_window_days']==c['W']",s)
+  s=s.replace("x['policy_audit']['funding_filter']['budget_volatility_window_days']==9","x['policy_audit']['funding_filter']['budget_volatility_window_days']==c['W']").replace("'ETH_exit_buffer_fraction':c['W']","'ETH_budget_volatility_window_days':c['W']")
+ if k=='budget_fastroc_activation':
+  s=s.replace("q['exit_buffer_fraction']==c['W']","q['exit_buffer_fraction']==.00875").replace("q['entry_funding_budget_volatility_window_days']==9","q['entry_funding_budget_volatility_window_days']==c['W']").replace("au['exit_buffer_fraction']==c['W']","au['exit_buffer_fraction']==.00875").replace("E=Q(str(c['W']))","E=Q('.00875')")
+  s=s.replace('exit_fastroc_activation','budget_fastroc_activation').replace('W_ETH_exit_buffer_fraction','W_ETH_budget_volatility_window_days')
+ if k=='same_horizon':
+  s=s.replace("z['W']==.0075","z['W']==9").replace("diff=={'exit_buffer_fraction'}","diff=={'entry_funding_budget_volatility_window_days'}").replace('same_horizon_exit_comparison','same_horizon_budget_comparison').replace('middle-exit-buffer','middle-budget-window').replace('middle_exit_buffer','middle_budget_window').replace("'ETH_exit_buffer_fraction':c['W']","'ETH_budget_volatility_window_days':c['W']")
+ if k in ['seal','final_integrity']:
+  s=s.replace('exit_fastroc_activation_diagnostic','budget_fastroc_activation_diagnostic').replace('joint_ETH_exit_fastroc_attempts','joint_ETH_budget_fastroc_attempts')
+  s=s.replace("aw['current_funding_records_by_account']=={'SMA': 0, 'candidate': 6, 'l4h02': 0, 'fewm': 0} and len(aw['current_own_funding_cashflows'])==6","aw['current_funding_records_by_account']=="+ZERO+" and len(aw['current_own_funding_cashflows'])==0")
+  s=s.replace("{a:z['new_daily_events'] for a,z in aw['accounts'].items()}=={'SMA':1,'candidate':1,'l4h02':0,'fewm':0}","{a:z['new_daily_events'] for a,z in aw['accounts'].items()}=="+ZERO)
+ if k=='seal':
+  s=s.replace("sv['new_daily_decisions']==2 and sv['new_reference_points']==1 and sv['independent_frozen_signal_cost_balance_NAV_and_nextstate_verified']","sv['new_daily_decisions']==0 and sv['new_reference_points']==0 and sv['new_executions']==0 and sv['original_cash_units_desired_trades_costs_unchanged']").replace('SMA_original_Float_daily_source_adaptation','SMA_original_Float_mark_source_adaptation').replace('current_C_SMA_midnight_verification','current_original_marks_verification')
+ if k=='final_integrity':s=s.replace("['elapsed_minutes']==51969","['elapsed_minutes']==52089")
+ if k=='publish':s=s.replace('research: test ETH exit buffer and ROC at fixed lag5','research: test ETH funding budget memory and ROC')
+ ast.parse(s);(F/(R.name+'_'+k+'.py')).write_text(s)
+prior=[]
+for p in sorted((ROOT/'research/automation/publication_receipts').glob(P.name+'*')):
+ raw=p.read_bytes();raw.decode();prior.append({'path':str(p.relative_to(ROOT)),'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw),'complete_read':True})
+(R/'prior_publication_receipts_read.json').write_text(json.dumps({'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'files':prior,'prior_failures_not_relabelled_as_current':True},ensure_ascii=False,indent=2)+'\n')
+(R/'administrative_source_preparation.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared budgetVW/ROC checks,all4originalmarks and originalFloat93template;0 calculations',flush=True)

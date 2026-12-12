@@ -1,0 +1,1 @@
+固定cwd/main/原分支FLOCK。全登记/结论/初始16→预算logvol窗口8/9/10×ROC4/5/6，代表8/4，lag5/exit.00875其余固定→54最早源/真实SPOT93exact92/每账户完整新分钟state/report原核在ANYreserve前绑定→逐项reserve/evaluate/audit/exports/finish一次→原四账户各一次纯mark及独审→全正负结果/登记/完整性/只读比较/图QA/无损压缩/中文报告/下轮合同→同锁系统python3两monitor→封存/main非强制push/共享6核验/释放/只清理已发布同SHA可重建副本。实际argv/UTC/退出码见command_receipts和reproduction_commands；不重跑已完成配置或窗口。
