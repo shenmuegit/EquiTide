@@ -1,0 +1,41 @@
+"""Prepare exit/ROC admission and original C/SMA midnight administrative checks."""
+from pathlib import Path
+import ast,json,hashlib
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261212T014022Z';P=ROOT/'research/experiments/20261211T234220Z';F=ROOT/'.git/automation_proofs'
+def rot(s):return s.replace('20261211T234220Z','__CURRENT__').replace('20261211T213818Z','20261211T234220Z').replace('__CURRENT__','20261212T014022Z')
+FUND="{'SMA': 0, 'candidate': 6, 'l4h02': 0, 'fewm': 0}";DAYS="{'SMA':1,'candidate':1,'l4h02':0,'fewm':0}"
+files={'seal':'seal_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','monitor':'monitor_procedure.py.txt','postrelease':'postrelease_procedure.py.txt','final_integrity':'final_integrity_procedure.py.txt','cleanup':'cleanup_procedure.py.txt','previous_round_full_NAV_review':'previous_round_full_NAV_alias_review_procedure.py.txt','data_hashes':'data_hashes_procedure.py.txt','admission':'admission.py.txt','confirmation_path':'confirmation_path_procedure.py.txt','exit_fastroc_activation':'lag_fastroc_activation_procedure.py.txt','same_horizon':'same_horizon_lag_comparison_procedure.py.txt'}
+for k,n in files.items():
+ s=rot((P/n).read_text()).replace('SMA_full92','SMA_full93').replace('ETH_REFERENCE_LAG_DAYS','ETH_EXIT_BUFFER_FRACTIONS').replace('ETH_lag_fastroc','ETH_exit_fastroc')
+ if k=='admission':
+  s=s.replace("{'W':5,'K':4}","{'W':.00625,'K':4}").replace("len(packet[a]['1d'])==92","len(packet[a]['1d'])==93").replace('for lag in [3,4,5]:','for lag in [5]:').replace('len(lag_cases)==3','len(lag_cases)==1')
+  s=s.replace("midnight['actual_daily_timestamp_ns'] is None and midnight['actual_funding_timestamps_ns']==[] and midnight['actual_daily_payloads']=={}","midnight['actual_daily_timestamp_ns']==1796947260000000000 and midnight['actual_funding_timestamps_ns']==[1796947200000000000] and set(midnight['actual_daily_payloads'])=={'BTC','ETH'}")
+  s=s.replace("lf['actual_funding_records_per_account']==6 and lf['actual_funding_timestamps_ns']==[1796947200000000000]","lf['actual_funding_records_per_account']==0 and lf['actual_funding_timestamps_ns']==[]").replace("cp['actual_funding_records']==0 and cp['actual_funding_timestamps_ns']==[]","cp['actual_funding_records']==6 and cp['actual_funding_timestamps_ns']==[1796947200000000000]")
+  s=s.replace('for E in [.0075]:','for E in [.00625,.0075,.00875]:').replace('hysteresis_checked==391','hysteresis_checked==1173').replace('SMA_original_Float_mark_source_adaptation','SMA_original_Float_daily_source_adaptation')
+  s=s.replace("'own_LF_actual_midnight_closed_day_funding_and0001_prebound':True","'own_C_midnight_closed_day_funding0001_and_realSMA93_daily_prebound':True")
+ if k=='confirmation_path':
+  s=s.replace("{'trend_slope_lag_days','lookback_days'}","{'trend_slope_lag_days','exit_buffer_fraction','lookback_days'}").replace("q['exit_buffer_fraction']==.0075","q['exit_buffer_fraction']==c['W']").replace("q['trend_slope_lag_days']==c['W']","q['trend_slope_lag_days']==5").replace("'ETH_EWM_reference_lag_days':c['W']","'ETH_exit_buffer_fraction':c['W']")
+ if k=='exit_fastroc_activation':
+  s=s.replace("q['trend_slope_lag_days']==c['W']","q['trend_slope_lag_days']==5").replace("q['exit_buffer_fraction']==.0075","q['exit_buffer_fraction']==c['W']").replace("au['slope_lag_days']==c['W']","au['slope_lag_days']==5 and au['exit_buffer_fraction']==c['W']").replace('lag_fastroc_activation','exit_fastroc_activation').replace('W_EWM_reference_lag_D_days','W_ETH_exit_buffer_fraction')
+ if k=='same_horizon':
+  s=s.replace("z['W']==4","z['W']==.0075").replace("diff=={'trend_slope_lag_days'}","diff=={'exit_buffer_fraction'}").replace('same_horizon_lag_comparison','same_horizon_exit_comparison').replace('middle-reference-lag','middle-exit-buffer').replace('middle_reference_lag','middle_exit_buffer').replace("'EWM_reference_lag_days':c['W']","'ETH_exit_buffer_fraction':c['W']")
+ if k in ['seal','final_integrity']:
+  s=s.replace('lag_fastroc_activation_diagnostic','exit_fastroc_activation_diagnostic').replace('joint_ETH_lag_fastroc_attempts','joint_ETH_exit_fastroc_attempts')
+  s=s.replace("aw['current_funding_records_by_account']=={'SMA': 0, 'candidate': 0, 'l4h02': 6, 'fewm': 6} and len(aw['current_own_funding_cashflows'])==12","aw['current_funding_records_by_account']=="+FUND+" and len(aw['current_own_funding_cashflows'])==6")
+  s=s.replace("{a:z['new_daily_events'] for a,z in aw['accounts'].items()}=={'SMA':0,'candidate':0,'l4h02':1,'fewm':1}","{a:z['new_daily_events'] for a,z in aw['accounts'].items()}=="+DAYS)
+ if k=='seal':
+  s=s.replace("sv['new_daily_decisions']==0 and sv['new_reference_points']==0 and sv['new_executions']==0 and sv['original_cash_units_desired_trades_costs_unchanged']","sv['new_daily_decisions']==2 and sv['new_reference_points']==1 and sv['independent_frozen_signal_cost_balance_NAV_and_nextstate_verified']").replace('SMA_original_Float_mark_source_adaptation','SMA_original_Float_daily_source_adaptation').replace("full['full92_exact_original91_prefix']","full['full93_exact_original92_prefix']")
+  s=s.replace("h['next_window_original_daily_events']['SMA']==h['next_window_original_daily_events']['candidate']==['2026-12-11T00:01:00Z'] and h['next_window_original_daily_events']['l4h02']==h['next_window_original_daily_events']['fewm']==[]","not any(h['next_window_original_daily_events'].values())").replace("['mode']=='next_SMA_midnight_requires_new_real_full93_before_ANY_reserve'","['mode']=='next_marks_only_reuse_real_full93'").replace('current_all_marks_prior16_verification','current_C_SMA_midnight_verification').replace('next_midnight_handoff_verification','next_mark_only_handoff_verification')
+ if k=='final_integrity':
+  s=s.replace("['elapsed_minutes']==51849","['elapsed_minutes']==51969").replace("'next_SMA_original_daily_requires_real93_exact92_and_own_new_input_binding':True","'next_SMA_marks_only_reuses_real93_exact92_and_own_new_inputs':True")
+ if k=='publish':
+  s=s.replace('research: extend ETH reference lag and ROC sensitivity','research: test ETH exit buffer and ROC at fixed lag5').replace("run(['git','diff','--cached','--check'])","run(['git','-c','core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol','diff','--cached','--check'])")
+ ast.parse(s);(F/(R.name+'_'+k+'.py')).write_text(s)
+# Full prior post-seal publication recovery is read and hashed;not confused with current failures.
+prior=[]
+for p in sorted((ROOT/'research/automation/publication_receipts').glob(P.name+'*')):
+ raw=p.read_bytes();text=raw.decode();prior.append({'path':str(p.relative_to(ROOT)),'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw),'complete_read':True})
+(R/'prior_publication_receipts_read.json').write_text(json.dumps({'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'files':prior,'current_failures_not_inferred_from_prior':True},ensure_ascii=False,indent=2)+'\n')
+(R/'administrative_source_preparation.py.txt').write_bytes(Path(__file__).read_bytes())
+print('Prepared exitE/ROC checks,unchanged originalFloat daily audit and command-onlyCRLF-safe publication;0 calculations',flush=True)

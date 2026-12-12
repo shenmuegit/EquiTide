@@ -1,0 +1,22 @@
+"""Recorded actual registered cap C/L entry-priority and hysteresis diagnostics;no counterfactual returns."""
+from pathlib import Path
+from datetime import datetime,timezone
+from decimal import Decimal as D
+from fractions import Fraction as Q
+import gzip,hashlib,json
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261212T014022Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();r=rd(R/'report.json');before=sha(R/'report.json');rows=[]
+for c in r['all_current_native_grid'].values():
+ if c['asset']!='ETH':continue
+ assert sha(ROOT/c['archive'])==c['archive_sha256'];a=json.loads(gzip.decompress((ROOT/c['archive']).read_bytes()));q=a['spec']['parameters'];assert q['return_hurdle']==q['long_entry_return_hurdle']==q['short_entry_return_hurdle']==.02 and q['entry_volatility_ceiling']==.05625 and q['trend_slope_hurdle_fraction']==.0075 and q['trend_lookback_days']==q['trend_window_days']==16 and q['trend_slope_lag_days']==5 and q['trend_decay_numerator']==15 and q['trend_decay_denominator']==17 and q['lookback_days']==c['K'] and q['exit_buffer_fraction']==c['W']
+ for cost,scene in a['scenes'].items():
+  ds=scene['decisions'];assert len(ds)==391;priority=retain=exits=reverse=trend_blocks=vol_blocks=fund_applied=fund_blocks=0
+  for z in ds:
+   au=z['policy_audit'];assert au['fast_lookback_days']==c['K'] and au['long_entry_return_hurdle']==au['short_entry_return_hurdle']==.02 and au['entry_volatility_ceiling']==.05625 and au['slope_hurdle_fraction']==.0075 and au['slow_lookback_days']==16 and au['slope_lag_days']==5 and au['exit_buffer_fraction']==c['W'] and au['exit_buffer_fraction']==.0075;rr=Q(au['return_exact']);base=au['ungated_desired'];raw=au['raw_desired_before_entry_filter'];units=D(z['state_before']['signed_units']);held=(units>0)-(units<0);H=Q('.02');E=Q('.0075')
+   if abs(rr)>H:expected=-1 if rr>0 else 1
+   elif held==1:expected=int(rr<E)
+   elif held==-1:expected=-int(rr>-E)
+   else:expected=0
+   slope=Q(au['slow_distance_exact']);strength=Q('.0075');gate=1 if slope>strength else -1 if slope<-strength else 0;assert au['slowgate_direction']==gate and raw==(base if base==held or base==gate else 0);assert base==expected;priority+=abs(rr)>H;retain+=bool(held and base==held and abs(rr)<=H);exits+=bool(held and base==0);reverse+=bool(held and base==-held);trend_blocks+=bool(base and base!=held and raw==0);vol_blocks+=bool(raw and raw!=held and au['observed_sample_logvol']>.05625);ff=au['funding_filter'];fund_applied+=bool(ff['applied']);fund_blocks+=bool(ff['applied'] and ff['blocked'])
+  rows.append({'W_ETH_exit_buffer_fraction':c['W'],'K_fast_ROC_L_days':c['K'],'fingerprint':c['fingerprint'],'cost':cost,'readonly':c.get('readonly',False),'archive':c['archive'],'archive_sha256':c['archive_sha256'],'actual_decisions':391,'recorded_contrarian_entry_priority_triggers':priority,'recorded_same_direction_hysteresis_holds':retain,'recorded_hysteresis_exit_desires':exits,'recorded_reverse_desires':reverse,'recorded_trend_gate_blocks':trend_blocks,'recorded_volatility_blocks':vol_blocks,'recorded_funding_filter_applied':fund_applied,'recorded_funding_filter_blocks':fund_blocks,'actual_executions':scene['summary']['executions'],'actual_net_return_pct':scene['summary']['net_return_pct'],'actual_full_NAV_hash':scene['summary']['NAV_sha256_f64le']})
+assert len(rows)==27 and sha(R/'report.json')==before
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'scope':'Only already-reserved/finished new nodes or exact existing grid;every count uses its own real recorded state,not another node or unregistered counterfactual strategy.','rows':rows,'report_sha256':before,'financial_account_or_GET_evaluations':0};(R/'exit_fastroc_activation_diagnostic.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');(R/'exit_fastroc_activation_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'passed':True,'actual_grid_cost_rows':27,'new_financial_evaluations':0}),flush=True)
