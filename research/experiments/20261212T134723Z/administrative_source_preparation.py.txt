@@ -1,0 +1,39 @@
+"""Prepare upper-H/short-ROC admission;new H.02/L3 self-control is registered and evaluated."""
+from pathlib import Path
+import ast,json,hashlib
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261212T134723Z';P=ROOT/'research/experiments/20261212T114954Z';F=ROOT/'.git/automation_proofs'
+def rot(s):return s.replace('20261212T114954Z','__CURRENT__').replace('20261212T094752Z','20261212T114954Z').replace('__CURRENT__','20261212T134723Z')
+def rep(s,a,b):
+ assert a in s,a
+ return s.replace(a,b)
+files={'seal':'seal_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','monitor':'monitor_procedure.py.txt','postrelease':'postrelease_procedure.py.txt','final_integrity':'final_integrity_procedure.py.txt','cleanup':'cleanup_procedure.py.txt','previous_round_full_NAV_review':'previous_round_full_NAV_alias_review_procedure.py.txt','data_hashes':'data_hashes_procedure.py.txt','admission':'admission.py.txt','confirmation_path':'confirmation_path_procedure.py.txt','primary_activation':'primary_hurdle_fastroc_activation_procedure.py.txt','same_horizon':'same_horizon_primaryH_comparison_procedure.py.txt','primary_effectiveness':'primary_hurdle_effectiveness_procedure.py.txt'}
+for key,name in files.items():
+ s=rot((P/name).read_text())
+ if key=='admission':
+  s=s.replace("{'W':.0175,'K':5}","{'W':.022,'K':4}").replace("for H in [.0175,.02,.0225]:","for H in [.02,.021,.022,.0225]:").replace("hysteresis_checked==1173","hysteresis_checked==1564").replace("for L in [4,5,6]:","for L in [3,4,5]:")
+ if key=='primary_activation':
+  s=s.replace("r=rd(R/'report.json');","p=rd(R/'plan.json');r=rd(R/'report.json');",1)
+  s=rep(s,"len(rows)==27","len(rows)==3*len(p['axes']['ETH_PRIMARY_HURDLES'])*len(p['axes']['ETH_FAST_ROC_DAYS'])")
+  s=s.replace("'actual_grid_cost_rows':27","'actual_grid_cost_rows':len(rows)")
+ if key=='same_horizon':
+  s=rep(s,"assert diff=={'return_hurdle','long_entry_return_hurdle','short_entry_return_hurdle'}","assert diff==(set() if c['W']==.02 else {'return_hurdle','long_entry_return_hurdle','short_entry_return_hurdle'})")
+  s=s.replace("'new_fingerprint':c['fingerprint']","'new_fingerprint':c['fingerprint'],'self_control':c['fingerprint']==old['fingerprint']")
+  s=s.replace("'rows':rows,'allcost_fourmetric_improvement_count'","'rows':rows,'self_control_count':sum(z['self_control'] for z in rows),'nonself_parameter_pair_count':sum(not z['self_control'] for z in rows),'allcost_fourmetric_improvement_count'")
+  s=s.replace('Saved descriptive comparison of all new parent cells with already-defined same-L H.02-M5age60 nodes in the predeclared grid;post-result interpretation,not independent validation or global-center upgrade.','Predeclared actual same-L H.02/M5age60 controls;new H.02/L3 is evaluated once and self-control metrics are not an improvement;not independent validation/global upgrade.')
+ if key=='primary_effectiveness':
+  s=s.replace("r=rd(R/'report.json');","p=rd(R/'plan.json');r=rd(R/'report.json');",1)
+  s=rep(s,"if z['W_ETH_primary_entry_hurdle_fraction']==.02:continue","if z.get('readonly'):continue")
+  s=s.replace("'primary_entry_hurdle_fraction':z['W_ETH_primary_entry_hurdle_fraction']","'primary_entry_hurdle_fraction':z['W_ETH_primary_entry_hurdle_fraction'],'self_control':z['fingerprint']==old['fingerprint']")
+  s=s.replace("len(rows)==18","len(rows)==3*p['expected_counts']['new_native']")
+  s=s.replace("'native_cost_rows':len(rows)","'native_cost_rows':len(rows),'self_control_cost_rows':sum(z['self_control'] for z in rows)")
+ if key in ['seal','final_integrity']:
+  s=s.replace("'freeze_resume'","'freeze'").replace("'failed_pre_reserve_family_ID_schema_attempts': 1","'failed_pre_reserve_family_ID_schema_attempts': 0").replace('joint_ETH_primaryH_M5age60_fastroc_attempts','joint_ETH_upperH_shortROC_M5age60_attempts')
+ if key=='publish':s=s.replace('research: test primary entry hurdles with fixed M5 age60','research: test upper entry hurdles and shorter ROC')
+ ast.parse(s);out=F/(R.name+'_'+key+'.py');assert not out.exists();out.write_text(s)
+prior=[]
+for p in sorted((ROOT/'research/automation/publication_receipts').glob(P.name+'*')):
+ raw=p.read_bytes();raw.decode();prior.append({'path':str(p.relative_to(ROOT)),'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw),'complete_read':True})
+(R/'prior_publication_receipts_read.json').write_text(json.dumps({'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'files':prior,'prior_failures_not_relabelled_as_current':True},ensure_ascii=False,indent=2)+'\n')
+(R/'administrative_source_preparation.py.txt').write_bytes(Path(__file__).read_bytes())
+print('Prepared4x3 H/ROC admission and registered-control diagnostics;all4marks;0calculations',flush=True)
