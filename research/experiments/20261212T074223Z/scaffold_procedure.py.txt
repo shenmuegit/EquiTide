@@ -1,0 +1,73 @@
+"""Predeclare mature funding sample count x fastROC; preserve frozen money kernels."""
+import ast,copy,json,hashlib,re
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261212T074223Z';P=ROOT/'research/experiments/20261212T054654Z';F=ROOT/'.git/automation_proofs'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');now=lambda:datetime.now(timezone.utc).isoformat()
+assert rd(R/'command_receipts/bootstrap.json')['passed'] and rd(R/'context.json')['initial_16_missing_actual_results']==0
+pid=rd(F/(R.name+'.json'))['broker_pid'];assert any('FLOCK' in x and str(pid) in x.split() for x in Path('/proc/locks').read_text().splitlines())
+AX=[2,3,4];AY=[4,5,6];AXES={'ETH_FUNDING_MEDIAN_COUNTS':AX,'ETH_FAST_ROC_DAYS':AY};REP={'W':2,'K':4};CUR={'SMA':0,'candidate':0,'l4h02':6,'fewm':6};ZERO=dict.fromkeys(CUR,0)
+def rep(s,a,b):
+ assert a in s,a
+ return s.replace(a,b)
+def assign(s,name,v):
+ n=next(n for n in ast.parse(s).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id==name for t in n.targets));return s.replace(ast.get_source_segment(s,n.value),repr(v),1)
+fixed=['audit_incremental.py','engine.py','core391_tail_safe.py','audit_helpers_complete.py','audit_native.py','portfolio.py','observe_fewm.py','market.py','engine_extended.py']
+for f in P.glob('*.py'):
+ if f.name in ['bootstrap.py','commands.py']:continue
+ s=f.read_text()
+ if f.name not in fixed:
+  s=s.replace('20261212T033922Z',P.name).replace('2676409',str(pid)).replace('ETH_FUNDING_BUDGET_RATIOS','ETH_FUNDING_MEDIAN_COUNTS').replace('ETH_ratio_fastroc','ETH_median_fastroc')
+ (R/f.name).write_text(s)
+assert all(sha(R/n)==sha(P/n) for n in fixed)
+for f in P.glob('*.json'):
+ if f.name.startswith(('prior_','current_Dec7_','current_Dec8_')):(R/f.name).write_bytes(f.read_bytes())
+for n in ['previous_same_H_both_sides_controls.json','official_browser_source.json','SMA_original_Float_mark_source_adaptation.json']:(R/n).write_bytes((P/n).read_bytes())
+controls=copy.deepcopy(rd(P/'previous_ETH_reference_controls.json')['controls'])
+for z in controls:z.update(W=4,K=5,original_reference_lag_days=3,original_exit_buffer_fraction=.0075,original_budget_vol_window_days=9,original_funding_ratio=.0075,original_mature_count=4,coordinate_semantics='Global old center lag3/exit.0075/VW9/R.0075/M4/L5;current fixedlag5/exit.00875/VW8/R.0075;not isolated M effect')
+put(R/'previous_ETH_reference_controls.json',{'planned_before_any_current_reserve':True,'recorded_utc':now(),'controls':controls,'scope':'Global same-size old center;matched same-L lag5/exit.00875/VW8/R.0075/M4 additionally predeclared'})
+f=R/'signal_inventory.py';s=assign(f.read_text(),'axes',AXES);s=rep(s,'q.update(trend_slope_lag_days=5,exit_buffer_fraction=.00875,entry_funding_budget_volatility_window_days=8,entry_funding_volatility_ratio=w,lookback_days=k)','q.update(trend_slope_lag_days=5,exit_buffer_fraction=.00875,entry_funding_budget_volatility_window_days=8,entry_funding_volatility_ratio=.0075,entry_funding_settlement_count=w,lookback_days=k)');f.write_text(s)
+rules={'signal':'ETH成熟资金费样本数M[2,3,4] × fastROC L[4,5,6]九格，代表M2/L4在结果前固定。固定预算比例R.0075、samplelogvol窗口VW8、EWM16 beta15/17 lag5/rawstrength.0075、H.02/exit.00875、entrylogvol6cap.05625。仅取可得且真实结算年龄1..36小时内最新M个实际费率，奇数取中项、偶数取两中项均值，记录不足阻止新/反向入场，同向保留。预算min(.0002,.0075*过去8日样本logvol*最新合格实际资金费间隔小时/24)，不假定8h、不用未来费率。小M允许比较近期carry与平滑M4的交易/成本差异，不预设改善、不按本轮结果换代表/扩网格/改门槛。ROC>H空、ROC<-H多，入场优先；否则原多仅ROC<exit保留、原空仅ROC>-exit保留，等号退出；趋势/波动/成熟资金费仅筛选新或反向入场。BTC29H.03/exit.005/confirm5H.0025/VW10cap.0275固定；旧完整配置只读。','execution':'Completedpastcloses/ADV/logvol andmatureactualfundingonly,next-minuteOPEN,reallot/tick/minnotional,fees/spread/slip/volumeimpact/actualfunding/hourmarginproxy.Continuousfoldcash/q,costedterminalexit.No fit/labels/futurefunding/outcometuning.','allocation':'Raw wholebanks1,1;capital3750+15000=18750 initial20:80,entry875+3500=4375 initial23.3333%,cashretained.No normalization/quantity-NAV scaling/transfers/rebalance/crossmargin/frozenaccountadoption.'}
+f=R/'freeze_signal.py';s=f.read_text().replace("z['W']==.0075 and z['K']==5","z['W']==4 and z['K']==5").replace("reuse(old['base_parent_fingerprint'],.0075,5)","reuse(old['base_parent_fingerprint'],4,5)").replace("reuse(old['baseline_native_fingerprint'],.0075,5,control=True)","reuse(old['baseline_native_fingerprint'],4,5,control=True)")
+s=s.replace('JointFundingR{w:g}_FastROC{k:g}_H002_Exit00875_Lag5_EWM16_Strength0075_Cap005625_VW8_M4_A36','JointFundingM{w:g}_FastROC{k:g}_H002_Exit00875_Lag5_EWM16_Strength0075_Cap005625_R0075_VW8_A36').replace('fundingratio-fastroc','fundingmedian-fastroc')
+a=s.index("sp['logic']={'signal':");b=s.index(';path=R/',a)
+s=s[:a]+"sp['logic']={'signal':f'OnlymaturefundingcountM={w:g} andcompletedfastROCL={k:g} vary;fixedR.0075/VW8,EWM16beta15/17lag5rawstrength.0075,H.02exit.00875,entrylogvol6cap.05625,age36minlag1h.LatestMactualavailablepastsettlements;oddmiddle/evenmeanmiddletwo,missingblocksnewentryonly.Budgetmin(.0002,.0075*past8daysamplelogvol*latesteligibleactualintervalhours/24);no fixed8hinference/futurefees.Contrarianentrypriority,strictboundaryexit,same-directionretention,entry-onlyfilters.Next-minuteOPEN,unchangedmoney/cost/funding/margin.','allocation':'ETHC15000N3500;BTCH.03C3750N875readonly.Rawwholebanks1,1,no normalization/scaling/transfers/crossmargin.','execution':'Completeparametersauthoritative.Tick/lot/minnotional/fees/spread/slip/volumeimpact/actualfunding/hourrisk,continuousfolds,costedterminalflat.'}"+s[b:]
+s=assign(s,'rules',rules)
+for key,v in [('axis_semantics',{'W':'M:latest required mature actual settlement count,ages1..36h andavailable<=signal;median oddmiddle/evenmiddlemean;not capital or funding ratio','K':'Completed fastROC L days;i-1 andi-1-L only;fixedR.0075/VW8/lag5/EWM16beta15_17/rawstrength.0075/H.02/exit.00875'}),('default_control_preset',{'W':4,'K':5}),('representative_preset',REP)]:
+ call=next(n for n in ast.walk(ast.parse(s)) if isinstance(n,ast.Call) and any(k.arg=='axis_semantics' for k in n.keywords));kw=next(k for k in call.keywords if k.arg==key);s=s.replace(ast.get_source_segment(s,kw.value),repr(v),1)
+f.write_text(s)
+for n in ['signal_units.py','checks.py']:
+ f=R/n;s=f.read_text();who='x' if n=='signal_units.py' else 'c';s=s.replace("q['entry_funding_volatility_ratio']=="+who+"['W']","q['entry_funding_volatility_ratio']==.0075").replace("q['entry_funding_settlement_count']==4","q['entry_funding_settlement_count']=="+who+"['W']")
+ if n=='signal_units.py':
+  s=s.replace("{'ETH_FUNDING_MEDIAN_COUNTS': [0.00625, 0.0075, 0.00875], 'ETH_FAST_ROC_DAYS': [4, 5, 6]}",repr(AXES)).replace("{'W': 0.00625, 'K': 4}",repr(REP))
+  s=s.replace("allowed=[.00625,.0075,.00875];cases=[{'budget_ratio':v,'accepted':v in allowed} for v in [0,.00625,.0075,.00875,.1]]","allowed=[2,3,4];cases=[{'mature_count':v,'accepted':v in allowed} for v in [1,2,3,4,7]]").replace('ETH_budget_ratio_declaration_membership','ETH_mature_count_declaration_membership')
+  s=s.replace("assert {a:w[a]['expected_funding_records'] for a in ['SMA','candidate','l4h02','fewm']}=="+repr(ZERO),"assert {a:w[a]['expected_funding_records'] for a in ['SMA','candidate','l4h02','fewm']}=="+repr(CUR))
+ if n=='checks.py':s=s.replace("aw['current_funding_records_by_account']=="+repr(ZERO)+" and len(aw['current_own_funding_cashflows'])==0","aw['current_funding_records_by_account']=="+repr(CUR)+" and len(aw['current_own_funding_cashflows'])==12")
+ s=s.replace("['source_count']==54","['source_count']==55").replace("'source_count':54","'source_count':55").replace('all54_actual','all55_actual')
+ f.write_text(s)
+f=R/'prepare.py';s=f.read_text();s=s.replace("h['next_new_actual_funding_pending_by_own_window']=="+repr(ZERO),"h['next_new_actual_funding_pending_by_own_window']=="+repr(CUR)).replace("==54","==55").replace('All4currentoriginalwindowsmarksOnly','CurrentSMA_CmarksOnly_LFactualDec11_08fundingOnly').replace('54earliest','55earliest').replace('All54','All55');f.write_text(s)
+f=R/'capture_LF_inputs.py';s=f.read_text().replace("w['l4h02']['expected_funding_records']==0","w['l4h02']['expected_funding_records']==6")
+s=s.replace("assert ft==[] and not any(code in [3,4,5,6,7] for t,code in la) and not any(code in [3,4,5,6,7] for t,code in fa)","expected_ft=sorted({int(z['fundingTime'])*1000000 for xs in w['fewm']['expected_funding_by_asset'].values() for z in xs});assert ft==expected_ft==[1796976000001000000] and sorted({t for t,code in fa if code==4})==ft and not any(code in [3,5,6,7] for t,code in la) and not any(code in [3,5,6,7] for t,code in fa)")
+s=s.replace("'actual_funding_ns':[],'actual_daily_ns':[],'actual_funding_records_each':0","'actual_funding_ns':ft,'actual_daily_ns':[],'actual_funding_records_each':6").replace("'actual_funding_records_per_account':0","'actual_funding_records_per_account':6");f.write_text(s)
+f=R/'collect.py';s=f.read_text().replace("['source_count']==54","['source_count']==55").replace("assert counts=="+repr(ZERO)+" and len(flows)==0","assert counts=="+repr(CUR)+" and len(flows)==12").replace('all54_first','all55_first')
+s=s.replace("assert len(flows)==0 and all(z['actual_settlement_ns']==1796947200000000000 for z in flows)","assert len(flows)==12 and all(z['actual_settlement_ns']==1796976000001000000 and z['account'] in ['l4h02','fewm'] for z in flows)")
+needle="put(R/'account_window_verification.json',aw);h="
+replacement="ns1108=1796976000001000000;count1108={a:{str(ns1108):fullcounts[a]['funding'].get(str(ns1108),0)} for a in fullcounts};assert {a:sum(z.values()) for a,z in count1108.items()}=={'candidate':0,'l4h02':6,'fewm':6};aw.update(actualDec11_08_unique_counts_by_timestamp=count1108,own_actualDec11_08_cashflows=flows,L4_FEWM_actualDec11_08_booked_once=True,C_actualDec11_08_not_yet_booked=True)\nput(R/'account_window_verification.json',aw);h="
+s=rep(s,needle,replacement).replace('Currentall4originalwindowsmarksOnly','CurrentSMA_CmarksOnly_LFactualDec11_08fundingOnly').replace('All54','All55')
+needle="put(R/'next_research_state.json',"
+s=rep(s,needle,"h.update(actual_Dec11_08_counts_by_account=count1108,L4_FEWM_actualDec11_08_booked_once=True,C_actualDec11_08_not_yet_booked=True,all3_perp_actualDec11_08_booked_once=False)\n"+needle);f.write_text(s)
+f=R/'review_joint_economics.py';f.write_text(f.read_text().replace('ETH_funding_budget_ratio','ETH_mature_funding_count'))
+f=R/'exports.py';s=f.read_text().replace('ETH funding-budget volatility multiplier R','ETH mature funding sample count M');a=s.index('fig.suptitle(');b=s.index(';fig.savefig(',a);s=s[:a]+"fig.suptitle('ETH mature funding count M '+str(p['axes']['ETH_FUNDING_MEDIAN_COUNTS'])+' x fastROC L '+str(p['axes']['ETH_FAST_ROC_DAYS'])+' |391 reused development days|3x costs\\nR.0075 BudgetVW8,EWM16beta15/17lag5rawstrength.0075 H.02exit.00875 entryVW6cap.05625;BTC29H.03exit.005confirm5H.0025VW10cap.0275\\nAge36minlag1h,odd/even actualmedian,actualintervalbudget;raw wholebanks1,1 capital18750 N875/3500;no normalization or replacement of full gates by local fractions',fontsize=10)"+s[b:];f.write_text(s)
+folder=R/'next_SMA_mark_only_templates';folder.mkdir()
+for n in ['forward.py','audit_forward.py','forward_registry.py']:(folder/(n+'.txt')).write_text((R/n).read_text().replace(P.name,R.name))
+for a in ['candidate','l4h02','fewm']:
+ x=rd(P/(a+'_completed_fold_audit_plan.json'));x.update(round=R.name,recorded_utc=now(),planned_source_sha256=sha(R/('audit_'+a+'_30day_recovery.py')),unchanged_original_auditor_sha256=sha(R/'audit_incremental.py'));put(R/(a+'_completed_fold_audit_plan.json'),x)
+for n in ['round_work_plan.json','batch_admission_plan.json']:put(R/n,{'recorded_utc':now(),'predeclared_before_current_outcomes':True,'hypothesis':rules['signal'],'axes':AXES,'representative_preset':REP,'approaches_considered':['M x ROC with fixedcarryR.0075: chosen to compare smoothing/recentfees on unchangedaccounting','Maxage x ROC: deferred because count M2/3/4 gives maturity coverage atfixed36h','Newrawbankweights: deferred to reuse components after behavioral test'],'matched_same_ROC_control_M':4,'global_old_control':'lag3/exit.0075/VW9/R.0075/M4/L5 same-size;not isolated M effect','fixed_budget_vol_window':8,'fixed_funding_ratio':.0075,'fixed_lag':5,'fixed_EWM_window':16,'fixed_beta':[15,17],'raw_strength_hurdle':.0075,'fixed_H':.02,'fixed_exit_E':.00875,'fixed_entry_logvol_window':6,'fixed_entry_cap':.05625,'fixed_funding_age_hours':36,'raw_bank_weights':[1,1],'bank_capitals_usdt':[3750,15000],'entry_targets_usdt':[875,3500],'no_normalization':True,'current_funding_expected':CUR,'current_daily_expected':ZERO,'current_bound_first_sources':55,'own_real93_and_fresh_minutes_state_report_originalkernels_before_ANY_reserve':True,'next_funding_from_actual_GET_only_no_early_booking':True,'no_original_account_research_adoption':True})
+put(R/'ETH_median_fastroc_domain_verification.json',{'passed':True,'before_any_reserve':True,'mature_count_axis':AX,'fast_ROC_axis':AY,'fixed_funding_ratio':.0075,'fixed_budget_vol_window':8,'fixed_exit_E':.00875,'fixed_lag':5,'fixed_EWM_days':16,'fixed_beta':[15,17],'raw_strength':.0075,'financial_or_account_calculations':0})
+put(R/'source_copy_inventory.json',{'passed':True,'copied_python_sources':42,'nine_monetary_modules_byte_exact':{n:sha(R/n) for n in fixed},'financial_or_account_calculations':0})
+put(R/'source_adaptation.json',{'passed':True,'nine_monetary_modules_byte_exact':True,'current_funding_map':CUR,'current_daily_map':ZERO,'two_independent_ETH_axes':AXES,'before_any_current_reserve':True,'originalFloatmarks_real93exact92_and_55firstsources_prebound_required':True,'LF_current_actualDec11_08_byown_units_only':True})
+(R/'execution_plan.md').write_text('完整登记/既往结论/初始16→成熟资金费M2/3/4×ROC4/5/6，代表2/4，固定R.0075/VW8/lag5/EWM16beta15/17/strength.0075/H.02/exit.00875/entryVW6cap.05625/age36minlag1h。真实最新M费率奇中偶均、不足阻新入；实际过去间隔预算不推断8h。BTC银行复用，raw1,1资本18750目标875/3500不归一化。当前SMA/C仅mark，LF各6行实际08资金费；先绑55最早源/真实93exact92及更旧前缀/各自新分钟state/report原核再ANYreserve。新定义独立reserve→真实三档成本/逐折/敏感性/独审/finish→全正负失败/系统monitor/main非强制push/共享6/释放/清理。下一资金费仅实际GET留源，不提前记费/交易。\n')
+(R/'scaffold_procedure.py.txt').write_bytes(Path(__file__).read_bytes())
+for f in R.glob('*.py'):ast.parse(f.read_text())
+assert len(list(R.glob('*.py')))==42 and all(sha(R/n)==sha(P/n) for n in fixed)
+print('Prepared42;M2/3/4xROC4/5/6,rep2/4;9moneykernelsunchanged;currentLFactual6each;0calculations',flush=True)

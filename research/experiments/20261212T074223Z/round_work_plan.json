@@ -1,0 +1,71 @@
+{
+  "recorded_utc": "2026-12-12T07:52:13.389559+00:00",
+  "predeclared_before_current_outcomes": true,
+  "hypothesis": "ETH成熟资金费样本数M[2,3,4] × fastROC L[4,5,6]九格，代表M2/L4在结果前固定。固定预算比例R.0075、samplelogvol窗口VW8、EWM16 beta15/17 lag5/rawstrength.0075、H.02/exit.00875、entrylogvol6cap.05625。仅取可得且真实结算年龄1..36小时内最新M个实际费率，奇数取中项、偶数取两中项均值，记录不足阻止新/反向入场，同向保留。预算min(.0002,.0075*过去8日样本logvol*最新合格实际资金费间隔小时/24)，不假定8h、不用未来费率。小M允许比较近期carry与平滑M4的交易/成本差异，不预设改善、不按本轮结果换代表/扩网格/改门槛。ROC>H空、ROC<-H多，入场优先；否则原多仅ROC<exit保留、原空仅ROC>-exit保留，等号退出；趋势/波动/成熟资金费仅筛选新或反向入场。BTC29H.03/exit.005/confirm5H.0025/VW10cap.0275固定；旧完整配置只读。",
+  "axes": {
+    "ETH_FUNDING_MEDIAN_COUNTS": [
+      2,
+      3,
+      4
+    ],
+    "ETH_FAST_ROC_DAYS": [
+      4,
+      5,
+      6
+    ]
+  },
+  "representative_preset": {
+    "W": 2,
+    "K": 4
+  },
+  "approaches_considered": [
+    "M x ROC with fixedcarryR.0075: chosen to compare smoothing/recentfees on unchangedaccounting",
+    "Maxage x ROC: deferred because count M2/3/4 gives maturity coverage atfixed36h",
+    "Newrawbankweights: deferred to reuse components after behavioral test"
+  ],
+  "matched_same_ROC_control_M": 4,
+  "global_old_control": "lag3/exit.0075/VW9/R.0075/M4/L5 same-size;not isolated M effect",
+  "fixed_budget_vol_window": 8,
+  "fixed_funding_ratio": 0.0075,
+  "fixed_lag": 5,
+  "fixed_EWM_window": 16,
+  "fixed_beta": [
+    15,
+    17
+  ],
+  "raw_strength_hurdle": 0.0075,
+  "fixed_H": 0.02,
+  "fixed_exit_E": 0.00875,
+  "fixed_entry_logvol_window": 6,
+  "fixed_entry_cap": 0.05625,
+  "fixed_funding_age_hours": 36,
+  "raw_bank_weights": [
+    1,
+    1
+  ],
+  "bank_capitals_usdt": [
+    3750,
+    15000
+  ],
+  "entry_targets_usdt": [
+    875,
+    3500
+  ],
+  "no_normalization": true,
+  "current_funding_expected": {
+    "SMA": 0,
+    "candidate": 0,
+    "l4h02": 6,
+    "fewm": 6
+  },
+  "current_daily_expected": {
+    "SMA": 0,
+    "candidate": 0,
+    "l4h02": 0,
+    "fewm": 0
+  },
+  "current_bound_first_sources": 55,
+  "own_real93_and_fresh_minutes_state_report_originalkernels_before_ANY_reserve": true,
+  "next_funding_from_actual_GET_only_no_early_booking": true,
+  "no_original_account_research_adoption": true
+}

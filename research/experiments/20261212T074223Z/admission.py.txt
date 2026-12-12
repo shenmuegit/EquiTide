@@ -1,0 +1,109 @@
+"""Independently verify unchanged active gate primitives on real closed inputs before reserve."""
+import ast,gzip,hashlib,json
+from pathlib import Path
+from datetime import datetime,timezone
+import polars as pl
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261212T074223Z';P=ROOT/'research/experiments/20261212T054654Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();d=rd(F/(R.name+'.json'));assert any('FLOCK' in x and str(d['broker_pid']) in x.split() for x in Path('/proc/locks').read_text().splitlines());assert not(R/'reserve_batches').exists() and not(R/'report.json').exists();p=rd(R/'plan.json');assert p['expected_counts']['new_configs']>0 and p['representative_preset']=={'W':2,'K':4};fixed=['audit_incremental.py','engine.py','core391_tail_safe.py','audit_helpers_complete.py','audit_native.py','portfolio.py','observe_fewm.py','market.py','engine_extended.py'];assert all(sha(R/n)==sha(P/n) for n in fixed)
+def funcs(path):return [n for n in ast.parse(path.read_text()).body if isinstance(n,ast.FunctionDef)]
+assert all(ast.dump(x,include_attributes=False)==ast.dump(y,include_attributes=False) for x,y in zip(funcs(R/'engine_extended.py'),funcs(P/'engine_extended.py')))
+from decimal import Decimal as D
+node=next(n for n in funcs(R/'engine_extended.py') if n.name=='carry_cap');env={'D':D};exec(compile(ast.Module(body=[node],type_ignores=[]),'<unchanged actual carry_cap>','exec'),env);cases=[]
+for ratio in [.0075]:
+ for hours in [D(4),D(8),D(12),D(36)]:
+  result=env['carry_cap'](.02,ratio,{'events':[{'entry_interval_hours':hours}]});expected=min(D('.0002'),D(str(ratio))*D('.02')*hours/D(24));assert result==expected;cases.append({'ratio':ratio,'actual_interval_hours':str(hours),'actual':str(result),'independent':str(expected)})
+assert env['carry_cap'](.02,.0075,None) is None
+env_cap=env.copy()
+full=rd(R/'SMA_full93_prebinding.json');assert full['passed'] and full['fresh_own_minute_packet_complete'] and sha(ROOT/full['authority'])==full['sha256'];packet=json.loads(gzip.decompress((ROOT/full['authority']).read_bytes()));assert all(len(packet[a]['1d'])==93 and len(packet[a]['1m'])==121 for a in ['BTC','ETH']);assert rd(R/'prebound_LF_input_verification.json')['passed']
+midnight=rd(R/'prebound_candidate_input_verification.json');assert midnight['passed'] and midnight['before_ANY_current_reserve'] and midnight['financial_or_account_evaluations']==0 and midnight['actual_daily_timestamp_ns'] is None and midnight['actual_funding_timestamps_ns']==[] and midnight['actual_daily_payloads']=={} and all(sha(ROOT/k)==v for k,v in midnight['frozen_kernel_sources_sha256'].items())
+MIN=60*10**9;DAY=1440*MIN;decision=int(datetime.fromisoformat(p['time_boundaries']['oos_start_utc'].replace('Z','+00:00')).timestamp())*10**9;boundary=decision-MIN;warmup={}
+for asset,files in p['data']['assets'].items():
+ for v in files:assert sha(ROOT/v['path'])==v['sha256']
+ path=next(ROOT/v['path'] for v in files if v['path'].endswith('/perp_bars.parquet'));raw=pl.scan_parquet(path).filter((pl.col('open_ts')>=boundary-33*DAY)&(pl.col('open_ts')<boundary)).select('open_ts','available_ts','is_closed','close').collect();ts=raw['open_ts'].to_list();assert len(ts)==33*1440 and ts[0]==boundary-33*DAY and ts[-1]==boundary-MIN and all(y-x==MIN for x,y in zip(ts,ts[1:])) and raw['is_closed'].all() and all(a==t+MIN for t,a in zip(ts,raw['available_ts'].to_list()));warmup[asset]={'complete_closed_context_days':33,'first_open_ns':ts[0],'last_available_ns':raw['available_ts'][-1],'first_decision_ns':decision}
+# Real completed warmup prices test active window function, with an independent sum-of-squares formula.
+import math,statistics
+node=next(n for n in funcs(R/'engine_extended.py') if n.name=='budget_sigma');env2={'math':math,'statistics':statistics};exec(compile(ast.Module(body=[node],type_ignores=[]),'<unchanged actual budget_sigma>','exec'),env2);closes=[float(raw['close'][j]) for j in range(1439,len(raw),1440)];window_cases=[]
+for window in [8]:
+ value=env2['budget_sigma'](closes,len(closes),window);logs=[math.log(closes[j]/closes[j-1]) for j in range(len(closes)-window,len(closes))];mean=math.fsum(logs)/window;independent=math.sqrt(math.fsum((z-mean)**2 for z in logs)/(window-1));assert abs(value-independent)<1e-12;window_cases.append({'window':window,'actual':value,'independent':independent,'source':'actual ETH historical warmup completed daily closes'})
+for window in [0,6,11]:
+ try:env2['budget_sigma'](closes,len(closes),window)
+ except AssertionError:pass
+ else:raise AssertionError('Out-of-domain window accepted')
+# Active entry-vol window function uses only completed real warmup closes;test independent variance.
+node=next(n for n in funcs(R/'engine_extended.py') if n.name=='btc_entry_sigma');env_window={'math':math,'statistics':statistics};exec(compile(ast.Module(body=[node],type_ignores=[]),'<unchanged active entry-logvol window>','exec'),env_window);entry_window_cases=[]
+for window in [6]:
+ value=env_window['btc_entry_sigma'](closes,len(closes),window);logs=[math.log(closes[j]/closes[j-1]) for j in range(len(closes)-window,len(closes))];mean=math.fsum(logs)/window;independent=math.sqrt(math.fsum((z-mean)**2 for z in logs)/(window-1));assert abs(value-independent)<1e-12;entry_window_cases.append({'window_days':window,'actual':value,'independent':independent,'source':'actual ETH historical completed warmup daily closes','latest_close_index':len(closes)-1,'decision_index':len(closes),'all_observations_precede_decision':True})
+
+real_closed_warmup_prices=[str(raw['close'][j]) for j in range(1439,len(raw),1440)]
+# Test active entry-only filter using actual archived logvol/raw desired/held direction;no returns simulated.
+control=next(z for z in rd(R/'previous_ETH_reference_controls.json')['controls'] if z['scope']=='native');assert sha(ROOT/control['archive'])==control['archive_sha256'];arc=json.loads(gzip.decompress((ROOT/control['archive']).read_bytes()));node=next(n for n in funcs(R/'engine_extended.py') if n.name=='entry_filter');env_filter={};exec(compile(ast.Module(body=[node],type_ignores=[]),'<actual unchanged entry_filter>','exec'),env_filter);filter_cases=[];checked=0
+for d in arc['scenes']['1']['decisions']:
+ audit=d['policy_audit'];raw=audit['raw_desired_before_entry_filter'];sigma=audit['observed_sample_logvol'];units=D(d['state_before']['signed_units']);actual=(units>0)-(units<0)
+ for cap in [.05625]:
+  value=env_filter['entry_filter'](raw,actual,sigma,cap);expected=raw if not raw or actual==raw or sigma<=cap else 0;assert value==expected;checked+=1
+  if raw!=actual:filter_cases.append({'raw_desired':raw,'recorded_actual_direction':actual,'real_observed_logvol':sigma,'cap':cap,'actual_filter':value,'independent':expected})
+assert checked==391 and filter_cases
+# Active strict EWM slope gate and same-direction retention,using real archived exact rational slopes.
+from fractions import Fraction as Q
+functions=funcs(R/'engine_extended.py');gate_node=next(n for n in functions if n.name=='slope_gate');decide_node=next(n for n in functions if n.name=='base_decide');nodes=[next(n for n in decide_node.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id==target for t in n.targets)) for target in ['gate','raw']];code=compile(ast.Module(body=nodes,type_ignores=[]),'<unchanged active ETH trend-gate assignments>','exec');gate_env={};exec(compile(ast.Module(body=[gate_node],type_ignores=[]),'<unchanged active slope_gate>','exec'),gate_env);strength_cases=[];strength_checked=0
+for decision in arc['scenes']['1']['decisions']:
+ audit=decision['policy_audit'];real_slope=Q(audit['slow_distance_exact']);base=audit['ungated_desired'];units=D(decision['state_before']['signed_units']);actual=(units>0)-(units<0)
+ for hurdle in [.0075]:
+  threshold=Q(str(hurdle));expected_gate=1 if real_slope>threshold else -1 if real_slope<-threshold else 0;expected=base if base==actual else base if base==expected_gate else 0;env={'F':Q,'p':{'trend_slope_hurdle_fraction':hurdle},'s':real_slope,'base':base,'actual':actual,'slope_gate':gate_env['slope_gate']};exec(code,env);assert env['gate']==expected_gate and env['raw']==expected;strength_checked+=1
+  if len(strength_cases)<24 and base!=actual:strength_cases.append({'strength_fraction':hurdle,'real_slope_exact':str(real_slope),'real_base_desired':base,'real_held_direction':actual,'active_gate':env['gate'],'active_entry_raw':env['raw'],'independent_gate':expected_gate,'independent_raw':expected})
+assert strength_checked==391 and strength_cases
+# Exact active finite EWM reference-lag assignments against independently reversed chronological weights.
+real_closes=real_closed_warmup_prices;assignments=[next(n for n in decide_node.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id==key for t in n.targets)) for key in ['beta','weights','mass','level','reference','s']];lag_code=compile(ast.Module(body=assignments,type_ignores=[]),'<unchanged actual finite EWM reference-lag assignments>','exec');lag_cases=[]
+for S in [16]:
+ for lag in [5]:
+  i=len(real_closes);env={'F':Q,'m':{'closes':real_closes},'i':i,'S':S,'lag':lag};exec(lag_code,env);reverse_weights=[Q(S+1,S-1)**j for j in range(S)];normalizer=sum(reverse_weights);ind_level=sum((Q(real_closes[i-S+j])*reverse_weights[j] for j in range(S)),Q(0))/normalizer;ind_ref=sum((Q(real_closes[i-S-lag+j])*reverse_weights[j] for j in range(S)),Q(0))/normalizer;ind_slope=ind_level/ind_ref-1;assert env['level']==ind_level and env['reference']==ind_ref and env['s']==ind_slope and 0<=i-S-lag and i-1<i;lag_cases.append({'reference_lag_completed_days':lag,'S':S,'real_closed_context_days':len(real_closes),'decision_index':i,'earliest_source_index':i-S-lag,'last_source_index':i-1,'active_level_exact':str(env['level']),'active_reference_exact':str(env['reference']),'active_slope_exact':str(env['s']),'independent_slope_exact':str(ind_slope),'all_prices_precede_decision':True})
+assert len(lag_cases)==1
+# Carry budgets with actual completed ETH volatility and actual past settlement interval.
+real_ratio_cases=[]
+for ratio in [.0075]:
+ for decision in arc['scenes']['1']['decisions']:
+  f=decision['policy_audit']['funding_filter'];events=f.get('selected_settlements',[])
+  if not events:continue
+  h=f.get('latest_past_interval_hours')
+  if h is None:continue
+  hours=D(str(h));sigma=window_cases[0]['actual'];v=env_cap['carry_cap'](sigma,ratio,{'events':[{'entry_interval_hours':hours}]});expected=min(D('.0002'),D(str(ratio))*D(str(sigma))*hours/D(24));assert v==expected;real_ratio_cases.append({'ratio':ratio,'real_warmup_logvol':sigma,'actual_past_interval_hours':str(hours),'active_budget':str(v),'independent_budget':str(expected)});break
+assert len(real_ratio_cases)==1
+
+# Active fast ROC assignment with actual closed prices;independent difference-over-previous formula.
+rnode=next(n for n in decide_node.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='r' for t in n.targets));rcode=compile(ast.Module(body=[rnode],type_ignores=[]),'<unchanged active ETH fast ROC assignment>','exec');fast_cases=[]
+for L in [4,5,6]:
+ i=len(real_closes);env={'F':Q,'m':{'closes':real_closes},'i':i,'L':L};exec(rcode,env);latest=Q(real_closes[i-1]);earlier=Q(real_closes[i-1-L]);independent=(latest-earlier)/earlier;assert env['r']==independent and 0<=i-1-L<i-1<i;fast_cases.append({'fast_ROC_completed_days':L,'decision_index':i,'previous_index':i-1-L,'latest_index':i-1,'actual_return_exact':str(env['r']),'independent_return_exact':str(independent),'all_prices_precede_decision':True})
+assert len(fast_cases)==3 and rd(R/'SMA_original_Float_mark_source_adaptation.json')['passed']
+
+# H/E entry-priority and retention assignments on real recorded fixtures only;no return simulation.
+primitive_nodes=[next(n for n in decide_node.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id==name for t in n.targets)) for name in ['h','e','base']];primitive_code=compile(ast.Module(body=primitive_nodes,type_ignores=[]),'<unchanged active ETH H/E assignments>','exec');hysteresis_checked=0;hysteresis_cases=[]
+for decision in arc['scenes']['1']['decisions']:
+ rr=Q(decision['policy_audit']['return_exact']);units=D(decision['state_before']['signed_units']);held=(units>0)-(units<0)
+ for H in [.02]:
+  for E in [.00875]:
+   env={'F':Q,'p':{'return_hurdle':H,'exit_buffer_fraction':E},'r':rr,'actual':held};exec(primitive_code,env)
+   if abs(rr)>Q(str(H)):expected=-1 if rr>0 else 1
+   elif held==1:expected=int(rr<Q(str(E)))
+   elif held==-1:expected=-int(rr>-Q(str(E)))
+   else:expected=0
+   assert env['base']==expected and E<H;hysteresis_checked+=1
+   if len(hysteresis_cases)<36:hysteresis_cases.append({'H':H,'E':E,'real_recorded_ROC_exact':str(rr),'actual_recorded_held_direction':held,'active_base':env['base'],'independent_interval_result':expected,'engineering_only_not_config_return':True})
+assert hysteresis_checked==391
+
+# Unchanged actual median_funding on real archived past-settlement fixtures;no policy/NAV simulation.
+median_node=next(n for n in funcs(R/'engine_extended.py') if n.name=='median_funding');menv={'D':D,'HOUR':60*60*10**9};exec(compile(ast.Module(body=[median_node],type_ignores=[]),'<unchanged actual median_funding>','exec'),menv);mature_cases=[]
+for decision in arc['scenes']['1']['decisions']:
+ ff=decision['policy_audit']['funding_filter'];saved=ff.get('selected_settlements',[])
+ if len(saved)<4:continue
+ sn=int(ff['signal_available_ts_ns']);events=[{'settlement_ts':int(e['settlement_ts_ns']),'available_ts':int(e['available_ts_ns']),'realized_rate':D(e['realized_rate']),'source_index':e['source_index']} for e in saved]
+ assert len({e['settlement_ts'] for e in events})==len(events)
+ for M in [2,3,4]:
+  got=menv['median_funding'](events,sn,M,36);eligible=sorted((e for e in events if 3600*10**9<=sn-e['settlement_ts']<=36*3600*10**9 and e['available_ts']<=sn),key=lambda e:e['settlement_ts'],reverse=True);chosen=eligible[:M];assert len(chosen)==M
+  rates=sorted(e['realized_rate'] for e in chosen);expected=rates[M//2] if M%2 else (rates[M//2-1]+rates[M//2])/D(2);assert got['events']==chosen and got['median_rate']==expected and got['count']==M
+  assert menv['median_funding'](events[:1],sn,M,36) is None
+  mature_cases.append({'M':M,'signal_available_ns':sn,'actual_selected_settlement_ns':[e['settlement_ts'] for e in got['events']],'actual_rates':[str(e['realized_rate']) for e in got['events']],'active_median':str(got['median_rate']),'independent_median':str(expected),'missing_actual_subset_blocks':True,'all_actual_eligible_ages1_to36h':True})
+ if len(mature_cases)>=18:break
+assert len(mature_cases)==18 and {z['M'] for z in mature_cases}=={2,3,4}
+
+lf=rd(R/'prebound_LF_input_verification.json');cp=rd(R/'prebound_candidate_input_verification.json');assert lf['passed'] and lf['actual_funding_records_per_account']==6 and lf['actual_funding_timestamps_ns']==[1796976000001000000] and cp['passed'] and cp['actual_funding_records']==0 and cp['actual_funding_timestamps_ns']==[];assert rd(R/'all_actual_funding_prebinding.json')['source_count']==55
+
+x={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'before_any_current_reserve_or_result':True,'round':R.name,'axes':p['axes'],'new_configs':p['expected_counts']['new_configs'],'new_native':p['expected_counts']['new_native'],'new_parents':p['expected_counts']['new_parents'],'actual_closed_historical_context':warmup,'nine_money_kernel_sha256':{n:sha(R/n) for n in fixed},'engine_execution_quantity_cost_funding_margin_AST_identical':True,'all_nine_money_modules_and_all_ETH_decision_AST_identical':True,'active_actual_mature_count_fixture_cases':mature_cases,'actual_carry_cap_interval_ratio_cases':cases,'active_real_volatility_and_actual_interval_budget_ratio_cases':real_ratio_cases,'actual_window_function_real_warmup_cases':window_cases,'active_entry_window_real_warmup_cases':entry_window_cases,'active_entry_filter_real_cases':filter_cases,'active_entry_filter_cases_checked':checked,'active_trend_strength_cases_checked':strength_checked,'active_finite_EWM_memory_and_reference_lag_real_cases':lag_cases,'active_fast_ROC_real_closed_warmup_cases':fast_cases,'ownSMA_Cmarks_LFactualFunding_realSMA93_and_55_first_sources_prebound':True,'active_fixed_H_E_real_recorded_fixture_checks':hysteresis_checked,'active_fixed_H_E_real_recorded_fixture_sample':hysteresis_cases,'active_trend_strength_real_case_sample':strength_cases,'actual_settlement_fixture_archive':control['archive'],'actual_settlement_fixture_sha256':control['archive_sha256'],'engineering_checks_not_backtest_results':True,'SMA_real_full92_and_fresh_own_minute_packet_before_any_reserve':True,'current_C_marks_packet_and_original_kernel_prebinding':True,'financial_or_account_executions':0};(R/'trend_horizon_admission.json').write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');print('PASS 33closedday context/nine money modules/all execution AST/actual carry budget cases/real92 marks-only packet;0 backtests',flush=True)

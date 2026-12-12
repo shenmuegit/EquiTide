@@ -1,0 +1,59 @@
+{
+  "recorded_utc": "2026-12-12T07:58:10.015264+00:00",
+  "native_initial_preflight_failure": {
+    "chunk_id": "d8731d",
+    "wall_time_seconds": 1.3786e-05,
+    "exit_code": 1,
+    "original_token_count": 411,
+    "output": "{\"prepared\": true, \"windows\": {\"SMA\": [\"2026-12-11T04:30:00Z\", \"2026-12-11T06:30:00Z\"], \"candidate\": [\"2026-12-11T04:30:00Z\", \"2026-12-11T06:30:00Z\"], \"l4h02\": [\"2026-12-11T06:10:00Z\", \"2026-12-11T08:10:00Z\"], \"fewm\": [\"2026-12-11T06:10:00Z\", \"2026-12-11T08:10:00Z\"]}, \"current_funding_counts\": {\"SMA\": 0, \"candidate\": 0, \"l4h02\": 6, \"fewm\": 6}, \"current_daily_counts\": {\"SMA\": 0, \"candidate\": 0, \"l4h02\": 0, \"fewm\": 0}, \"SMA_real_full93_and_fresh_minute_packet_bound\": true, \"evaluations\": 0}\r\n\r\nPHASE_SUCCESS prepare\r\n\r\nTraceback (most recent call last):\r\n  File \"/home/desktop/Documents/Codex/EquiTide/research/experiments/20261212T074223Z/capture_LF_inputs.py\", line 24, in <module>\r\n    llo,lhi,la,lctx=obs.c.normalize(packet,state,obs.c.bindings());flo,fhi,fa,fctx=fc.normalize(fpacket,fs,fb);ft=sorted({t for t,code in la if code==4});expected_ft=sorted({int(z['fundingTime'])*1000000 for xs in w['fewm']['expected_funding_by_asset'].values() for z in xs});assert ft==expected_ft==[1796976000001000000] and sorted({t for t,code in fa if code==4})==ft and not any(code in [3,5,6,7] for t,code in la) and not any(code in [3,5,6,7] for t,code in fa)\r\n                                                                                                                                                                                                                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\nAssertionError\r\n\r\n\r\n"
+  },
+  "actual_readonly_diagnostic": {
+    "failed_guard_source_sha256": "14d2a88e8787f8b3a4fd5e8ff8aa256329ecd68731cb6c617d2de8f4023ea289",
+    "expected_actual_funding_ns": [
+      1796976000001000000
+    ],
+    "normalizers": {
+      "L4": {
+        "code_counts": {
+          "1": 120,
+          "2": 2,
+          "3": 1,
+          "4": 1
+        },
+        "funding_ns": [
+          1796976000001000000
+        ],
+        "funding_mark_ns": [
+          1796976000001000000
+        ],
+        "codes3_and4_exact_payload_pairs": true,
+        "old_nonfunding_guard_accepts": false,
+        "no_daily_or_trade_actions": true
+      },
+      "FEWM": {
+        "code_counts": {
+          "1": 120,
+          "2": 2,
+          "3": 1,
+          "4": 1
+        },
+        "funding_ns": [
+          1796976000001000000
+        ],
+        "funding_mark_ns": [
+          1796976000001000000
+        ],
+        "codes3_and4_exact_payload_pairs": true,
+        "old_nonfunding_guard_accepts": false,
+        "no_daily_or_trade_actions": true
+      }
+    }
+  },
+  "root_cause": "Frozen original normalizer emits code3 mark and code4 funding with identical actual payload;new input-admission guard incorrectly forbade code3 as if daily/trade. Actual settlement ns was already correct.",
+  "repair_scope": "Only unbound current input-admission guard;accept exact code3/4 pairs at actual captured ns,still reject daily/trade codes5/6/7;all nine monetary kernels unchanged",
+  "initial_failed_source": "research/experiments/20261212T074223Z/capture_LF_inputs_initial_failed.py.txt",
+  "fixed_source_sha256": "ce4f4db29e012e59be3b882c604979257696fc7983f744258dac533572685b05",
+  "no_strategy_reserve_model_account_or_GET_in_diagnostic": true,
+  "original_failed_command_receipt_retained": "command_receipts/capture_inputs.json",
+  "successful_resume_required_before_any_reserve": true
+}

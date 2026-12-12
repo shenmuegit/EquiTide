@@ -1,0 +1,63 @@
+"""Prepare minimal saved-evidence diagnostics and real-input median admission."""
+from pathlib import Path
+import ast,json,hashlib,re
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261212T074223Z';P=ROOT/'research/experiments/20261212T054654Z';F=ROOT/'.git/automation_proofs'
+def rot(s):return s.replace('20261212T054654Z','__CURRENT__').replace('20261212T033922Z','20261212T054654Z').replace('__CURRENT__','20261212T074223Z')
+ZERO={'SMA':0,'candidate':0,'l4h02':0,'fewm':0};CUR={'SMA':0,'candidate':0,'l4h02':6,'fewm':6}
+files={'seal':'seal_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','monitor':'monitor_procedure.py.txt','postrelease':'postrelease_procedure.py.txt','final_integrity':'final_integrity_procedure.py.txt','cleanup':'cleanup_procedure.py.txt','previous_round_full_NAV_review':'previous_round_full_NAV_alias_review_procedure.py.txt','data_hashes':'data_hashes_procedure.py.txt','admission':'admission.py.txt','confirmation_path':'confirmation_path_procedure.py.txt','median_fastroc_activation':'ratio_fastroc_activation_procedure.py.txt','same_horizon':'same_horizon_ratio_comparison_procedure.py.txt','median_effectiveness':'funding_ratio_effectiveness_procedure.py.txt'}
+for k,n in files.items():
+ s=rot((P/n).read_text()).replace('ETH_FUNDING_BUDGET_RATIOS','ETH_FUNDING_MEDIAN_COUNTS').replace('ETH_ratio_fastroc','ETH_median_fastroc')
+ if k=='admission':
+  s=s.replace("{'W':.00625,'K':4}","{'W':2,'K':4}").replace('for ratio in [.00625,.0075,.00875]:','for ratio in [.0075]:').replace('len(real_ratio_cases)==3','len(real_ratio_cases)==1')
+  s=s.replace("lf['actual_funding_records_per_account']==0 and lf['actual_funding_timestamps_ns']==[]","lf['actual_funding_records_per_account']==6 and lf['actual_funding_timestamps_ns']==[1796976000001000000]").replace("['source_count']==54","['source_count']==55").replace('all4_original_marks_only_realSMA93_and_54_first_sources_prebound','ownSMA_Cmarks_LFactualFunding_realSMA93_and_55_first_sources_prebound')
+  block="""
+# Unchanged actual median_funding on real archived past-settlement fixtures;no policy/NAV simulation.
+median_node=next(n for n in funcs(R/'engine_extended.py') if n.name=='median_funding');menv={'D':D,'HOUR':60*60*10**9};exec(compile(ast.Module(body=[median_node],type_ignores=[]),'<unchanged actual median_funding>','exec'),menv);mature_cases=[]
+for decision in arc['scenes']['1']['decisions']:
+ ff=decision['policy_audit']['funding_filter'];saved=ff.get('selected_settlements',[])
+ if len(saved)<4:continue
+ sn=int(ff['signal_available_ts_ns']);events=[{'settlement_ts':int(e['settlement_ts_ns']),'available_ts':int(e['available_ts_ns']),'realized_rate':D(e['realized_rate']),'source_index':e['source_index']} for e in saved]
+ assert len({e['settlement_ts'] for e in events})==len(events)
+ for M in [2,3,4]:
+  got=menv['median_funding'](events,sn,M,36);eligible=sorted((e for e in events if 3600*10**9<=sn-e['settlement_ts']<=36*3600*10**9 and e['available_ts']<=sn),key=lambda e:e['settlement_ts'],reverse=True);chosen=eligible[:M];assert len(chosen)==M
+  rates=sorted(e['realized_rate'] for e in chosen);expected=rates[M//2] if M%2 else (rates[M//2-1]+rates[M//2])/D(2);assert got['events']==chosen and got['median_rate']==expected and got['count']==M
+  assert menv['median_funding'](events[:1],sn,M,36) is None
+  mature_cases.append({'M':M,'signal_available_ns':sn,'actual_selected_settlement_ns':[e['settlement_ts'] for e in got['events']],'actual_rates':[str(e['realized_rate']) for e in got['events']],'active_median':str(got['median_rate']),'independent_median':str(expected),'missing_actual_subset_blocks':True,'all_actual_eligible_ages1_to36h':True})
+ if len(mature_cases)>=18:break
+assert len(mature_cases)==18 and {z['M'] for z in mature_cases}=={2,3,4}
+"""
+  needle="lf=rd(R/'prebound_LF_input_verification.json');cp="
+  assert needle in s;s=s.replace(needle,block+'\n'+needle)
+  s=s.replace("'actual_carry_cap_interval_ratio_cases':cases","'active_actual_mature_count_fixture_cases':mature_cases,'actual_carry_cap_interval_ratio_cases':cases")
+  s=s.replace('all4_original_marks_only','SMA_Cmarks_LFfundingOnly').replace('54_first_sources','55_first_sources')
+ if k=='confirmation_path':
+  s=s.replace("'entry_funding_volatility_ratio','entry_funding_budget_volatility_window_days','lookback_days'","'entry_funding_volatility_ratio','entry_funding_budget_volatility_window_days','entry_funding_settlement_count','lookback_days'")
+  s=s.replace("q['entry_funding_volatility_ratio']==c['W']","q['entry_funding_volatility_ratio']==.0075").replace("q['entry_funding_settlement_count']==4","q['entry_funding_settlement_count']==c['W']").replace("D(str(c['W']))","D('.0075')").replace('ETH_funding_budget_ratio','ETH_mature_funding_count')
+ if k=='median_fastroc_activation':
+  s=s.replace("q['entry_funding_volatility_ratio']==c['W']","q['entry_funding_volatility_ratio']==.0075 and q['entry_funding_settlement_count']==c['W']").replace("D(ff['budget_ratio'])==D(str(c['W']))","D(ff['budget_ratio'])==D('.0075') and ff.get('settlement_count') in [None,c['W']]")
+  s=s.replace('ratio_fastroc_activation','median_fastroc_activation').replace('W_ETH_funding_budget_ratio','W_ETH_mature_funding_count')
+  s=s.replace('recorded_sigmas=[];recorded_funding_flags=[];','recorded_sigmas=[];recorded_medians=[];recorded_funding_flags=[];')
+  s=s.replace("recorded_sigmas.append(str(ff['budget_sigma_daily']));","recorded_sigmas.append(str(ff['budget_sigma_daily']));recorded_medians.append(ff.get('median_realized_rate'));")
+  s=s.replace("'recorded_budget_sigma_path_sha256':","'recorded_actual_median_path_sha256':hashlib.sha256(json.dumps(recorded_medians,separators=(',',':')).encode()).hexdigest(),'recorded_budget_sigma_path_sha256':")
+ if k=='same_horizon':
+  s=s.replace("z['W']==.0075","z['W']==4").replace("diff=={'entry_funding_volatility_ratio'}","diff=={'entry_funding_settlement_count'}").replace('same_horizon_ratio_comparison','same_horizon_median_comparison').replace('middle-funding-ratio','M4-mature-count').replace('middle_funding_ratio','M4_mature_count').replace('ETH_funding_budget_ratio','ETH_mature_funding_count')
+  old="d={m:c['scenes'][k][m]-old['scenes'][k][m] for m in ['net_return_pct','max_drawdown_pct','sharpe_365','calmar']};signs=[d['net_return_pct'],-d['max_drawdown_pct'],d['sharpe_365'],d['calmar']]"
+  new="d={m:c['scenes'][k][m]-old['scenes'][k][m] if c['scenes'][k][m] is not None and old['scenes'][k][m] is not None else None for m in ['net_return_pct','max_drawdown_pct','sharpe_365','calmar']};signs=[d['net_return_pct'],-d['max_drawdown_pct'],d['sharpe_365'],d['calmar']] if all(v is not None for v in d.values()) else []"
+  assert old in s;s=s.replace(old,new).replace("'strict_four_metric_improvement':all(z>=-1e-10 for z in signs)","'undefined_metric_deltas':[m for m,v in d.items() if v is None],'strict_four_metric_improvement':bool(signs) and all(z>=-1e-10 for z in signs)")
+ if k=='median_effectiveness':
+  s=s.replace('ratio_fastroc_activation','median_fastroc_activation').replace('funding_ratio_effectiveness','funding_median_effectiveness').replace('W_ETH_funding_budget_ratio','W_ETH_mature_funding_count').replace('==.0075','==4').replace("'funding_ratio'","'mature_count'").replace('old_ratio0075_fingerprint','old_M4_fingerprint').replace('funding-ratio nodes','mature-count nodes').replace('actual R.0075 control','actual M4 control')
+  s=s.replace("'recorded_budget_sigma_path_changed':","'recorded_actual_median_path_changed':z['recorded_actual_median_path_sha256']!=old['recorded_actual_median_path_sha256'],'recorded_budget_sigma_path_changed':")
+  s=s.replace("'recorded_sigma_changed_cost_rows':","'recorded_median_changed_cost_rows':sum(z['recorded_actual_median_path_changed'] for z in rows),'recorded_sigma_changed_cost_rows':")
+ if k in ['seal','final_integrity']:
+  s=s.replace("aw['current_funding_records_by_account']=="+repr(ZERO)+" and len(aw['current_own_funding_cashflows'])==0","aw['current_funding_records_by_account']=="+repr(CUR)+" and len(aw['current_own_funding_cashflows'])==12")
+  s=s.replace("['source_count']==54","['source_count']==55").replace("'current_first_sources':54","'current_first_sources':55").replace('ratio_fastroc_activation_diagnostic','median_fastroc_activation_diagnostic').replace('joint_ETH_ratio_fastroc_attempts','joint_ETH_median_fastroc_attempts')
+ if k=='final_integrity':s=s.replace("['elapsed_minutes']==52209","['elapsed_minutes']==52329")
+ if k=='publish':s=s.replace('research: test ETH carry budget ratio and ROC','research: test ETH mature funding counts and ROC')
+ ast.parse(s);out=F/(R.name+'_'+k+'.py');assert not out.exists();out.write_text(s)
+prior=[]
+for p in sorted((ROOT/'research/automation/publication_receipts').glob(P.name+'*')):
+ raw=p.read_bytes();raw.decode();prior.append({'path':str(p.relative_to(ROOT)),'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw),'complete_read':True})
+(R/'prior_publication_receipts_read.json').write_text(json.dumps({'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'files':prior,'prior_failures_not_relabelled_as_current':True},ensure_ascii=False,indent=2)+'\n')
+(R/'administrative_source_preparation.py.txt').write_bytes(Path(__file__).read_bytes())
+print('Prepared M2/3/4xROC admission/diagnostics;9 unchanged money kernels,real LF6each/current55 sources;0calculations',flush=True)
