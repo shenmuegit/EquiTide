@@ -1,0 +1,19 @@
+"""Saved-only recovery of one inherited historical guard; no model/account replay."""
+import ast,hashlib,json,sys
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261212T154524Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');d=rd(F/(R.name+'.json'));b=rd(R/'code_binding_before_evaluation.json');folder=R/'post_evaluation_admin_recovery';original=R/'collect.py';s=original.read_text()
+assert rd(folder/'root_cause_red.json')['passed'] and not rd(R/'command_receipts/collect.json')['passed'] and sha(original)==b['source_sha256'][str(original.relative_to(ROOT))]
+assert all(sha(ROOT/p)==h for p,h in b['source_sha256'].items()) and sha(R/'report.json')==d['first_financial_report_sha256'] and sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256']
+old="assert len(flows)==0";new="assert all(z['actual_settlement_ns']!=ns1016 for z in flows)";assert s.count(old)==1;fixed=s.replace(old,new);t0=ast.parse(s);t1=ast.parse(fixed);changed=[(a,c) for a,c in zip(t0.body,t1.body) if ast.dump(a,include_attributes=False)!=ast.dump(c,include_attributes=False)];assert len(changed)==1 and all(isinstance(x,ast.Assert) for x in changed[0])
+flows=[{'account':a,'actual_settlement_ns':z['timestamp_ns']} for a in ['l4h02','fewm'] for z in rd(R/(a+'_verification.json'))['independent_funding_cashflows']];assert len(flows)==12
+prior=rd(R/'prior_Dec10_16_first_GET_provenance.json');oldns=prior['events'][0]['actual_timestamp_ns'][0];assert oldns==1796918400001000000
+guard=compile(ast.Module(body=[changed[0][1]],type_ignores=[]),'<historical Dec10_16 duplicate guard fixed>','exec');exec(guard,{'flows':flows,'ns1016':oldns})
+try:exec(guard,{'flows':flows+[{'account':'l4h02','actual_settlement_ns':oldns}],'ns1016':oldns})
+except AssertionError:repeated_old_rejected=True
+else:repeated_old_rejected=False
+assert repeated_old_rejected
+dest=folder/'collect_corrected.py.txt';assert not dest.exists();dest.write_text(fixed);put(folder/'guard_green.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'one_AST_assertion_changed':True,'all_other_collector_statements_identical':True,'actual_current12_rows_accepted':True,'injected_record_of_actual_old_Dec10_16_rejected':True,'original_42_bound_sources_unchanged':True,'new_financial_or_account_executions':0});(R/'collect_recovery_procedure.py.txt').write_bytes(Path(__file__).read_bytes());sys.path.insert(0,str(R));exec(compile(fixed,str(dest),'exec'),{'__name__':'__main__','__file__':str(original)})
+assert all(sha(ROOT/p)==h for p,h in b['source_sha256'].items()) and sha(R/'report.json')==d['first_financial_report_sha256'] and sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256']
+put(R/'readonly_collect_recovery_verification.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'original_failed_receipt':str((R/'command_receipts/collect.json').relative_to(ROOT)),'original_source_sha256':sha(original),'executed_corrected_source':str(dest.relative_to(ROOT)),'executed_corrected_source_sha256':sha(dest),'one_historical_guard_scope_fix_only':True,'all42_bound_original_sources_and_first_financial_SMA_reports_unchanged':True,'actual_next_public_GET_executed_only_now_after_original_failure_before_GET':True,'new_strategy_or_account_executions':0,'saved_proof_checks_may_repeat_no_window_replay':True})
+print('PASS recovered saved-only collect;current LF12 accepted,old Dec10_16 still forbidden;42 sources and first reports unchanged;0 model/account replays',flush=True)

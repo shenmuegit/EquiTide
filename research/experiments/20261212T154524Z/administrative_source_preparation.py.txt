@@ -1,0 +1,30 @@
+"""Prepare small administrative checks; preserve all nine monetary modules."""
+from pathlib import Path
+import ast,json,re,hashlib
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261212T154524Z';P=ROOT/'research/experiments/20261212T134723Z';F=ROOT/'.git/automation_proofs'
+def rot(s):return s.replace('20261212T134723Z','__CURRENT__').replace('20261212T114954Z','20261212T134723Z').replace('__CURRENT__','20261212T154524Z')
+files={'seal':'seal_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','monitor':'monitor_procedure.py.txt','postrelease':'postrelease_procedure.py.txt','final_integrity':'final_integrity_procedure.py.txt','cleanup':'cleanup_procedure.py.txt','previous_round_full_NAV_review':'previous_round_full_NAV_alias_review_procedure.py.txt','data_hashes':'data_hashes_procedure.py.txt','admission':'admission.py.txt','confirmation_path':'confirmation_path_procedure.py.txt','primary_activation':'primary_hurdle_fastroc_activation_procedure.py.txt','same_horizon':'same_horizon_primaryH_comparison_procedure.py.txt','primary_effectiveness':'primary_hurdle_effectiveness_procedure.py.txt'}
+for key,name in files.items():
+ s=rot((P/name).read_text())
+ if key=='admission':
+  s=s.replace("{'W':.022,'K':4}","{'W':.0175,'K':2}").replace('for H in [.02,.021,.022,.0225]:','for H in [.015,.0175,.02]:').replace('hysteresis_checked==1564','hysteresis_checked==1173').replace('for L in [3,4,5]:','for L in [1,2,3]:')
+  s=s.replace("lf['actual_funding_records_per_account']==0","lf['actual_funding_records_per_account']==6").replace("lf['actual_funding_timestamps_ns']==[]","lf['actual_funding_timestamps_ns']==[1797004800001000000]").replace("['source_count']==55","['source_count']==56").replace('all4_original_marks_realSMA93_and_55_first_sources_prebound','all4_original_inputs_realSMA93_and_56_first_sources_prebound')
+ if key in ['seal','final_integrity']:
+  s,n=re.subn(r"(aw\['current_funding_records_by_account'\]\s*==\s*)\{[^}]+\}",lambda m:m[1]+"{'SMA':0,'candidate':0,'l4h02':6,'fewm':6}",s);assert n==1,(key,n)
+  s,n=re.subn(r"(len\(aw\['current_own_funding_cashflows'\]\)\s*==\s*)0",lambda m:m[1]+"12",s);assert n==1,(key,n)
+  s=s.replace("['source_count']==55","['source_count']==56").replace("['source_count'] == 55","['source_count'] == 56").replace("'current_first_sources':55","'current_first_sources':56").replace("'current_first_sources': 55","'current_first_sources': 56").replace('joint_ETH_upperH_shortROC_M5age60_attempts','joint_ETH_lowH_ROC1_2_3_M5age60_attempts')
+ if key=='seal':
+  needle="for n in ['current_Dec11_08_first_GET_preservation.json'"
+  assert needle in s;s=s.replace(needle,"for n in ['current_Dec11_16_first_GET_preservation.json','current_Dec11_16_funding_book_verification.json','current_Dec11_08_first_GET_preservation.json'")
+ if key=='publish':s=s.replace('research: test upper entry hurdles and shorter ROC','research: test one-to-three-day reversal thresholds')
+ if key in ['same_horizon','primary_effectiveness']:
+  s=s.replace('new H.02/L3','new H.02/L1,L2').replace('newH.02/L3','newH.02/L1,L2')
+ ast.parse(s);out=F/(R.name+'_'+key+'.py');assert not out.exists();out.write_text(s)
+prior=[]
+for p in sorted((ROOT/'research/automation/publication_receipts').glob(P.name+'*')):
+ raw=p.read_bytes();raw.decode();prior.append({'path':str(p.relative_to(ROOT)),'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw),'complete_read':True})
+(R/'prior_publication_receipts_read.json').write_text(json.dumps({'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'files':prior,'prior_failures_not_relabelled_as_current':True},ensure_ascii=False,indent=2)+'\n')
+(R/'admission_fixture_scope.json').write_text(json.dumps({'passed':True,'before_ANY_current_reserve':True,'actual_H_E_checks':1173,'H_axis':[.015,.0175,.02],'fast_ROC_axis':[1,2,3],'four_carry_cap_cases_are_arithmetic_boundary_examples_not_observed_market_events':True,'six_M5_cases_use_full_real_1273_row_funding_table':True,'no_returns_or_account_advances':True},ensure_ascii=False,indent=2)+'\n')
+(R/'administrative_source_preparation.py.txt').write_bytes(Path(__file__).read_bytes())
+print('Prepared14 administrative checks;ROC1/2/3 and3H actual primitives;LF16 own funding6each,56sources;0 financial/account executions',flush=True)

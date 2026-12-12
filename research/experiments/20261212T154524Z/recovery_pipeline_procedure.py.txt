@@ -1,0 +1,12 @@
+"""Finish readonly phases after preserved collect failure under the original FLOCK."""
+import json,os,subprocess,sys
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261212T154524Z';F=ROOT/'.git/automation_proofs';PY='/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python';master=F/(R.name+'.json');rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');now=lambda:datetime.now(timezone.utc).isoformat();env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1','OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'}
+(R/'recovery_pipeline_procedure.py.txt').write_bytes(Path(__file__).read_bytes())
+for stage in sys.argv[1:]:
+ d=rd(master);assert any('FLOCK' in x and str(d['broker_pid']) in x.split() for x in Path('/proc/locks').read_text().splitlines());at=now();custom=stage in ['collect_recovery','checks_recovery'];cmd=[PY,'-B',str(F/(R.name+'_'+stage+'.py'))] if custom else [PY,'-B',str(R/'commands.py'),stage];z=subprocess.run(cmd,cwd=ROOT,env=env,capture_output=True,text=True)
+ if custom:
+  dest=R/'command_receipts'/(stage+'.json');assert not dest.exists();log=R/'command_receipts'/(stage+'_0.log');log.write_text(z.stdout+z.stderr);row={'command':cmd,'cwd':str(ROOT),'started_utc':at,'finished_utc':now(),'exit_code':z.returncode,'log':str(log.relative_to(ROOT))};put(dest,{'phase':stage,'commands':[row],'passed':z.returncode==0,'preserved_original_collect_failure':'command_receipts/collect.json'})
+ d=rd(master);d['commands'].append({'stage':stage,'command':cmd,'cwd':str(ROOT),'started_utc':at,'finished_utc':now(),'exit_code':z.returncode,'stdout':z.stdout,'stderr':z.stderr});put(master,d);print(z.stdout+z.stderr,flush=True);assert any('FLOCK' in x and str(d['broker_pid']) in x.split() for x in Path('/proc/locks').read_text().splitlines())
+ if z.returncode:raise SystemExit(z.returncode)

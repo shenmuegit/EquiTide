@@ -1,0 +1,28 @@
+"""Resolve declared unsupported H before any reservation; never change the financial kernel."""
+from pathlib import Path
+import ast,json,hashlib
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261212T154524Z';F=ROOT/'.git/automation_proofs'
+rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+assert not (R/'plan.json').exists() and not(R/'reserve_batches').exists() and not(R/'report.json').exists()
+old={'ETH_PRIMARY_HURDLES':[.015,.0175,.02],'ETH_FAST_ROC_DAYS':[1,2,3]};new={'ETH_PRIMARY_HURDLES':[.0175,.018,.02],'ETH_FAST_ROC_DAYS':[1,2,3]}
+folder=R/'pre_reserve_definition_notes';folder.mkdir()
+for name in ['round_work_plan.json','batch_admission_plan.json','ETH_median_fastroc_domain_verification.json','source_adaptation.json','signal_inventory.py','freeze_signal.py','signal_units.py','execution_plan.md']:
+ (folder/(name+'.initial.txt')).write_bytes((R/name).read_bytes())
+def assign(s,name,v):
+ n=next(n for n in ast.parse(s).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id==name for t in n.targets));return s.replace(ast.get_source_segment(s,n.value),repr(v),1)
+f=R/'signal_inventory.py';f.write_text(assign(f.read_text(),'axes',new))
+f=R/'freeze_signal.py';s=f.read_text();n=next(n for n in ast.parse(s).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='rules' for t in n.targets));rules=ast.literal_eval(n.value);rules['signal']=rules['signal'].replace('H[.015,.0175,.02]','H[.0175,.018,.02]').replace('1.5%/1.75%/2%','1.75%/1.8%/2%');s=assign(s,'rules',rules);f.write_text(s)
+f=R/'signal_units.py';s=f.read_text();assert repr(old) in s;s=s.replace(repr(old),repr(new)).replace('allowed=[.015,.0175,.02]','allowed=[.0175,.018,.02]').replace('for v in [.0125,.015,.0175,.02,.0225]','for v in [.015,.0175,.018,.02,.0225]');f.write_text(s)
+for name in ['round_work_plan.json','batch_admission_plan.json']:
+ x=rd(R/name);x['axes']=new;x['hypothesis']=rules['signal'];x['pre_reserve_domain_refinement']='Replace unsupported H.015 with H.018 before any reserve/evaluation;representative .0175/L2 unchanged';put(R/name,x)
+x=rd(R/'ETH_median_fastroc_domain_verification.json');x['primary_hurdle_axis']=new['ETH_PRIMARY_HURDLES'];x['unsupported_initial_H015_removed_before_any_evaluation']=True;put(R/'ETH_median_fastroc_domain_verification.json',x)
+x=rd(R/'source_adaptation.json');x['two_independent_ETH_axes']=new;put(R/'source_adaptation.json',x)
+x=rd(R/'admission_fixture_scope.json');x['H_axis']=new['ETH_PRIMARY_HURDLES'];put(R/'admission_fixture_scope.json',x)
+f=F/(R.name+'_admission.py');s=f.read_text();assert 'for H in [.015,.0175,.02]:' in s;s=s.replace('for H in [.015,.0175,.02]:','for H in [.0175,.018,.02]:');ast.parse(s);f.write_text(s)
+f=R/'execution_plan.md';f.write_text(f.read_text().replace('H.015/.0175/.02','H.0175/.018/.02'))
+for p in R.glob('*.py'):ast.parse(p.read_text())
+p=ROOT/'research/experiments/20261212T134723Z';names=['audit_incremental.py','engine.py','core391_tail_safe.py','audit_helpers_complete.py','audit_native.py','portfolio.py','observe_fewm.py','market.py','engine_extended.py'];assert all(sha(R/n)==sha(p/n) for n in names)
+put(R/'pre_reserve_domain_refinement.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'initial_axes':old,'final_axes':new,'representative_unchanged':{'W':.0175,'K':2},'reason':'Existing unchanged ETH engine domain starts at H.0175 and explicitly admits .018;avoid introducing a financial-kernel guard change. No result was seen and no reservation/backtest/account execution occurred.','source_of_constraint':'engine_extended.py:base_decide','source_sha256':sha(R/'engine_extended.py'),'nine_monetary_modules_byte_exact':True,'initial_declaration_preserved':str(folder.relative_to(ROOT)),'financial_or_account_executions':0})
+(R/'domain_refinement_procedure.py.txt').write_bytes(Path(__file__).read_bytes())
+print('PASS H.015 unsupported declaration replaced with H.018 before ANY reserve;final H.0175/.018/.02 x ROC1/2/3;rep.0175/2 and9moneykernels unchanged;0calculations',flush=True)
