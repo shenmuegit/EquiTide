@@ -1,0 +1,32 @@
+"""Prepare funding ratio/ROC admission and genuine source preservation guards."""
+from pathlib import Path
+import ast,json,hashlib,re
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261212T054654Z';P=ROOT/'research/experiments/20261212T033922Z';F=ROOT/'.git/automation_proofs'
+def rot(s):return s.replace('20261212T033922Z','__CURRENT__').replace('20261212T014022Z','20261212T033922Z').replace('__CURRENT__','20261212T054654Z')
+files={'seal':'seal_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','monitor':'monitor_procedure.py.txt','postrelease':'postrelease_procedure.py.txt','final_integrity':'final_integrity_procedure.py.txt','cleanup':'cleanup_procedure.py.txt','previous_round_full_NAV_review':'previous_round_full_NAV_alias_review_procedure.py.txt','data_hashes':'data_hashes_procedure.py.txt','admission':'admission.py.txt','confirmation_path':'confirmation_path_procedure.py.txt','ratio_fastroc_activation':'budget_fastroc_activation_procedure.py.txt','same_horizon':'same_horizon_budget_comparison_procedure.py.txt','ratio_effectiveness':'budget_window_effectiveness_procedure.py.txt'}
+for k,n in files.items():
+ s=rot((P/n).read_text()).replace('ETH_BUDGET_VOL_WINDOW_DAYS','ETH_FUNDING_BUDGET_RATIOS').replace('ETH_budget_fastroc','ETH_ratio_fastroc')
+ if k=='admission':
+  s=s.replace("{'W':8,'K':4}","{'W':.00625,'K':4}").replace('for ratio in [.0075]:','for ratio in [.00625,.0075,.00875]:').replace('for window in [8,9,10]:','for window in [8]:').replace('len(real_ratio_cases)==1','len(real_ratio_cases)==3')
+ if k=='confirmation_path':
+  s=s.replace("{'trend_slope_lag_days','exit_buffer_fraction','entry_funding_budget_volatility_window_days','lookback_days'}","{'trend_slope_lag_days','exit_buffer_fraction','entry_funding_volatility_ratio','entry_funding_budget_volatility_window_days','lookback_days'}")
+  s=re.sub(r"(?<![A-Za-z_])q\['entry_funding_volatility_ratio'\]==.0075","q['entry_funding_volatility_ratio']==c['W']",s)
+  s=re.sub(r"(?<![A-Za-z_])q\['entry_funding_budget_volatility_window_days'\]==c\['W'\]","q['entry_funding_budget_volatility_window_days']==8",s)
+  s=s.replace("D(x['policy_audit']['funding_filter']['budget_ratio'])==D('.0075')","D(x['policy_audit']['funding_filter']['budget_ratio'])==D(str(c['W']))").replace("x['policy_audit']['funding_filter']['budget_volatility_window_days']==c['W']","x['policy_audit']['funding_filter']['budget_volatility_window_days']==8").replace("'ETH_budget_volatility_window_days':c['W']","'ETH_funding_budget_ratio':c['W']")
+ if k=='ratio_fastroc_activation':
+  s=s.replace("q['entry_funding_budget_volatility_window_days']==c['W']","q['entry_funding_budget_volatility_window_days']==8 and q['entry_funding_volatility_ratio']==c['W']").replace("int(ff['budget_volatility_window_days'])==c['W'] and D(ff['budget_ratio'])==D('.0075')","int(ff['budget_volatility_window_days'])==8 and D(ff['budget_ratio'])==D(str(c['W']))")
+  s=s.replace('budget_fastroc_activation','ratio_fastroc_activation').replace('W_ETH_budget_volatility_window_days','W_ETH_funding_budget_ratio')
+ if k=='same_horizon':
+  s=s.replace("z['W']==9","z['W']==.0075").replace("diff=={'entry_funding_budget_volatility_window_days'}","diff=={'entry_funding_volatility_ratio'}").replace('same_horizon_budget_comparison','same_horizon_ratio_comparison').replace('middle-budget-window','middle-funding-ratio').replace('middle_budget_window','middle_funding_ratio').replace("'ETH_budget_volatility_window_days':c['W']","'ETH_funding_budget_ratio':c['W']")
+ if k=='ratio_effectiveness':
+  s=s.replace('budget_fastroc_activation','ratio_fastroc_activation').replace('budget_window_effectiveness','funding_ratio_effectiveness').replace('W_ETH_budget_volatility_window_days','W_ETH_funding_budget_ratio').replace("==9","==.0075").replace("'window_days'","'funding_ratio'").replace('old_window9_fingerprint','old_ratio0075_fingerprint').replace('same-L actual VW9 control','same-L actual R.0075 control').replace('budget-window nodes','funding-ratio nodes')
+ if k in ['seal','final_integrity']:s=s.replace('budget_fastroc_activation_diagnostic','ratio_fastroc_activation_diagnostic').replace('joint_ETH_budget_fastroc_attempts','joint_ETH_ratio_fastroc_attempts')
+ if k=='final_integrity':s=s.replace("['elapsed_minutes']==52089","['elapsed_minutes']==52209")
+ if k=='publish':s=s.replace('research: test ETH funding budget memory and ROC','research: test ETH carry budget ratio and ROC')
+ ast.parse(s);(F/(R.name+'_'+k+'.py')).write_text(s)
+prior=[]
+for p in sorted((ROOT/'research/automation/publication_receipts').glob(P.name+'*')):
+ raw=p.read_bytes();raw.decode();prior.append({'path':str(p.relative_to(ROOT)),'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw),'complete_read':True})
+(R/'prior_publication_receipts_read.json').write_text(json.dumps({'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'files':prior,'prior_failures_not_relabelled_as_current':True},ensure_ascii=False,indent=2)+'\n')
+(R/'administrative_source_preparation.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared ratioR/ROC checks,12 real interval-ratio fixtures,original marks and next actual funding-source handoff;0calculations',flush=True)

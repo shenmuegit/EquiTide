@@ -1,0 +1,1 @@
+固定cwd/main/原分支FLOCK。全登记/结论/初始16→资金费预算R.00625/.0075/.00875×ROC4/5/6，代表.00625/4，VW8/lag5/exit.00875其余固定→54最早源/真实93exact92/每账户新分钟state/report原核在ANYreserve前绑定→逐项reserve/evaluate/audit/exports/finish一次→原四账户各一次mark及独审→全正负/登记/完整性/只读路径与实际过滤诊断/图QA/无损压缩/中文报告/次轮08实际资金费源保存不提前入账→同锁系统python3两monitor→封存/main非强制push/共享6/释放/清理。实际argv/UTC/退出码见command_receipts和reproduction_commands；不重跑已完成配置或窗口。
