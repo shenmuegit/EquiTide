@@ -1,0 +1,1 @@
+完整登记/结论/初始16→ANYreserve前采用历史旧结算guard修复、按实际当前四账户零费更新→H.018/.019/.02×ROC4/5/6九格，代表.019/5；固定M5age60/R.0075/VW8/lag5/exit.00875其余参数→精确旧配置/组件只读→56最早源/真实SPOT93exact92/各自新分钟state/report原核绑定→1173真实H/E例+ROC4/5/6真实闭合价格+全表M5/旧结算重复拒绝→新具体配置分别reserve/evaluate/audit/exports/finish一次→四原账户各一次mark，不重复任何此前16资金费/日决策→全正负/归档/下一窗口真实GET/图QA/无损压缩/中文报告→同锁monitor/main非强制push/共享6/释放/清理。

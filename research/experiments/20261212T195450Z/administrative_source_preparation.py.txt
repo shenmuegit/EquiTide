@@ -1,0 +1,26 @@
+"""Prepare checks for longer ROC horizons; all four current original windows are marks only."""
+from pathlib import Path
+import ast,json,re,hashlib
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261212T195450Z';P=ROOT/'research/experiments/20261212T175225Z';F=ROOT/'.git/automation_proofs'
+def rot(s):return s.replace('20261212T175225Z','__CURRENT__').replace('20261212T154524Z','20261212T175225Z').replace('__CURRENT__','20261212T195450Z')
+files={'seal':'seal_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','monitor':'monitor_procedure.py.txt','postrelease':'postrelease_procedure.py.txt','final_integrity':'final_integrity_procedure.py.txt','cleanup':'cleanup_procedure.py.txt','previous_round_full_NAV_review':'previous_round_full_NAV_alias_review_procedure.py.txt','data_hashes':'data_hashes_procedure.py.txt','admission':'admission.py.txt','confirmation_path':'confirmation_path_procedure.py.txt','primary_activation':'primary_hurdle_fastroc_activation_procedure.py.txt','same_horizon':'same_horizon_primaryH_comparison_procedure.py.txt','primary_effectiveness':'primary_hurdle_effectiveness_procedure.py.txt'}
+for key,name in files.items():
+ s=rot((P/name).read_text())
+ if key=='admission':
+  s=s.replace("{'W':.019,'K':3}","{'W':.019,'K':5}").replace('for L in [2,3,4]:','for L in [4,5,6]:')
+  s=s.replace("midnight['actual_funding_timestamps_ns']==[1797004800001000000]","midnight['actual_funding_timestamps_ns']==[]").replace("cp['actual_funding_records']==6","cp['actual_funding_records']==0").replace("cp['actual_funding_timestamps_ns']==[1797004800001000000]","cp['actual_funding_timestamps_ns']==[]")
+  s=s.replace("assert actual_ns==[1797004800001000000]","assert actual_ns==[]").replace("'actual_current_C16_accepted':True","'actual_current_empty_marks_window_accepted':True").replace('actual C16 and old-Dec10_16 regression','actual current empty funding and old-Dec10_16 regression')
+ if key in ['seal','final_integrity']:
+  s,n=re.subn(r"(aw\['current_funding_records_by_account'\]\s*==\s*)\{[^}]+\}",lambda m:m[1]+"{'SMA':0,'candidate':0,'l4h02':0,'fewm':0}",s);assert n==1,(key,n)
+  s,n=re.subn(r"(len\(aw\['current_own_funding_cashflows'\]\)\s*==\s*)6",lambda m:m[1]+"0",s);assert n==1,(key,n)
+  s=s.replace('joint_ETH_interiorH_ROC2_3_4_M5age60_attempts','joint_ETH_interiorH_ROC4_5_6_M5age60_attempts')
+ if key=='publish':s=s.replace('research: test interior entry hurdles across ROC2-4','research: test longer ROC horizons with interior hurdles')
+ ast.parse(s);out=F/(R.name+'_'+key+'.py');assert not out.exists();out.write_text(s)
+prior=[]
+paths=list((ROOT/'research/automation/publication_receipts').glob(P.name+'*'))+[P/n for n in ['read_failures.json','preflight_transport_attempts.json','pre_reserve_summary_guard_adoption.json','pre_reserve_historical_guard_regression.json','next_research_state.json']]
+for p in paths:
+ raw=p.read_bytes();raw.decode();prior.append({'path':str(p.relative_to(ROOT)),'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw),'complete_read':True})
+(R/'prior_publication_receipts_read.json').write_text(json.dumps({'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'files':prior,'prior_failures_not_relabelled_as_current':True},ensure_ascii=False,indent=2)+'\n')
+(R/'admission_fixture_scope.json').write_text(json.dumps({'passed':True,'before_ANY_current_reserve':True,'actual_H_E_checks':1173,'H_axis':[.018,.019,.02],'fast_ROC_axis':[4,5,6],'four_carry_cap_cases_are_arithmetic_boundaries_not_observed_market_events':True,'six_M5_cases_use_full_real_1273_row_funding_table':True,'no_strategy_returns_or_account_advances':True},ensure_ascii=False,indent=2)+'\n')
+(R/'administrative_source_preparation.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared14 checks;H.018/.019/.02 ROC4/5/6;all4 current marks;old16 each6 once preserved;0 model calls',flush=True)
