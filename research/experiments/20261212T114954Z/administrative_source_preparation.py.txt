@@ -1,0 +1,54 @@
+"""Prepare primaryH/ROC real-input admission and saved own-state diagnostics."""
+from pathlib import Path
+import ast,json,hashlib
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261212T114954Z';P=ROOT/'research/experiments/20261212T094752Z';T=ROOT/'research/experiments/20261212T074223Z';F=ROOT/'.git/automation_proofs'
+def rot(s):return s.replace('20261212T094752Z','__CURRENT__').replace('20261212T074223Z','20261212T094752Z').replace('__CURRENT__','20261212T114954Z')
+def rep(s,a,b):
+ assert a in s,a
+ return s.replace(a,b)
+OLD={'SMA':0,'candidate':6,'l4h02':0,'fewm':0};CUR=dict.fromkeys(OLD,0)
+files={'seal':'seal_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','monitor':'monitor_procedure.py.txt','postrelease':'postrelease_procedure.py.txt','final_integrity':'final_integrity_procedure.py.txt','cleanup':'cleanup_procedure.py.txt','previous_round_full_NAV_review':'previous_round_full_NAV_alias_review_procedure.py.txt','data_hashes':'data_hashes_procedure.py.txt','admission':'admission.py.txt','confirmation_path':'confirmation_path_procedure.py.txt','median_fastroc_activation':'median_fastroc_activation_procedure.py.txt','same_horizon':'same_horizon_median_comparison_procedure.py.txt','primary_effectiveness':'funding_median_effectiveness_procedure.py.txt'}
+for key,name in files.items():
+ s=rot((P/name).read_text()).replace('ETH_FUNDING_MEDIAN_COUNTS','ETH_PRIMARY_HURDLES')
+ if key=='admission':
+  s=s.replace("{'W':5,'K':5}","{'W':.0175,'K':5}")
+  s=s.replace("midnight['actual_funding_timestamps_ns']==[1796976000001000000]","midnight['actual_funding_timestamps_ns']==[]")
+  s=s.replace("cp['actual_funding_records']==6 and cp['actual_funding_timestamps_ns']==[1796976000001000000]","cp['actual_funding_records']==0 and cp['actual_funding_timestamps_ns']==[]")
+  s=s.replace("for M in [4,5,6]:","for M in [5]:").replace("len(mature_cases)>=18","len(mature_cases)>=6").replace("len(mature_cases)==18 and {z['M'] for z in mature_cases}=={4,5,6}","len(mature_cases)==6 and {z['M'] for z in mature_cases}=={5}")
+  s=s.replace("for H in [.02]:","for H in [.0175,.02,.0225]:").replace("hysteresis_checked==391","hysteresis_checked==1173")
+  s=s.replace('active_fixed_H_E_real_recorded_fixture','active_primary_H_grid_fixed_E_real_recorded_fixture').replace('ownSMA_LFmarks_CactualFunding','all4_original_marks').replace('current_C_funding_packet','current_C_marks_packet').replace('own Cfund6/LFmarks','all4 own original marks')
+ if key=='confirmation_path':
+  s=s.replace("q['return_hurdle']==q['long_entry_return_hurdle']==q['short_entry_return_hurdle']==.02","q['return_hurdle']==q['long_entry_return_hurdle']==q['short_entry_return_hurdle']==c['W']").replace("q['entry_funding_settlement_count']==c['W']","q['entry_funding_settlement_count']==5")
+  s=s.replace("'trend_slope_lag_days','exit_buffer_fraction'","'return_hurdle','long_entry_return_hurdle','short_entry_return_hurdle','trend_slope_lag_days','exit_buffer_fraction'")
+  s=s.replace('ETH_mature_funding_count','ETH_primary_entry_hurdle_fraction')
+ if key=='median_fastroc_activation':
+  s=s.replace("q['return_hurdle']==q['long_entry_return_hurdle']==q['short_entry_return_hurdle']==.02","q['return_hurdle']==q['long_entry_return_hurdle']==q['short_entry_return_hurdle']==c['W']").replace("q['entry_funding_settlement_count']==c['W']","q['entry_funding_settlement_count']==5")
+  s=s.replace("ff.get('settlement_count') in [None,c['W']]","ff.get('settlement_count') in [None,5]").replace("au['long_entry_return_hurdle']==au['short_entry_return_hurdle']==.02","au['long_entry_return_hurdle']==au['short_entry_return_hurdle']==c['W']").replace("H=Q('.02')","H=Q(str(c['W']))")
+  s=s.replace('W_ETH_mature_funding_count','W_ETH_primary_entry_hurdle_fraction').replace('median_fastroc_activation','primary_hurdle_fastroc_activation')
+  s=s.replace('recorded_sigmas=[];recorded_medians=[];','recorded_sigmas=[];recorded_bases=[];recorded_medians=[];').replace("recorded_sigmas.append(str(ff['budget_sigma_daily']));","recorded_sigmas.append(str(ff['budget_sigma_daily']));recorded_bases.append(base);")
+  s=s.replace("'recorded_actual_median_path_sha256':","'recorded_base_desire_path_sha256':hashlib.sha256(json.dumps(recorded_bases,separators=(',',':')).encode()).hexdigest(),'recorded_actual_median_path_sha256':")
+ if key=='same_horizon':
+  s=(T/'same_horizon_median_comparison_procedure.py.txt').read_text().replace(T.name,R.name)
+  s=s.replace("z['W']==4","z['W']==.02").replace("assert diff=={'entry_funding_settlement_count'}","assert diff=={'return_hurdle','long_entry_return_hurdle','short_entry_return_hurdle'} and a['entry_funding_settlement_count']==b['entry_funding_settlement_count']==5 and a['entry_funding_max_age_hours']==b['entry_funding_max_age_hours']==60")
+  s=s.replace('ETH_mature_funding_count','ETH_primary_entry_hurdle_fraction').replace('M4_mature_count','H002_primary_hurdle').replace('M4-mature-count','H.02-M5age60').replace('same_horizon_median_comparison','same_horizon_primaryH_comparison')
+ if key=='primary_effectiveness':
+  s=(T/'funding_median_effectiveness_procedure.py.txt').read_text().replace(T.name,R.name)
+  s=s.replace('W_ETH_mature_funding_count','W_ETH_primary_entry_hurdle_fraction').replace("==4","==.02").replace("'mature_count'","'primary_entry_hurdle_fraction'").replace('old_M4_fingerprint','old_H002_fingerprint')
+  s=s.replace('median_fastroc_activation','primary_hurdle_fastroc_activation').replace('funding_median_effectiveness','primary_hurdle_effectiveness')
+  s=s.replace("'recorded_actual_median_path_changed':","'recorded_base_desire_path_changed':z['recorded_base_desire_path_sha256']!=old['recorded_base_desire_path_sha256'],'recorded_actual_median_path_changed':")
+  s=s.replace("'recorded_median_changed_cost_rows':","'recorded_base_desire_changed_cost_rows':sum(z['recorded_base_desire_path_changed'] for z in rows),'recorded_median_changed_cost_rows':")
+  s=s.replace('All new native mature-count nodes and same-L actual M4 control,recorded own features/state only;not new counterfactual simulation','New primaryH nodes versus same-L actualH.02 withfixedM5age60;recorded own states only,not counterfactual returns')
+ if key in ['seal','final_integrity']:
+  s=s.replace("aw['current_funding_records_by_account']=="+repr(OLD)+" and len(aw['current_own_funding_cashflows'])==6","aw['current_funding_records_by_account']=="+repr(CUR)+" and len(aw['current_own_funding_cashflows'])==0")
+  s=s.replace("'final_review_finalized'","'final_review'").replace("'failed_pre_reserve_administrative_writer_attempts': 1","'failed_pre_reserve_administrative_writer_attempts': 0").replace("'failed_saved_report_literal_wording_checks': 1","'failed_saved_report_literal_wording_checks': 0")
+  s=s.replace('median_fastroc_activation_diagnostic','primary_hurdle_fastroc_activation_diagnostic').replace('joint_ETH_median_age60_fastroc_attempts','joint_ETH_primaryH_M5age60_fastroc_attempts')
+ if key=='final_integrity':s=s.replace("['elapsed_minutes']==52569","['elapsed_minutes']==52689")
+ if key=='publish':s=s.replace('research: test longer mature funding counts at age60','research: test primary entry hurdles with fixed M5 age60')
+ ast.parse(s);out=F/(R.name+'_'+key+'.py');assert not out.exists();out.write_text(s)
+prior=[]
+for p in sorted((ROOT/'research/automation/publication_receipts').glob(P.name+'*')):
+ raw=p.read_bytes();raw.decode();prior.append({'path':str(p.relative_to(ROOT)),'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw),'complete_read':True})
+(R/'prior_publication_receipts_read.json').write_text(json.dumps({'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'files':prior,'prior_failures_not_relabelled_as_current':True},ensure_ascii=False,indent=2)+'\n')
+(R/'administrative_source_preparation.py.txt').write_bytes(Path(__file__).read_bytes())
+print('Prepared primaryH/ROC admission and saved diagnostics;M5age60fixed,all4marks;0calculations',flush=True)
