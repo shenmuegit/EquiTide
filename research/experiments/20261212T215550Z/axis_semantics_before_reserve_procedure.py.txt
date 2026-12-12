@@ -1,0 +1,23 @@
+"""Independent pre-reserve complete-spec check for exit-axis semantics and raw capital multipliers."""
+from pathlib import Path
+from datetime import datetime,timezone
+import copy,json,hashlib,sys
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261212T215550Z';sys.path.insert(0,str(ROOT/'research/automation'));import registry as reg
+rd=lambda p:json.loads(p.read_text());p=rd(R/'plan.json');assert not(R/'reserve_batches').exists() and p['representative_preset']=={'W':.019,'K':.0075};assert p['axes']=={'ETH_PRIMARY_HURDLES':[.018,.019,.02],'ETH_EXIT_BUFFER_FRACTIONS':[.00625,.0075,.00875]}
+def native_ok(row,sp):
+ q=sp['parameters'];assert q['lookback_days']==4 and q['exit_buffer_fraction']==row['K'] and q['return_hurdle']==q['long_entry_return_hurdle']==q['short_entry_return_hurdle']==row['W'];assert q['initial_capital_usdt']==15000 and q['fixed_entry_notional_usdt']==3500;assert row['K'] in [.00625,.0075,.00875]
+native=[r for r in p['native_grid'] if r['asset']=='ETH']
+for row in native:
+ sp=rd(ROOT/row['spec']);assert reg.fingerprint(sp)==row['fingerprint'];native_ok(row,sp)
+for row in p['grid']:
+ sp=rd(ROOT/row['spec']);assert reg.fingerprint(sp)==row['fingerprint'];assert [r['weight'] for r in sp['components']]==[1,1] and sp['parameters']['initial_capital_usdt']==18750;child=next(r for r in native if r['W']==row['W'] and r['K']==row['K']);assert sp['components'][1]['fingerprint']==child['fingerprint'] and row['NB']==875 and row['NE']==3500
+bad=copy.deepcopy(native[0]);bad['K']=4
+try:native_ok(bad,rd(ROOT/native[0]['spec']))
+except AssertionError:reject_old_days=True
+else:reject_old_days=False
+badweights=copy.deepcopy(rd(ROOT/p['grid'][0]['spec']));badweights['components'][0]['weight']=.5;badweights['components'][1]['weight']=.5
+try:assert [r['weight'] for r in badweights['components']]==[1,1]
+except AssertionError:reject_normalization=True
+else:reject_normalization=False
+assert reject_old_days and reject_normalization
+x={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'before_ANY_current_reserve':True,'all_actual_new_and_readonly_native_grid_cells':len(native),'all_parent_cells':len(p['grid']),'fixed_ROC4_K_is_exit_E_proved_from_complete_specs':True,'old_ROC_day_value_in_K_rejected':True,'normalized_half_weights_rejected':True,'raw_whole_bank_multipliers':[1,1],'capital':18750,'target_notional':4375,'financial_or_account_evaluations':0};(R/'axis_semantics_before_reserve.json').write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');(R/'axis_semantics_before_reserve_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps(x,ensure_ascii=False),flush=True)

@@ -1,0 +1,16 @@
+"""Isolate exit E with same actual H/ROC4 controls; saved results only, no new returns."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261212T215550Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();r=rd(R/'report.json');before=sha(R/'report.json');rows=[]
+for c in r['configs'].values():
+ if c['scope']!='parent':continue
+ old=next(z for z in r['all_current_grid'].values() if z['W']==c['W'] and z['K']==.00875)
+ n=next(z for z in r['all_current_native_grid'].values() if z['asset']=='ETH' and z['W']==c['W'] and z['K']==c['K']);o=next(z for z in r['all_current_native_grid'].values() if z['asset']=='ETH' and z['W']==c['W'] and z['K']==.00875)
+ a,b=rd(ROOT/n['spec'])['parameters'],rd(ROOT/o['spec'])['parameters'];diff={k for k in set(a)|set(b) if a.get(k)!=b.get(k) and k not in ['persistence','prior_370day_source_fingerprint']};assert diff==({'exit_buffer_fraction'} if c['K']!=.00875 else set());assert a['lookback_days']==b['lookback_days']==4 and a['return_hurdle']==b['return_hurdle']==c['W'] and a['exit_buffer_fraction']==c['K'] and b['exit_buffer_fraction']==.00875;assert rd(ROOT/c['spec'])['components'][0]==rd(ROOT/old['spec'])['components'][0]
+ costs=[]
+ for k in ['1','2','3']:
+  x,y=c['scenes'][k],old['scenes'][k];d={m:x[m]-y[m] if x[m] is not None and y[m] is not None else None for m in ['net_return_pct','max_drawdown_pct','sharpe_365','calmar']};signs=[d['net_return_pct'],-d['max_drawdown_pct'],d['sharpe_365'],d['calmar']];ok=all(v is not None for v in signs) and all(v>=-1e-10 for v in signs) and any(v>1e-10 for v in signs);costs.append({'cost':k,'new_metrics':{m:x[m] for m in d},'control_metrics':{m:y[m] for m in d},'deltas':d,'four_metric_weak_dominance_with_one_strict_improvement':ok,'full_NAV_hash_equal':x['NAV_sha256_f64le']==y['NAV_sha256_f64le'],'new_executions':x['executions'],'control_executions':y['executions']})
+ rows.append({'new_fingerprint':c['fingerprint'],'control_E00875_fingerprint':old['fingerprint'],'H':c['W'],'E':c['K'],'fixed_ROC_days':4,'new_status':c['status'],'control_status':old['status'],'costs':costs,'allcost_four_metric_improvement':all(z['four_metric_weak_dominance_with_one_strict_improvement'] for z in costs)})
+assert len(rows)==sum(c['scope']=='parent' for c in r['configs'].values()) and sha(R/'report.json')==before
+x={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'predeclared_comparison':rd(R/'exit_isolation_comparison_plan.json'),'rows':rows,'allcost_fourmetric_improvement_count':sum(z['allcost_four_metric_improvement'] for z in rows),'report_sha256':before,'new_model_account_or_GET_executions':0,'not_independent_future_validation':True};(R/'exit_buffer_effectiveness.json').write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');(R/'exit_buffer_effectiveness_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'passed':True,'new_parent_E_comparisons':len(rows),'allcost_fourmetric_improvement_count':x['allcost_fourmetric_improvement_count'],'new_financial_evaluations':0}),flush=True)
