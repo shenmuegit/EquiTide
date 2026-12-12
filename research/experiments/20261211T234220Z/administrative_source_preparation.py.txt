@@ -1,0 +1,26 @@
+"""Prepare current administrative checks; no financial or account evaluation."""
+from pathlib import Path
+import ast
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261211T234220Z';P=ROOT/'research/experiments/20261211T213818Z';F=ROOT/'.git/automation_proofs'
+FUND="{'SMA': 0, 'candidate': 0, 'l4h02': 6, 'fewm': 6}";DAYS="{'SMA':0,'candidate':0,'l4h02':1,'fewm':1}"
+def rot(s):return s.replace('20261211T213818Z','__CURRENT__').replace('20261211T193848Z','20261211T213818Z').replace('__CURRENT__','20261211T234220Z')
+files={'seal':'seal_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','monitor':'monitor_procedure.py.txt','postrelease':'postrelease_procedure.py.txt','final_integrity':'final_integrity_procedure.py.txt','cleanup':'cleanup_procedure.py.txt','previous_round_full_NAV_review':'previous_round_full_NAV_alias_review_procedure.py.txt','data_hashes':'data_hashes_procedure.py.txt','admission':'admission.py.txt','confirmation_path':'confirmation_path_procedure.py.txt','lag_fastroc_activation':'lag_fastroc_activation_procedure.py.txt','same_horizon':'same_horizon_lag_comparison_procedure.py.txt','documentation':'documentation.py.txt','write_documentation':'write_documentation.py.txt'}
+for k,n in files.items():
+ s=rot((P/n).read_text())
+ if k=='admission':
+  s=s.replace("{'W':4,'K':4}","{'W':5,'K':4}").replace('for lag in [2,3,4]:','for lag in [3,4,5]:').replace("lf['actual_funding_records_per_account']==0 and lf['actual_funding_timestamps_ns']==[]","lf['actual_funding_records_per_account']==6 and lf['actual_funding_timestamps_ns']==[1796947200000000000]").replace("['source_count']==53","['source_count']==54")
+  s=s.replace("'all_current_original_marks_prior16_kept_once_prebound':True","'own_LF_actual_midnight_closed_day_funding_and0001_prebound':True")
+ if k=='same_horizon':s=s.replace("z['W']==3","z['W']==4")
+ if k in ['seal','final_integrity']:
+  s=s.replace("aw['current_funding_records_by_account']=={'SMA': 0, 'candidate': 0, 'l4h02': 0, 'fewm': 0} and len(aw['current_own_funding_cashflows'])==0","aw['current_funding_records_by_account']=="+FUND+" and len(aw['current_own_funding_cashflows'])==12")
+  s=s.replace("{a:z['new_daily_events'] for a,z in aw['accounts'].items()}=={'SMA':0,'candidate':0,'l4h02':0,'fewm':0}","{a:z['new_daily_events'] for a,z in aw['accounts'].items()}=="+DAYS)
+  s=s.replace("['source_count']==53","['source_count']==54").replace("'current_first_sources':53","'current_first_sources':54")
+ if k=='seal':
+  s=s.replace("h['next_window_original_daily_events']['SMA']==h['next_window_original_daily_events']['candidate']==[] and h['next_window_original_daily_events']['l4h02']==h['next_window_original_daily_events']['fewm']==['2026-12-11T00:01:00Z']","h['next_window_original_daily_events']['SMA']==h['next_window_original_daily_events']['candidate']==['2026-12-11T00:01:00Z'] and h['next_window_original_daily_events']['l4h02']==h['next_window_original_daily_events']['fewm']==[]")
+  s=s.replace("['mode']=='next_marks_only_reuse_real_full92'","['mode']=='next_SMA_midnight_requires_new_real_full93_before_ANY_reserve'").replace("['required_full_daily_context']==92","['required_full_daily_context']==93")
+ if k=='final_integrity':
+  s=s.replace("['elapsed_minutes']==51729","['elapsed_minutes']==51849").replace("['required_full_daily_context']==92","['required_full_daily_context']==93").replace("'next_SMA_marks_only_reuse_actual92_exact91_and_own_state_binding_required':True","'next_SMA_original_daily_requires_real93_exact92_and_own_new_input_binding':True")
+ if k=='publish':s=s.replace('research: test ETH reference lag and ROC horizon','research: extend ETH reference lag and ROC sensitivity')
+ ast.parse(s);(F/(R.name+'_'+k+'.py')).write_text(s)
+(R/'administrative_source_preparation.py.txt').write_bytes(Path(__file__).read_bytes())
+print('Prepared native administrative checks and publication scripts;0 calculations',flush=True)

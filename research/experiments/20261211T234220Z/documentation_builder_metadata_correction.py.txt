@@ -1,0 +1,62 @@
+"""Build saved-only current LF midnight report and next C/SMA midnight input requirements."""
+import ast
+from pathlib import Path
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261211T234220Z';P=ROOT/'research/experiments/20261211T213818Z';F=ROOT/'.git/automation_proofs'
+s=(P/'documentation.py.txt').read_text().replace('20261211T213818Z','__CURRENT__').replace('20261211T193848Z','20261211T213818Z').replace('__CURRENT__','20261211T234220Z')
+def rep(a,b):
+ global s
+ assert a in s,a
+ s=s.replace(a,b)
+rep("aw['current_funding_records_by_account']=={'SMA':0,'candidate':0,'l4h02':0,'fewm':0} and len(aw['current_own_funding_cashflows'])==0 and {a:z['new_daily_events'] for a,z in aw['accounts'].items()}==zero and all(z['new_fills']==0 for z in aw['accounts'].values())","aw['current_funding_records_by_account']=={'SMA':0,'candidate':0,'l4h02':6,'fewm':6} and len(aw['current_own_funding_cashflows'])==12 and {a:z['new_daily_events'] for a,z in aw['accounts'].items()}=={'SMA':0,'candidate':0,'l4h02':1,'fewm':1}")
+s=s.replace("contract['required_full_daily_context']==92","contract['required_full_daily_context']==93")
+rep("h['next_window_original_daily_events']['SMA']==h['next_window_original_daily_events']['candidate']==[] and h['next_window_original_daily_events']['l4h02']==h['next_window_original_daily_events']['fewm']==['2026-12-11T00:01:00Z']","h['next_window_original_daily_events']['SMA']==h['next_window_original_daily_events']['candidate']==['2026-12-11T00:01:00Z'] and h['next_window_original_daily_events']['l4h02']==h['next_window_original_daily_events']['fewm']==[]")
+s=s.replace("contract['mode']=='next_marks_only_reuse_real_full92'","contract['mode']=='next_SMA_midnight_requires_new_real_full93_before_ANY_reserve'").replace("'next_SMA_marks_only':True","'next_SMA_midnight_requires_real93_exact92':True").replace("'next_SMA_required_real_context':92","'next_SMA_required_real_context':93").replace("'current_bound_first_sources':53","'current_bound_first_sources':54").replace('current_bound_first_sources=53','current_bound_first_sources=54').replace("'current_bound_source_count':53","'current_bound_source_count':54")
+a=s.index("h['next_source_note']=");b=s.index(";nh['effective_next_window_metadata_scope']",a);s=s[:a]+"h['next_source_note']=f'Current own LF actualDec11_00 funding6each/original0001daily1each completed once;C/SMA current marks only.All54 earliest sources kept.NextC/SMA originaldaily={h[\"next_window_original_daily_events\"]},actualfunding={nf[\"actual_per_account_next_pending_counts\"]}.BeforeANYnextreserve,SMA genuineSPOT93 exactcurrent92 and fresh ownminutes/state/report plus originalFloatdailyadapter,C ownclosedday/funding/originalkernels/0001reference.All sourceGET/documentUTC separate.No next execution,no copying cashflows/units,no research adoption.'"+s[b:]
+s=s.replace("lf['actual_funding_records_per_account']==0 and lf['actual_funding_timestamps_ns']==[]","lf['actual_funding_records_per_account']==6 and lf['actual_funding_timestamps_ns']==[1796947200000000000]")
+rep("flows=aw['current_own_funding_cashflows'];assert flows==[]","flows=aw['current_own_funding_cashflows'];assert len(flows)==12 and all(z['account'] in ['l4h02','fewm'] and z['actual_settlement_ns']==1796947200000000000 for z in flows)")
+rep("own=flows if hour=='16' else []","own=[]")
+s=s.replace('actual_LF_funding_records_per_account=0','actual_LF_funding_records_per_account=6').replace('current_all4_marks_only=True','current_C_SMA_marks_only=True,current_LF_original_midnight_daily_once=True').replace("'current_all4_marks_prior_all3_16_08_kept_once':True","'current_C_SMA_marks_and_LF_midnight_prior16_08_kept_once':True")
+s=s.replace("assert p['representative_preset']=={'W':4,'K':4};preset=next(c for c in r['all_current_grid'].values() if c['W']==4 and c['K']==4)","assert p['representative_preset']=={'W':5,'K':4};preset=next(c for c in r['all_current_grid'].values() if c['W']==5 and c['K']==4)")
+opening='''# ETH 参考间隔边缘延伸与 fastROC 交互验证
+
+预定有限归一EWM16 beta15/17参考间隔D[3,4,5]完整日 × fastROC完成天数L[4,5,6]九格，代表D5/L4在本轮收益前固定。前轮lag4局部收益伴随近期失败，本轮按预设向lag5延伸，检验该边缘现象是否延续；不按本轮收益换代表、扩网格或调整失败门槛。原始斜率.0075固定，不除以D。
+
+完整读取{ctx['registry_events']}条事件/{ctx['registry_ids']}个ID与{len(ctx['prior_conclusions_read'])}份既往完整中文结论；初始16具体配置缺实际结果0。9钱算模块、成交/费用/资金费/保证金及策略函数保持字节原样；旧实际配置只读复用，不因策略族相同排除新参数。
+
+有限EWM16按beta^j加权最近16个闭合价格并归一权重；同beta窗口向前D日为参考，level/reference-1>.0075确认多方向、<-.0075确认空方向，等号0。fastROC取i-1和i-1-L；H.02/E.0075固定：ROC>H空、ROC<-H多，否则原多仅ROC<E保留，原空仅ROC>-E保留，等号退出、入场优先。趋势、sample-logvol6cap.05625和成熟资金费只筛选新/反向入场，同方向保留。budgetVW9 R.0075/M4age36/minlag1h，预算min(.0002,.0075*过去9日样本logvol*最近合格实际结算间隔小时/24)，不用未来费率或固定8小时预算。BTC固定ROC29 H.03/exit.005/confirm5H.0025/entryVW10cap.0275。
+
+银行独立3750/15000，总18750USDT，初始资金20:80；新单目标875/3500，总4375占23.3333%。原值wholebank权重[1,1]不归一化，不缩放旧数量/NAV，不转账、再平衡、跨保证金或替换原账户参数。失败判据完整冻结在spec/plan，每个实际参数变体独立reserve成功后才计算，再逐项finish。
+
+'''
+tree=ast.parse(s);node=next(n for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='text' for t in n.targets) and isinstance(n.value,ast.JoinedStr));s=s.replace(ast.get_source_segment(s,node.value),'f"""'+opening+'"""',1)
+ending='''
+本轮C/SMA只增加闭合分钟mark；L4/FEWM按各自原冻结规则通过Dec11UTC00:00实际资金费与00:01日决策，资金费各6行、原日事件各1，具体新模拟成交数见上表。按自身结算前signed_units、原mark/rate及各成本场景独立核算，收入不放大、支出按成本倍数；后续日决策继续自己的现金、数量、desired和成本。未重记此前Dec10_16/08/00与Dec9结算，未复制其他账户金额/持仓，未重开本金或采用研究参数。
+
+所有reserve之前已绑定54份最早真实来源、各自完整新packet/state/report/原normalizer/日决策/资金费核，原LF闭合日和0001执行参考由原上下文加新真实分钟组装并独立验证；SMA保留真实SPOT92 exact91及full91/exact90/full89/full88/full87/full86/full85/full84所有旧前缀，原Float钱算规则不改。Dec11_00实际NS=1796947200000000000，BTC最早GET=2026-12-11T22:07:07.248969Z，ETH=22:07:08.291055Z，源文档=22:07:08.294692Z，后续GET不能覆盖。原三永续各1完整30日折、9项独审及3类故障拒绝，仍未达180天/六折；延迟shadow重建与十策略真实报价模拟分列，没有真实订单。
+
+下一SMA/C {h['next_SMA_single_window_utc']}，LF {h['next_L4_FEWM_window_utc']}；原日事件{h['next_window_original_daily_events']}，实际待记资金费{nf['actual_per_account_next_pending_counts']}，保留最早来源{nf['retained_real_first_sources']}。下一C/SMA跨午夜：ANY下一策略/账户reserve之前，SMA须取得独立真实SPOT93且前92逐条等于当前真实92，绑定自身新分钟/state/report并准备原Float日决策适配；C须绑定自身闭合日、实际待记结算、原核和0001执行参考。LF下一只mark。没有提前执行下一窗口，不拼造日线或照抄旧零计数，不重记已完成LF午夜结算。
+
+{len(r['configs'])+12}个完成ID、{2*(len(r['configs'])+12)}条登记事件归档；公开GET实际失败{len(fail['facts'])}次，原生非零阶段{list(fail['nonzero_native_phases'])}及临时只读扫描错误均据实保留，没有重跑已完成模型/账户窗口。全部正负场景/折/变体、完整账本、冻结规则、登记、代码、实际命令与哈希保留，日NAV无损gzip，图实际查看。只读监控只汇总已有报告/账户，按原主分支排他锁执行系统python3 snapshot/check，不新增回测/成交/账户，不重新部署或重复建定时任务。
+
+[Binance官方SDK资金费源码](https://raw.githubusercontent.com/binance/binance-futures-connector-python/main/binance/um_futures/market.py)的访问UTC/版本SHA及原响应见primary_source_access，下载代码未执行；官方REST资金费字段说明的当前只读查阅另存official_browser_source。固定391日历史已反复使用，不能称最终未触碰测试或稳定实盘盈利。
+'''
+tree=ast.parse(s);node=next(n for n in tree.body if isinstance(n,ast.AugAssign) and isinstance(n.target,ast.Name) and n.target.id=='text' and isinstance(n.value,ast.JoinedStr) and '本轮四个原账户均只追加闭合分钟mark' in ast.get_source_segment(s,n.value));s=s.replace(ast.get_source_segment(s,node.value),'f"""'+ending+'"""',1)
+a=s.index("assert h['next_window_original_daily_events']['l4h02']",s.index("hc=rd(R/'same_horizon_lag_comparison.json')"));b=s.index("(R/'result.md').write_text(text)",a)
+extra='''assert h['next_window_original_daily_events']['SMA']==h['next_window_original_daily_events']['candidate']==['2026-12-11T00:01:00Z'] and h['next_window_original_daily_events']['l4h02']==h['next_window_original_daily_events']['fewm']==[]
+lfmid=rd(R/'LF_midnight_input_admission.json');assert lfmid['passed'] and dt(lfmid['recorded_utc'])<dt(times['first_reserve'])
+pr=rd(R/'prior_Dec11_00_first_GET_provenance.json');assert pr['passed'] and len(pr['events'])==2
+for e in pr['events']:
+ assert e['actual_timestamp_ns']==[1796947200000000000] and sha(ROOT/e['source_document'])==e['source_document_sha256'] and sha(ROOT/e['first_successful_GET_raw'])==e['first_successful_GET_raw_sha256']
+ body=gzip.decompress((ROOT/e['first_successful_GET_raw']).read_bytes());assert hashlib.sha256(body).hexdigest()==e['first_successful_GET_body_sha256'] and all(z in json.loads(body) for z in e['actual_public_fields'])
+assert {a:sum(z.values()) for a,z in aw['actualDec11_00_unique_counts_by_timestamp'].items()}=={'candidate':0,'l4h02':6,'fewm':6} and aw['actualDec11_00_daily_once_counts']=={'candidate':0,'l4h02':6,'fewm':6}
+put(R/'current_Dec11_00_first_GET_preservation.json',{'passed':True,'events':pr['events'],'later_GET_did_not_replace_earliest':True,'exact_actual_NS_rate_mark_body_SHA_verified':True})
+put(R/'current_Dec11_00_funding_book_verification.json',{'passed':True,'actual_funding_ns':1796947200000000000,'actual_original_daily_ns':1796947260000000000,'actual_once_counts':aw['actualDec11_00_unique_counts_by_timestamp'],'actual_daily_once_counts':aw['actualDec11_00_daily_once_counts'],'own_cashflow_rows':flows,'original_normalizers_and_own_prebinding':rel(R/'LF_midnight_input_admission.json'),'no_cashflow_copy_or_funding_daily_replay':True})
+put(R/'next_SMA_C_midnight_required_inputs.json',{'passed':True,'recorded_utc':now(),'current_LF_midnight_funding_and_daily_executed_once':True,'next_SMA_C_window_utc':h['next_SMA_single_window_utc'],'next_LF_window_utc':h['next_L4_FEWM_window_utc'],'next_original_daily_events_utc':h['next_window_original_daily_events'],'actual_next_funding_counts':nf['actual_per_account_next_pending_counts'],'retained_real_first_sources':nf['retained_real_first_sources'],'before_ANY_next_reserve_must_bind':['genuine real SPOT93 exact current full92 prefix plus own complete new minutes','each own current state and report','unchanged original Float SMA daily and C normalizer/daily/funding kernels','all exact real funding sources with earliest GET provenance','C own accumulated closed day and0001 execution reference with overlap checks'],'do_not_advance_accounts_or_generate_decisions_early':True,'current_financial_account_or_GET_evaluations':0})
+for name in ['next_round_account_rebinding_requirements.json','next_research_admission_requirements.json','next_source_count_admission_requirements.json']:
+ z=rd(R/name);z.update(next_SMA_C_midnight_required_inputs={'path':rel(R/'next_SMA_C_midnight_required_inputs.json'),'sha256':sha(R/'next_SMA_C_midnight_required_inputs.json')},next_original_daily_and_funding_binding_before_ANY_reserve=True,new_real_full93_capture_required_before_next_reserve=True,current_actual_Dec11_00_once_counts=aw['actualDec11_00_unique_counts_by_timestamp']);put(R/name,z)
+'''
+s=s[:a]+extra+s[b:]
+s=s.replace("'current_own_funding_cashflow_rows':0","'current_own_funding_cashflow_rows':len(flows)")
+tree=ast.parse(s);call=next(n for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='write_text' and 'reproduction.md' in ast.get_source_segment(s,n.func.value));s=s.replace(ast.get_source_segment(s,call.args[0]),repr('固定cwd/main/原主分支FLOCK。完整登记和结论→lag3/4/5×ROC4/5/6，代表5/4，原钱算核不改→54最早来源/SPOT92 exact91/原LF午夜自身闭合日和0001参考/全新分钟state/report/原核在ANYreserve前绑定→逐项reserve/evaluate/audit/exports/finish一次→原L4/FEWM/C/SMA各一次及独审→全部正负证据/登记检查/同锁系统python3 monitor→封存/main非强制push/共享6核验/释放/清理。下一C/SMA午夜须真实SPOT93 exact92、原Float日核和自身新输入，不提前执行。实际argv/UTC/退出码见command_receipts和reproduction_commands；已完成模型和窗口不可重跑。\n'),1)
+ast.parse(s);(F/(R.name+'_documentation.py')).write_text(s);(R/'write_documentation.py.txt').write_bytes(Path(__file__).read_bytes())
+print('Prepared saved-only current LF midnight report and next C/SMA real93 contract;0 calculations',flush=True)

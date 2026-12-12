@@ -1,0 +1,1 @@
+固定cwd/main/原主分支FLOCK。完整登记和结论→lag3/4/5×ROC4/5/6，代表5/4，原钱算核不改→54最早来源/SPOT92 exact91/原LF午夜自身闭合日和0001参考/全新分钟state/report/原核在ANYreserve前绑定→逐项reserve/evaluate/audit/exports/finish一次→原L4/FEWM/C/SMA各一次及独审→全部正负证据/登记检查/同锁系统python3 monitor→封存/main非强制push/共享6核验/释放/清理。下一C/SMA午夜须真实SPOT93 exact92、原Float日核和自身新输入，不提前执行。实际argv/UTC/退出码见command_receipts和reproduction_commands；已完成模型和窗口不可重跑。
