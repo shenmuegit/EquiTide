@@ -1,0 +1,19 @@
+"""Read saved already evaluated BTC decisions to explain the predeclared exit-band plateau;no simulations."""
+import json,gzip,hashlib
+from pathlib import Path
+from fractions import Fraction as F
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261213T201051Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');p=rd(R/'plan.json');r=rd(R/'report.json');before=sha(R/'report.json');lo=min(F(str(x)) for x in p['axes']['BTC_EXIT_BUFFERS']);hi=max(F(str(x)) for x in p['axes']['BTC_EXIT_BUFFERS']);new={c['fingerprint']:c for c in r['configs'].values()};rows=[];sources={}
+for node in p['native_grid']:
+ if node['asset']!='BTC':continue
+ fp=node['fingerprint'];ref=new.get(fp,p['read_only_references'].get(fp));assert ref is not None;file=ROOT/ref['archive'];h=sha(file)
+ if node.get('readonly'):assert h==p['read_only_references'][fp]['archive_sha256']
+ sources[ref['archive']]=h;arc=json.loads(gzip.decompress(file.read_bytes()));q=arc['spec']['parameters'];assert q['exit_buffer_fraction']==node['W'] and q['entry_directional_confirmation_hurdle']==node['K'] and q['entry_directional_confirmation_lookback_days']==5
+ for k,leg in arc['scenes'].items():
+  ds=leg['decisions'];assert len(ds)==391;held=long_band=short_band=0;hits=[]
+  for d in ds:
+   qty=F(str(d['state_before']['signed_units']));ret=F(str(d['policy_audit']['return_exact']));held+=bool(qty)
+   a=qty>0 and -hi<ret<=-lo;b=qty<0 and lo<=ret<hi;long_band+=a;short_band+=b
+   if a or b:hits.append({'decision_index':d['decision_index'],'signed_units':str(qty),'exact_primary_ROC':str(ret),'long_exit_switch_band':a,'short_exit_switch_band':b})
+  rows.append({'fingerprint':fp,'readonly_existing_result':bool(node.get('readonly')),'E':node['W'],'Q':node['K'],'cost':int(k),'actual_saved_decisions':len(ds),'held_position_decisions':held,'long_exit_switch_band_hits':long_band,'short_exit_switch_band_hits':short_band,'hits':hits,'archive':ref['archive'],'archive_sha256':h})
+assert len(rows)==27 and sha(R/'report.json')==before;count=sum(z['long_exit_switch_band_hits']+z['short_exit_switch_band_hits'] for z in rows);out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'predeclared_E_endpoints':[str(lo),str(hi)],'long_switch_band':'-maxE < primaryROC <= -minE while held long','short_switch_band':'minE <= primaryROC < maxE while held short','actual_cost_paths':len(rows),'actual_saved_decisions_read':sum(z['actual_saved_decisions'] for z in rows),'held_exit_switch_band_hits':count,'all_cost_paths_zero_activation':count==0,'rows':rows,'source_archives_sha256':sources,'current_report_sha256':before,'interpretation':('No held-position decision falls in the region where the tested exit buffers could produce different exits. A flat E surface here is inactive on this reused history;future-regime robustness and independent alpha are not established.' if count==0 else 'Activation exists;review saved event order and position trajectories before interpreting the plateau.'),'new_financial_strategy_account_or_GET_evaluations':0};put(R/'exit_buffer_saved_activation_diagnostic.json',out);(R/'exit_buffer_saved_activation_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({k:out[k] for k in ['passed','actual_cost_paths','actual_saved_decisions_read','held_exit_switch_band_hits','all_cost_paths_zero_activation','new_financial_strategy_account_or_GET_evaluations']}),flush=True)
