@@ -1,0 +1,13 @@
+"""Append real administrative scan failures to the Chinese report before final review; preserve the original renderer verification."""
+import json,hashlib
+from pathlib import Path
+from datetime import datetime,timezone
+R=Path('research/experiments/20261213T060324Z');F=Path('.git/automation_proofs');rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+d=rd(F/(R.name+'.json'));assert sha(R/'report.json')==d['first_financial_report_sha256'] and sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256'];v=rd(R/'final_documentation_verification.json');assert v['Chinese_report_sha256']==sha(R/'result.md')
+assert rd(R/'preseal_reference_scan_failure.json')['actual_exit_code']==rd(R/'preseal_reference_scan_dependency_failure.json')['actual_exit_code']==1
+assert not(R/'post_documentation_admin_addendum.json').exists();put(R/'final_documentation_before_scan_addendum.json',v)
+old=sha(R/'result.md');text='\n封存前还出现两次辅助路径扫描退出：第一次把动态后缀、glob与私有核验文件当作R目录中的完整文件名；第二次要求扫描器自身的输出和当时尚未生成的本文补充说明已经存在。两次退出1、原源码、依赖修复和只读恢复检查均单独留档，最终实际恢复检查见preseal_administrative_source_inventory.json。它们没有重跑金融模型或原账户窗口，也没有改金融结果；最初的哈希依赖失败另有完整原始失败及恢复证据。\n'
+with (R/'result.md').open('a') as f:f.write(text)
+v.update(original_rendered_Chinese_report_sha256=old,Chinese_report_sha256=sha(R/'result.md'),post_documentation_administrative_addendum='post_documentation_admin_addendum.json');put(R/'final_documentation_verification.json',v)
+assert sha(R/'report.json')==d['first_financial_report_sha256'] and sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256']
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'actual_scanner_failure_count':2,'original_documentation_proof':'final_documentation_before_scan_addendum.json','original_report_sha256':old,'updated_report_sha256':sha(R/'result.md'),'required_following_gate':'Native0 corrected readonly scan and final_review before seal','financial_and_original_SMA_reports_unchanged':True,'new_financial_account_or_GET_evaluations':0};put(R/'post_documentation_admin_addendum.json',out);print(json.dumps(out,ensure_ascii=False),flush=True)

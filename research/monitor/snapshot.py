@@ -287,6 +287,7 @@ def build_research(root):
         cfgs = report.get("configs", {})
         if not isinstance(cfgs, dict):
             continue
+        verified_round_outcomes = {}
         for name, cfg in cfgs.items():
             if not isinstance(cfg, dict):
                 continue
@@ -294,6 +295,8 @@ def build_research(root):
             record = canonical.get(fp)
             if record and relative == record.get("report") and digest == record.get("report_sha256"):
                 matches[fp] = (name, cfg, report, relative)
+                if record.get("result_available"):
+                    verified_round_outcomes[fp] = record["status"]
             other = cfgs.get(cfg.get("other_period_config"), {})
             if (cfg.get("both_periods_meet_full_gates") is True
                     and cfg.get("status") == "passed" and other.get("status") == "passed"
@@ -304,6 +307,10 @@ def build_research(root):
                             len([c for c in cfgs.values() if isinstance(c, dict) and c.get("is_new")])))
         if new_count and path.name == "report.json":
             passed, rejected = summary.get("passed", summary.get("candidate_passed", [])), summary.get("rejected", summary.get("candidate_rejected", []))
+            # Some report summaries count parents while new_configs also includes native components.
+            if len(verified_round_outcomes) == new_count:
+                round_counts = Counter(verified_round_outcomes.values())
+                passed, rejected = round_counts["passed"], round_counts["rejected"]
             rounds.append({"id": path.parent.name, "at": report.get("evaluation_started_utc", report.get("created_at_utc")),
                            "new_configs": new_count, "passed": len(passed) if isinstance(passed, list) else passed,
                            "rejected": len(rejected) if isinstance(rejected, list) else rejected,

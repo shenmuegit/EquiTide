@@ -79,6 +79,12 @@ def main():
         if any(snapshot.metric_scene(s) for s in cfg.get("scenes", {}).values()):
             assert fp in ids, f"finished report absent from dashboard: {report_path.name} {fp}"
     assert len({r["id"] for r in data["research"]["rounds"]}) == len(data["research"]["rounds"])
+    for run in data["research"]["rounds"]:
+        results = [c for c in data["research"]["configs"] if c["report"] == run["report"]]
+        if len(results) == run["new_configs"]:
+            for status in ("passed", "rejected"):
+                actual = sum(c["status"] == status for c in results)
+                assert run[status] == actual, f"round {run['id']} {status}: summary {run[status]} omits verified config outcomes {actual}"
     assert all(not snapshot.is_observation({"family": r["family"], "name": r["name"]})
                for r in data["research"]["configs"])
     assert any(r["status"] == "rejected" for r in data["research"]["configs"])

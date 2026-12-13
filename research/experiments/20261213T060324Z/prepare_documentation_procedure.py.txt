@@ -1,0 +1,26 @@
+"""Prepare saved-only horizon reporting and real future-funding first-GET handoff without evaluating a configuration."""
+from pathlib import Path
+from datetime import datetime,timezone
+import ast
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261213T060324Z';P=ROOT/'research/experiments/20261213T035955Z';F=ROOT/'.git/automation_proofs';s=(P/'documentation.py.txt').read_text().replace(P.name,'__CURRENT__').replace('20261213T015950Z',P.name).replace('__CURRENT__',R.name)
+a=s.index("old=rd(P/'report.json');plateau=[]");b=s.index("(R/'result.md').write_text(text)",a);s=s[:a]+s[b:]
+s=s.replace("{'W':.0225,'K':.0075}","{'W':.021,'K':3}").replace("c['W']==.0225 and c['K']==.0075","c['W']==.021 and c['K']==3").replace("oldcenter=next(c for c in grid if c['W']==.022 and c['K']==.0075)","oldcenter=next(c for c in grid if c['W']==.021 and c['K']==4)")
+s=s.replace('ETH_EXIT_BUFFER_FRACTIONS','ETH_FAST_ROC_DAYS').replace("ee=rd(R/'exit_buffer_effectiveness.json')","ee=rd(R/'fast_ROC_effectiveness.json')").replace("'same_H_exit_comparison_passed'","'same_H_ROC4_comparison_passed'")
+s=s.replace('ETH ROC4 更高入场阈值与退出缓冲联合验证','ETH 快ROC周期与入场阈值联合验证').replace("、E={p['axes']['ETH_FAST_ROC_DAYS']}九格，代表H=.0225/E=.0075", "、完整快ROC周期L={p['axes']['ETH_FAST_ROC_DAYS']}九格，退出E固定.0075，代表H=.021/L3")
+s=s.replace('W表示入场H，K表示退出E，不是ROC天数或资金权重；ROC固定4，E不按4天归一化','W表示入场H，K表示完整快ROC天数L=3/4/5，退出E固定.0075，K不是退出E或资金权重；H和E不按L归一化')
+s=s.replace("H={c['W']}、E={c['K']}","H={c['W']}、快ROC周期L={c['K']}、固定E=.0075")
+s=s.replace('预设H=.0225/E=.0075组合','预设H=.021/L3/固定E=.0075组合').replace('同一E=.0075的已完成H=.022参考为','同H=.021/同E=.0075的已完成ROC4参考为').replace('不把提高H称为单调改进','不把缩短/延长快ROC称为单调改进')
+s=s.replace('相对同E H=.02的预定局部对照','相对同L、固定E的H=.02预定局部对照').replace('同H、E=.00875退出对照改善','同H、固定E、ROC4周期对照改善')
+s=s.replace('H.021/.022/.0225×E.00625/.0075/.00875、代表.0225/.0075','H.02/.021/.022×L3/4/5、固定E.0075、代表H.021/L3')
+# Append genuine new first-public-GET records by their actual timestamp; never infer or book future fees.
+marker='summary={';i=s.index(marker);block="""# Group only truly new actual future settlements; all previous earliest records remain unchanged.
+new_by_key={}
+for e in new_events:
+ t=datetime.fromtimestamp(min(e['actual_timestamp_ns'])/1e9,timezone.utc);key=t.strftime('%b')+str(t.day)+'_'+t.strftime('%H');new_by_key.setdefault(key,[]).append(e)
+for key,events in new_by_key.items():
+ dest=R/('prior_'+key+'_first_GET_provenance.json');assert not dest.exists();put(dest,{'passed':True,'recorded_utc':now(),'events':events,'new_first_actual_sources_only_no_early_booking':True,'source_document_and_each_successful_GET_UTC_preserved_separately':True});provenance_index[key]={'path':rel(dest),'sha256':sha(dest)}
+put(R/'next_actual_funding_first_source_preservation.json',{'passed':True,'new_source_count':len(nf['new_first_sources']),'new_events':new_events,'retained_earliest_source_count':nf['retained_real_first_sources'],'actual_next_pending_counts':nf['actual_per_account_next_pending_counts'],'all_first_source_fields_not_replaced_by_later_GET':True,'no_current_or_next_extra_account_execution':True})
+""";s=s[:i]+block+s[i:]
+# Every cell/source component has already been reserved and finished; explicitly distinguish self controls.
+needle="(R/'result.md').write_text(text)";assert needle in s;extra="text+=f'\\n周期对照说明：H=.02/L3及L5若缺实际结果，同样先独立reserve并计算/finish；与自身对照不计改善。当前同L H=.02比较自对照{hc[\"self_control_count\"]}个、非自对照{hc[\"nonself_parameter_pair_count\"]}个。新的参数/周期不自动等于新的经济路径：追加完整前轮及预定引用范围匹配旧NAV {nov[\"current_configurations_with_old_NAV_alias\"]}个、新有效路径{nov[\"new_effective_full_cost_NAV_paths_in_this_expanded_scope\"]}条，仅为已执行保存结果对比，不代表独立alpha或未触碰测试。\\n'\n";s=s.replace(needle,extra+needle,1)
+ast.parse(s);(F/(R.name+'_documentation.py')).write_text(s);(R/'prepare_documentation_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared true H/ROC saved-only renderer, fixed E.0075, self-control disclosure and actual upcoming funding first-GET preservation;0 models',flush=True)

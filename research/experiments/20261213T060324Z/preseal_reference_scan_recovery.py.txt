@@ -1,0 +1,22 @@
+"""Scan actual literal R/file AST expressions; dynamic filename suffixes and private proof paths are not required R literals."""
+import ast,hashlib,json
+from pathlib import Path
+from datetime import datetime,timezone
+R=Path('research/experiments/20261213T060324Z');F=Path('.git/automation_proofs')
+def literals(source):
+ return sorted({x.right.value for x in ast.walk(ast.parse(source)) if isinstance(x,ast.BinOp) and isinstance(x.op,ast.Div) and isinstance(x.left,ast.Name) and x.left.id=='R' and isinstance(x.right,ast.Constant) and isinstance(x.right.value,str) and x.right.value.endswith('.json')})
+fixture="rd(R/(a+'_verification.json'));rd(F/(R.name+'_review_QA.json'));R.glob('*.json');rd(R/'SMA_full94_prebinding.json')"
+assert literals(fixture)==['SMA_full94_prebinding.json']
+assert literals("rd(R/'SMA_full93_prebinding.json')")==['SMA_full93_prebinding.json'] and not(R/'SMA_full93_prebinding.json').exists() and (R/'SMA_full94_prebinding.json').exists()
+expected={'monitor_verification.json','runtime_note.json','data_manifest.json','reproduction_commands.json','preseal_administrative_source_inventory.json'};refs={};missing=[]
+for name in ['seal','closure','final_integrity']:
+ q=F/(R.name+'_'+name+'.py');source=q.read_text();compile(source,str(q),'exec');names=literals(source);refs[name]=names
+ for fn in names:
+  if not(R/fn).exists() and fn not in expected:missing.append((name,fn))
+assert not missing,missing
+willcopy={'seal','publish','shared6','monitor','postrelease','final_integrity','cleanup','documentation','admission','confirmation_path','previous_round_full_NAV_review','data_hashes','write_documentation'};rows=[]
+for q in sorted(F.glob(R.name+'_*.py')):
+ h=hashlib.sha256(q.read_bytes()).hexdigest();matches=[str(a) for a in R.glob('*.txt') if hashlib.sha256(a.read_bytes()).hexdigest()==h];name=q.stem[len(R.name)+1:];assert matches or name in willcopy,(name,h);rows.append({'private_source':str(q),'sha256':h,'existing_exact_published_sources':matches,'copied_by_seal_before_manifest':not bool(matches)})
+assert (R/'final_closure_procedure.py.txt').read_bytes()==(F/(R.name+'_closure.py')).read_bytes()
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'preceding_actual_failure':str(R/'preseal_reference_scan_failure.json'),'dynamic_suffix_private_path_and_glob_false_positives_rejected':True,'actual_wrong_full93_literal_detected_by_negative_fixture':True,'required_JSON_references_checked':refs,'pending_only_seal_generated_JSON':sorted(expected-{'preseal_administrative_source_inventory.json'}),'scanner_own_output_created_below':'preseal_administrative_source_inventory.json','private_sources':rows,'all_sources_will_have_exact_published_counterparts_before_cleanup':True,'new_financial_account_or_GET_evaluations':0}
+(R/'preseal_administrative_source_inventory.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print('PASS actual R/file AST literals/full94 negative fixture/exact closure;',len(rows),'private sources accounted for;0 models/accounts/GETs')

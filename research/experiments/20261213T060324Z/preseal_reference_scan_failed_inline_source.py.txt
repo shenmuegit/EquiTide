@@ -1,0 +1,14 @@
+import json,sys,ast,hashlib
+from pathlib import Path
+F=Path('.git/automation_proofs');R=Path('research/experiments/20261213T060324Z');p=F/(R.name+'.json');d=json.loads(p.read_text());z=json.loads(sys.argv[1]);assert z['exit_code']==0;d['native_monitor_receipt']=z;p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n')
+expected={'monitor_verification.json','runtime_note.json','data_manifest.json','reproduction_commands.json'};refs={};missing=[]
+for name in ['seal','closure','final_integrity']:
+ q=F/(R.name+'_'+name+'.py');t=ast.parse(q.read_text());compile(t,str(q),'exec');names={x.value for x in ast.walk(t) if isinstance(x,ast.Constant) and isinstance(x.value,str) and x.value.endswith('.json') and '/' not in x.value and len(x.value)>5};refs[name]=sorted(names)
+ for fn in names:
+  if not (R/fn).exists() and fn not in expected:missing.append((name,fn))
+assert not missing,missing
+willcopy={'seal','publish','shared6','monitor','postrelease','final_integrity','cleanup','documentation','admission','confirmation_path','previous_round_full_NAV_review','data_hashes','write_documentation'};rows=[]
+for q in sorted(F.glob(R.name+'_*.py')):
+ h=hashlib.sha256(q.read_bytes()).hexdigest();matches=[str(a) for a in R.glob('*.txt') if hashlib.sha256(a.read_bytes()).hexdigest()==h];name=q.stem[len(R.name)+1:];assert matches or name in willcopy,(name,h);rows.append({'private_source':str(q),'sha256':h,'existing_exact_published_sources':matches,'copied_by_seal_before_manifest':not bool(matches)})
+assert (R/'final_closure_procedure.py.txt').read_bytes()==(F/(R.name+'_closure.py')).read_bytes()
+(R/'preseal_administrative_source_inventory.json').write_text(json.dumps({'passed':True,'required_JSON_references_checked':refs,'pending_only_seal_generated_JSON':sorted(expected),'private_sources':rows,'all_sources_will_have_exact_published_counterparts_before_cleanup':True,'new_financial_account_or_GET_evaluations':0},ensure_ascii=False,indent=2)+'\n');print('PASS admin syntax/scalar JSON/full94 names/exact closure;',len(rows),'private sources accounted for before seal')

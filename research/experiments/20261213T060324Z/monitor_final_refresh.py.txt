@@ -1,0 +1,18 @@
+"""Refresh readonly monitor with complete verified outcome counts under the same original main lock; retain the first valid snapshot and receipts."""
+import json,subprocess,hashlib,os
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261213T060324Z';F=ROOT/'.git/automation_proofs';master=F/(R.name+'.json');rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');now=lambda:datetime.now(timezone.utc).isoformat();d=rd(master)
+assert d['native_monitor_round_count_green_receipt']['exit_code']==0 and rd(R/'monitor_round_count_fix_verification.json')['passed'];assert any('FLOCK' in l and str(d['broker_pid']) in l.split() for l in Path('/proc/locks').read_text().splitlines());d['native_monitor_initial_receipt']=d['native_monitor_receipt'];backups=[]
+for name in ['latest.json','configs.json.gz']:
+ source=ROOT/'research/monitor'/name;dest=F/(R.name+'_monitor_previous_admin_'+name);assert not dest.exists();dest.write_bytes(source.read_bytes());backups.append({'source':str(source.relative_to(ROOT)),'backup':str(dest.relative_to(ROOT)),'sha256':sha(dest),'bytes':dest.stat().st_size})
+d['monitor_previous_valid_files'].extend(backups);put(master,d);receipts=[];code=0;dest=R/'command_receipts/monitor_final.json';assert not dest.exists();started=now();output=[]
+for i,script in enumerate(['research/monitor/snapshot.py','checks/monitor_snapshot.py']):
+ cmd=['python3','-B',script];at=now();z=subprocess.run(cmd,cwd=ROOT,env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1'},capture_output=True,text=True);log=R/'command_receipts'/f'monitor_final_{i}.log';log.write_text(z.stdout+z.stderr);row={'command':cmd,'cwd':str(ROOT),'started_utc':at,'finished_utc':now(),'exit_code':z.returncode,'log':str(log.relative_to(ROOT))};receipts.append(row);output.append(z.stdout+z.stderr);put(dest,{'phase':'monitor_final','commands':receipts,'passed':all(x['exit_code']==0 for x in receipts),'initial_valid_monitor_receipt':'command_receipts/monitor.json'});print(z.stdout+z.stderr,flush=True)
+ if z.returncode:code=z.returncode;break
+if code:
+ for x in backups:(ROOT/x['source']).write_bytes((ROOT/x['backup']).read_bytes())
+ put(R/'monitor_final_generation_failure.json',{'exit_code':code,'previous_valid_bytes_restored':True,'commands':receipts})
+d=rd(master);d['commands'].append({'stage':'monitor_final','started_utc':started,'finished_utc':now(),'exit_code':code,'actual_system_python3_commands':receipts,'stdout':'\n'.join(output)});put(master,d)
+if code:raise SystemExit(code)
+feed=rd(ROOT/'research/monitor/latest.json');assert feed['research']['last_run']['new_configs']==12 and feed['research']['last_run']['passed']==feed['research']['last_run']['rejected']==6;assert (ROOT/'research/monitor/configs.json.gz').read_bytes()==(ROOT/backups[1]['backup']).read_bytes();old=rd(ROOT/backups[0]['backup']);assert feed['paper']==old['paper'];put(R/'monitor_final_count_verification.json',{'passed':True,'last_run':feed['research']['last_run'],'entire_configs_gzip_bytes_unchanged':True,'paper_accounts_and_all84_observations_unchanged':True,'actual_system_python3_commands':receipts,'new_financial_or_account_evaluations':0});print('PASS final public round counts12/6/6; all config gzip bytes and ten paper accounts/84 observations unchanged',flush=True)

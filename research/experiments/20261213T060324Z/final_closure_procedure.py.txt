@@ -1,0 +1,70 @@
+"""Final readonly closure of real H/ROC research, original account marks, source provenance and verified main publication."""
+import ast,hashlib,json,subprocess
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();assert str(ROOT)=='/home/desktop/Documents/Codex/EquiTide'
+R=ROOT/'research/experiments/20261213T060324Z';F=ROOT/'.git/automation_proofs';master=F/(R.name+'.json')
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+d=rd(master);m=rd(R/'data_manifest.json');at=datetime.now(timezone.utc);elapsed=(at-datetime.fromisoformat('2026-12-13T06:03:24.740+00:00')).total_seconds();assert 0<elapsed<5400
+required=['native_financial_pipeline_receipt','native_accounts_pipeline_receipt','native_saved_diagnostics_receipt','native_data_hashes_receipt','native_evidence_pipeline_receipt','native_documentation_receipt','native_post_documentation_addendum_receipt','native_preseal_scanner_receipt','native_monitor_round_count_green_receipt','native_final_review_receipt','native_monitor_receipt','native_seal_receipt','native_publication_receipt','native_shared6_under_original_flock_receipt','native_flock_release','native_postrelease_receipt','native_final_integrity_receipt','native_cleanup_receipt']
+assert all(d[k]['exit_code']==0 for k in required)
+assert d['status']=='completed_published_verified_unlocked_cleaned' and d['push_status']=='success' and not Path('/proc/'+str(d['broker_pid'])).exists()
+assert sha(R/'data_manifest.json')==d['manifest_sha256'] and all(sha(ROOT/p)==h for p,h in m['artifacts'].items())
+assert set(str(p.relative_to(ROOT)) for p in R.rglob('*') if p.is_file())==set(m['artifacts'])|{str((R/'data_manifest.json').relative_to(ROOT))}
+b=rd(R/'code_binding_before_evaluation.json');assert len(b['source_sha256'])==42 and all(sha(ROOT/p)==h for p,h in {**b['source_sha256'],**b['immutable_source_sha256']}.items())
+assert sha(R/'report.json')==d['first_financial_report_sha256']==d['first_actual_financial_report_sha256'] and sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256']
+assert all(sha(R/n)==h for n,h in rd(R/'source_copy_inventory.json')['nine_monetary_modules_byte_exact'].items())
+def mark_loop(path):
+ main=next(n for n in ast.parse(path.read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='main')
+ return ast.dump(next(n for n in main.body if isinstance(n,ast.For) and ast.unparse(n.iter)=='batch[:2]'),include_attributes=False)
+assert mark_loop(R/'forward.py')==mark_loop(ROOT/'research/experiments/20261212T235050Z/forward.py')
+for name in ['evaluate','l4','fewm','candidate','forward']:
+ rows=[x for x in d['commands'] if x['stage']==name];assert len(rows)==1 and rows[0]['exit_code']==0
+assert all(x['exit_code']==0 for x in d['commands'])
+for p in (R/'command_receipts').glob('*.json'):
+ z=rd(p);assert z['passed'] and all(q['exit_code']==0 for q in z['commands'])
+assert len(rd(R/'command_receipts/saved_diagnostics.json')['commands'])==6
+failure=rd(R/'data_hashes_early_attempt_failure.json');recovery=rd(R/'data_hashes_dependency_recovery.json')
+assert failure['native_result']['exit_code']==1 and recovery['passed'] and failure['financial_or_account_evaluations']==0 and recovery['new_financial_or_account_evaluations']==0
+assert sha(ROOT/failure['source'])==failure['source_sha256']==sha(R/'data_hashes_procedure.py.txt')
+assert rd(R/'data_hashes.json')['passed'] and rd(R/'orchestration_note.json')
+assert rd(R/'preseal_reference_scan_dependency_failure.json')['actual_exit_code']==1
+assert rd(R/'monitor_path_probe_failure.json')['actual_exit_code']==1 and rd(R/'monitor_round_count_fix_verification.json')['passed']
+for path,h in m['additional_publication_files'].items():assert hashlib.sha256(subprocess.check_output(['git','show',d['commit']+':'+path],cwd=ROOT)).hexdigest()==h
+assert rd(R/'preseal_reference_scan_failure.json')['actual_exit_code']==1 and rd(R/'preseal_administrative_source_inventory.json')['passed'] and rd(R/'post_documentation_admin_addendum.json')['passed']
+fail=rd(R/'read_failures.json');assert not fail['nonzero_native_phases'] and rd(R/'transport_failure_verification.json')['passed']
+assert rd(R/'validation_gate.json')['passed'] and rd(R/'final_readonly_review.json')['passed']
+r=rd(R/'report.json');p=rd(R/'plan.json');count=len(r['configs']);assert count==p['expected_counts']['new_configs']==12
+assert sum(z['scope']=='native' for z in r['configs'].values())==sum(z['scope']=='parent' for z in r['configs'].values())==6
+assert all(z['status'] in ['passed','rejected'] and z['K'] in [3,5] and z['W'] in [.02,.021,.022] for z in r['configs'].values())
+assert p['axes']['ETH_PRIMARY_HURDLES']==[.02,.021,.022] and p['axes']['ETH_FAST_ROC_DAYS']==[3,4,5]
+t=rd(R/'trial_counts.json');assert t['current_finished_IDs']==count+12==24 and t['current_raw_reserve_finish_events']==2*(count+12)==48 and rd(R/'registry_archive_verification.json')['passed']
+nov=rd(R/'previous_round_full_NAV_alias_verification.json');path=rd(R/'confirmation_path_verification.json')
+assert nov['passed'] and len(nov['rows'])==count and path['passed'] and path['extra_comparison_was_predeclared_before_reserve']
+assert nov['new_effective_full_cost_NAV_paths_in_this_expanded_scope']==path['new_effective_paths_beyond_all_predeclared_controls']
+assert rd(R/'fast_ROC_effectiveness.json')['passed'] and rd(R/'axis_semantics_before_reserve.json')['passed']
+aw=rd(R/'account_window_verification.json');ZERO={a:0 for a in ['SMA','candidate','l4h02','fewm']}
+assert aw['current_funding_records_by_account']==ZERO and {a:z['new_daily_events'] for a,z in aw['accounts'].items()}==ZERO and aw['current_own_funding_cashflows']==[] and all(z['new_fills']==0 for z in aw['accounts'].values())
+assert aw['actualDec12_00_daily_once_counts']=={'candidate':6,'l4h02':6,'fewm':6} and all(sum(v.values())==6 for v in aw['actualDec12_00_unique_counts_by_timestamp'].values())
+assert rd(R/'current_all_original_mark_input_binding.json')['passed']
+sv=rd(R/'forward_verification.json');assert sv['passed'] and sv['new_daily_decisions']==0 and sv['new_reference_points']==0 and sv['new_executions']==0 and sv['original_cash_units_desired_trades_costs_unchanged']
+assert rd(R/'SMA_full94_prebinding.json')['full94_exact_original93_prefix']
+for actor in ['candidate','l4h02','fewm']:
+ v=rd(R/(actor+'_30day_recovery_verification.json'));assert v['passed'] and len(v['independently_verified_completed_30day_folds'])==9 and len(v['fault_injection_rejections'])==3
+nh=rd(R/'next_research_state.json');h=nh['UTC_midnight_handoff'];c=nh['next_SMA_rebinding_contract'];nf=rd(R/'next_funding_handoff_verification.json')
+assert h['next_window_original_daily_events']=={a:[] for a in ZERO} and nf['passed'] and h['next_new_actual_funding_pending_by_own_window']==nf['actual_per_account_next_pending_counts']
+assert c['required_full_daily_context']==94 and c['mode']=='next_marks_only_reuse_real_full94' and not c['new_real_full94_capture_required_before_next_reserve'] and c['no_real95_captured_now']
+assert len(c['reference_only_mark_template_sha256'])==3 and all(sha(ROOT/p)==v for p,v in c['reference_only_mark_template_sha256'].items())
+assert rd(R/'all_actual_funding_prebinding.json')['source_count']==nf['prior_first_sources_preserved']==57
+assert h['retained_first_actual_funding_source_count']==nf['retained_real_first_sources']==57+len(nf['new_first_sources'])
+newsource=rd(R/'next_actual_funding_first_source_preservation.json');assert newsource['passed']
+for name in ['next_round_account_rebinding_requirements.json','next_research_admission_requirements.json','next_source_count_admission_requirements.json']:assert rd(R/name)['next_SMA_contract']==c
+assert not list(F.glob(R.name+'_*.py')) and d['private_duplicate_cleanup']['passed'] and not d['private_duplicate_cleanup']['retained_unique_private_sources']
+assert subprocess.check_output(['git','branch','--show-current'],cwd=ROOT,text=True).strip()=='main' and subprocess.check_output(['git','for-each-ref','--format=%(refname)','refs/heads'],cwd=ROOT,text=True).splitlines()==['refs/heads/main']
+head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip();origin=subprocess.check_output(['git','rev-parse','origin/main'],cwd=ROOT,text=True).strip()
+assert all(subprocess.run(['git','merge-base','--is-ancestor',d['commit'],ref],cwd=ROOT).returncode==0 for ref in [head,origin])
+assert not subprocess.check_output(['git','diff','--name-only','HEAD','--',str(R.relative_to(ROOT))],cwd=ROOT,text=True).strip()
+status=subprocess.check_output(['git','status','--short'],cwd=ROOT,text=True).strip();assert '?? data/normalized' in status.splitlines()
+monitor=rd(R/'monitor_verification.json');assert monitor['passed'] and monitor['all10_paper_accounts_and_existing_report_unchanged'] and monitor['new_financial_configs']==count
+out={'passed':True,'recorded_utc':at.isoformat(),'round':R.name,'elapsed_from_heartbeat_seconds':elapsed,'deadline_seconds':5400,'commit':d['commit'],'push':'verified_main_only_nonforce','manifest_sha256':d['manifest_sha256'],'published_own_artifacts':len(m['artifacts'])+1,'all_required_native_completion_exits0':required,'new_parameter_configs':count,'new_cost_scenes':3*count,'historical_passed':sum(x['status']=='passed' for x in r['configs'].values()),'historical_rejected':sum(x['status']=='rejected' for x in r['configs'].values()),'known_full_3cost_NAV_aliases':nov['current_configurations_with_old_NAV_alias'],'new_effective_economic_paths_in_saved_comparison_scope':nov['new_effective_full_cost_NAV_paths_in_this_expanded_scope'],'new_global_allcost_fourmetric_upgrades':len(rd(R/'current_conclusion.json')['qualified_allcost_improving_graphs']),'financial_evaluations':1,'original_accounts_once':True,'current_original_daily_and_funding_counts':ZERO,'actual_original_new_fills':ZERO,'original_Float_mark_loop_AST_unchanged':True,'real94_exact93_prefix_reused':True,'current_earliest_actual_funding_sources_preserved':57,'next_earliest_actual_funding_sources':nf['retained_real_first_sources'],'next_actual_pending':nf['actual_per_account_next_pending_counts'],'next_own_daily_events':h['next_window_original_daily_events'],'no_real95_or_next_signal_or_window_created':True,'same_original_FLOCK_released_after_shared6':True,'actual_market_GET_failures_retained':len(fail['facts']),'actual_early_hash_failure_retained':1,'actual_preseal_reference_scanner_failures_retained':2,'preseal_scanner_fixed_without_model_or_account_replay':True,'readonly_hash_dependency_recovery_native_exit0':True,'stale_PTY_tool_error_preserved':True,'model_and_account_window_replays':0,'private_rebuildable_python_helpers_remaining':0,'actual_monitor_link_probe_failure_retained':1,'monitor_round_count_regression_expected_RED_then_GREEN':True,'monitor_configs':monitor['total_research_configs'],'paper_observations_unchanged_while_locked':monitor['paper_observation_count'],'HEAD':head,'origin_main':origin,'worktree_status':status,'peer_work_preserved':True,'published_evidence_and_bound42_unchanged':True,'stable_live_profit_not_proven':True}
+q=F/(R.name+'_final_closure.json');q.write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');d['final_closure_proof']={'path':str(q.relative_to(ROOT)),'sha256':sha(q)};d['round_completed_utc']=at.isoformat();master.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n');print(json.dumps(out,ensure_ascii=False),flush=True)
