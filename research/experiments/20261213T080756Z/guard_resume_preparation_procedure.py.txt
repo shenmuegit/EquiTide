@@ -1,0 +1,52 @@
+"""Bind a validation-domain-only extension for declared H=.023/.024; keep all original frozen files and reuse the complete current native checkpoint."""
+import ast,copy,json,gzip,hashlib
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261213T080756Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');b=rd(R/'code_binding_before_evaluation.json');assert not(R/'report.json').exists() and all(sha(ROOT/p)==h for p,h in b['source_sha256'].items());p=rd(R/'plan.json');assert p['axes']['ETH_PRIMARY_HURDLES']==[.022,.023,.024];old=[.0175,.018,.019,.02,.021,.022,.0225];extra=[.023,.024]
+class Extend(ast.NodeTransformer):
+ def __init__(self,kind):self.kind=kind;self.changed=0
+ def visit_Compare(self,node):
+  if isinstance(node.left,ast.Name) and node.left.id==self.kind and len(node.ops)==1 and isinstance(node.ops[0],ast.In) and isinstance(node.comparators[0],ast.List):
+   items=node.comparators[0].elts
+   try:values=[float(ast.literal_eval(x.args[0])) if isinstance(x,ast.Call) else float(ast.literal_eval(x)) for x in items]
+   except (ValueError,TypeError):return node
+   if values==old:
+    node.comparators[0].elts.extend([ast.Call(func=ast.Name(id='F',ctx=ast.Load()),args=[ast.Constant(str(x))],keywords=[]) if self.kind=='h' else ast.Constant(x) for x in extra]);self.changed+=1
+  return node
+ def strip(self,tree):
+  for node in ast.walk(tree):
+   if isinstance(node,ast.Compare) and isinstance(node.left,ast.Name) and node.left.id==self.kind and len(node.ops)==1 and isinstance(node.ops[0],ast.In) and isinstance(node.comparators[0],ast.List) and len(node.comparators[0].elts)==9:
+    try:vals=[float(ast.literal_eval(x.args[0])) if isinstance(x,ast.Call) else float(ast.literal_eval(x)) for x in node.comparators[0].elts]
+    except (TypeError,ValueError):continue
+    if vals==old+extra:node.comparators[0].elts=node.comparators[0].elts[:7]
+  return tree
+orig_engine=ast.parse((R/'engine_extended.py').read_text());func=next(n for n in orig_engine.body if isinstance(n,ast.FunctionDef) and n.name=='base_decide');base=ast.Module(body=[copy.deepcopy(func)],type_ignores=[]);patch=copy.deepcopy(base);tr=Extend('H');patch=ast.fix_missing_locations(tr.visit(patch));assert tr.changed==1 and ast.dump(tr.strip(copy.deepcopy(patch)),include_attributes=False)==ast.dump(base,include_attributes=False);engine_source=ast.unparse(patch)+'\n';engine_path=R/'declared_H_guard_engine_source.py.txt';engine_path.write_text(engine_source)
+orig_audit=ast.parse((R/'audit.py').read_text());patch_audit=copy.deepcopy(orig_audit);tr=Extend('h');patch_audit=ast.fix_missing_locations(tr.visit(patch_audit));assert tr.changed==1 and ast.dump(tr.strip(copy.deepcopy(patch_audit)),include_attributes=False)==ast.dump(orig_audit,include_attributes=False);audit_source=ast.unparse(patch_audit)+'\n';audit_path=R/'declared_H_guard_audit_source.py.txt';audit_path.write_text(audit_source)
+for H in [.022,.023,.024]:assert H in old+extra
+assert .025 not in old+extra and all(x in p['axes']['ETH_PRIMARY_HURDLES'] for x in extra)
+checkpoints={}
+for row in rd(R/'batch.json'):
+ path=R/'results'/(row['name']+'.json.gz')
+ if path.exists():
+  arc=json.loads(gzip.decompress(path.read_bytes()));assert row['scope']=='native' and arc['fingerprint']==row['fingerprint'] and set(arc['scenes'])=={'1','2','3'} and all(len(s['decisions'])==391 and 'extension21' in s['summary'] and 'recent40' in s['summary'] for s in arc['scenes'].values());checkpoints[row['fingerprint']]={'path':str(path.relative_to(ROOT)),'sha256':sha(path),'spec_sha256':sha(ROOT/row['spec'])}
+assert len(checkpoints)==1
+# Resume the same owned reservation, but never re-evaluate an already complete current component.
+run_tree=ast.parse((R/'run.py').read_text());evaluate=copy.deepcopy(next(n for n in run_tree.body if isinstance(n,ast.FunctionDef) and n.name=='evaluate'))
+for node in ast.walk(evaluate):
+ if isinstance(node,ast.Call) and isinstance(node.func,ast.Attribute) and node.func.attr=='mkdir' and "results" in ast.unparse(node.func.value):assert not node.keywords;node.keywords=[ast.keyword(arg='exist_ok',value=ast.Constant(True))]
+loop=next(n for n in evaluate.body if isinstance(n,ast.For) and ast.unparse(n.target)=='row' and ast.unparse(n.iter)=='batch')
+reuse='''if row['fingerprint'] in RESUME['completed_native_checkpoints']:
+ cp=RESUME['completed_native_checkpoints'][row['fingerprint']];path=ROOT/cp['path'];assert sha(path)==cp['sha256'] and sha(ROOT/row['spec'])==cp['spec_sha256'];arc=json.loads(gzip.decompress(path.read_bytes()));scenes={};m=ms[row['asset']]
+ for k,leg in arc['scenes'].items():
+  v=np.empty(len(m['ts']))
+  for seg in leg['state_segments']:v[seg['axis_start']:seg['axis_end_exclusive']]=float(seg['cash'])+float(seg['signed_units'])*(m['axis_prices'][seg['axis_start']:seg['axis_end_exclusive']]-float(seg['entry_price']))
+  z=leg['summary'];assert core.navhash(v)==z['NAV_sha256_f64le'];vectors[row['fingerprint'],k]=v[cm['projections'][row['asset']]];summaries[row['fingerprint'],k]=z;scenes[k]=z
+ sourcehashes[row['fingerprint']]=sha(path);configs[row['name']]={**row,'archive':rel(path),'archive_sha256':sha(path),'scenes':scenes,'positive_complete_30d_folds_1x':sum(f['net_return_pct']>0 for f in scenes['1']['folds'][:13]),'recent40_positive_5d_folds_by_cost':{k:sum(f['net_return_pct']>0 for f in z['recent40']['folds']) for k,z in scenes.items()}};print('REUSED_COMPLETE_CURRENT_CHECKPOINT',row['fingerprint'],flush=True);continue
+'''
+loop.body=ast.parse(reuse).body+loop.body
+for node in evaluate.body:
+ if isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='started' for t in node.targets):node.value=ast.parse("RESUME['first_evaluation_command_started_utc']",mode='eval').body
+for node in ast.walk(evaluate):
+ if isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='report' for t in node.targets) and isinstance(node.value,ast.Dict):node.value.keys.append(ast.Constant('implementation_resume'));node.value.values.append(ast.parse("{'binding':'guard_extension_binding.json','resumed_at_utc':now(),'domain_only_extension_H':[.023,.024],'completed_native_checkpoint_reused_without_simulation':list(RESUME['completed_native_checkpoints']),'frozen_rule_parameters_weights_and_data_unchanged':True}",mode='eval').body)
+resume_source=ast.unparse(ast.fix_missing_locations(ast.Module(body=[evaluate],type_ignores=[])))+'\n';resume_path=R/'owned_checkpoint_resume_evaluate_source.py.txt';resume_path.write_text(resume_source)
+initial=rd(R/'command_receipts/evaluate.json')['commands'][0];binding={'recorded_utc':datetime.now(timezone.utc).isoformat(),'before_ANY_uncompleted_node_resumption':True,'first_evaluation_command_started_utc':initial['started_utc'],'original_plan_sha256':sha(R/'plan.json'),'original_bound_source_sha256':b['source_sha256'],'completed_native_checkpoints':checkpoints,'current_all14_fingerprints':[z['fingerprint'] for z in rd(R/'batch.json')],'declared_domain_only_additions':extra,'old_H_admission_set':old,'all_other_engine_and_independent_audit_AST_nodes_identical':True,'undeclared_H025_still_rejected':True,'all_existing_original42_files_byte_exact':True,'original_engine_file_sha256':sha(R/'engine_extended.py'),'original_independent_audit_file_sha256':sha(R/'audit.py'),'new_runtime_engine_function_source':str(engine_path.relative_to(ROOT)),'new_runtime_engine_function_sha256':sha(engine_path),'new_runtime_independent_audit_source':str(audit_path.relative_to(ROOT)),'new_runtime_independent_audit_sha256':sha(audit_path),'owned_resume_evaluator_source':str(resume_path.relative_to(ROOT)),'owned_resume_evaluator_sha256':sha(resume_path),'new_parameter_selection_or_cost_or_weight_changes':False,'completed_model_or_original_account_replays':0,'actual_failed_simulation_calls_without_results':1};put(R/'guard_extension_binding.json',binding);(R/'guard_resume_preparation_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('PASS exact AST delta: only predeclared H whitelist +.023/.024; all42 frozen files untouched; one complete 3cost native checkpoint pinned;0 models executed',flush=True)

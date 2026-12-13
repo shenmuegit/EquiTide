@@ -1,0 +1,43 @@
+"""Prepare source-verified administrative checks and publication procedures; no model/account evaluation."""
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,re,hashlib
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261213T060324Z';R=ROOT/'research/experiments/20261213T080756Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();manifest=rd(P/'data_manifest.json');inv=rd(P/'preseal_administrative_source_inventory.json');ZERO={a:0 for a in ['SMA','candidate','l4h02','fewm']};FUND={**ZERO,'l4h02':6,'fewm':6}
+(R/'administrative_source_preparation.py.txt').write_bytes(Path(__file__).read_bytes())
+def oldsrc(name):
+ row=next(x for x in inv['private_sources'] if Path(x['private_source']).stem==P.name+'_'+name);p=next(ROOT/p for p,h in manifest['artifacts'].items() if h==row['sha256'] and p.endswith('.txt'));assert sha(p)==row['sha256'];return p.read_text()
+def rot(s):return s.replace(P.name,'__NEW__').replace('20261213T035955Z',P.name).replace('__NEW__',R.name).replace('2896239','2915318')
+def save(name,s):compile(s,name,'exec');(F/(R.name+'_'+name+'.py')).write_text(s)
+for n in ['seal','publish','shared6','monitor','postrelease','final_integrity','cleanup','confirmation_path','previous_round_full_NAV_review','data_hashes','primary_activation','axis_semantics','admission']:
+ s=rot(oldsrc(n))
+ if n=='axis_semantics':
+  s=s.replace("{'W':.021,'K':3}","{'W':.023,'K':3}").replace("{'ETH_PRIMARY_HURDLES':[.02,.021,.022],'ETH_FAST_ROC_DAYS':[3,4,5]}","{'ETH_PRIMARY_HURDLES':[.022,.023,.024],'ETH_FAST_ROC_DAYS':[2,3,4]}").replace('in [3,4,5]','in [2,3,4]')
+ if n=='admission':
+  s=s.replace('for L in [3,4,5]:','for L in [2,3,4]:').replace('for H in [.02,.021,.022]:','for H in [.022,.023,.024]:').replace('==57','==58').replace('and_57','and_58').replace('and 57','and 58').replace('and57','and58')
+  s=s.replace("lf['actual_funding_records_per_account']==0 and lf['actual_funding_timestamps_ns']==[]","lf['actual_funding_records_per_account']==6 and lf['actual_funding_timestamps_ns']==[1797062400002000000]")
+ if n in ['seal','final_integrity']:
+  s=s.replace(repr(ZERO)+' and len(aw[\'current_own_funding_cashflows\'])==0',repr(FUND)+" and len(aw['current_own_funding_cashflows'])==12")
+  s=s.replace("aw['current_funding_records_by_account']=="+repr(ZERO),"aw['current_funding_records_by_account']=="+repr(FUND)).replace("len(aw['current_own_funding_cashflows'])==0","len(aw['current_own_funding_cashflows'])==12").replace("['source_count']==57","['source_count']==58").replace("'current_first_sources':57","'current_first_sources':58")
+ if n=='seal':
+  tree=ast.parse(s)
+  for node in tree.body:
+   if isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='required_native' for t in node.targets):node.value=ast.parse(repr(['native_financial_pipeline_receipt','native_accounts_pipeline_receipt','native_evidence_pipeline_receipt','native_monitor_receipt','native_documentation_receipt','native_saved_diagnostics_receipt']),mode='eval').body
+  tree.body=[node for node in tree.body if not(isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='fix' for t in node.targets)) and not(isinstance(node,ast.Assert) and "fix[" in ast.unparse(node))]
+  for node in ast.walk(tree):
+   if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id=='put' and len(node.args)>1 and "runtime_note.json" in ast.unparse(node.args[0]):
+    obj=node.args[1];bad={'actual_early_readonly_hash_failure','actual_readonly_hash_dependency_recovery','actual_stale_PTY_tool_error','actual_preseal_reference_scanner_failure','actual_preseal_reference_scanner_dependency_failure','preseal_scanner_recovery','actual_monitor_link_probe_failure','monitor_round_count_fix'};pairs=[(k,v) for k,v in zip(obj.keys,obj.values) if not(isinstance(k,ast.Constant) and k.value in bad)];pairs.append((ast.Constant('actual_orientation_read_failure'),ast.parse("rd(R/'orientation_read_failure.json')",mode='eval').body));obj.keys=[k for k,v in pairs];obj.values=[v for k,v in pairs]
+  s=ast.unparse(ast.fix_missing_locations(tree))+'\n';s=s.replace('command_receipts/monitor_final.json','command_receipts/monitor.json')
+ if n=='publish':s=s.replace('research: validate ETH ROC horizons and count all monitor outcomes','research: test higher ETH hurdle and fast ROC boundary')
+ save(n,s)
+# Saved diagnostic source copies are persisted before execution, including any actual failed administrative command.
+code='''import json,subprocess,hashlib,os
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261213T080756Z';F=ROOT/'.git/automation_proofs';PY='/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python';before=hashlib.sha256((R/'report.json').read_bytes()).hexdigest();rows=[];dest=R/'command_receipts/saved_diagnostics.json';assert not dest.exists();(R/'saved_diagnostics_procedure.py.txt').write_bytes(Path(__file__).read_bytes())
+for name in ['confirmation_path','previous_round_full_NAV_review','primary_activation','local_grid_comparisons']:
+ src=F/(R.name+'_'+name+'.py');(R/(name+'_saved_comparison_source.py.txt')).write_bytes(src.read_bytes());cmd=[PY,'-B',str(src)];at=datetime.now(timezone.utc).isoformat();z=subprocess.run(cmd,cwd=ROOT,env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1'},capture_output=True,text=True);log=R/'command_receipts'/('saved_diagnostics_'+name+'.log');log.write_text(z.stdout+z.stderr);rows.append({'command':cmd,'cwd':str(ROOT),'started_utc':at,'finished_utc':datetime.now(timezone.utc).isoformat(),'exit_code':z.returncode,'log':str(log.relative_to(ROOT)),'source_sha256':hashlib.sha256(src.read_bytes()).hexdigest()});dest.write_text(json.dumps({'phase':'saved_diagnostics','commands':rows,'passed':all(q['exit_code']==0 for q in rows),'new_financial_account_or_GET_evaluations':0},ensure_ascii=False,indent=2)+'\\n');print(z.stdout+z.stderr,flush=True)
+ if z.returncode:raise SystemExit(z.returncode)
+assert hashlib.sha256((R/'report.json').read_bytes()).hexdigest()==before;print('PASS four saved-only diagnostics;0 financial/account/GET replays',flush=True)
+'''
+save('diagnostics',code)
+print('Prepared source-verified administrative procedures and four readonly diagnostics; current58 sources/LF12 funding rows;0 returns',flush=True)

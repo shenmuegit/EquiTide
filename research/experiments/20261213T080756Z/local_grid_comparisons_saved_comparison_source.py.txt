@@ -1,0 +1,28 @@
+"""Compare only actually evaluated or exact saved grid cells; never compute unreserved returns."""
+import json,hashlib
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261213T080756Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();p=rd(R/'plan.json');r=rd(R/'report.json');before=sha(R/'report.json');refs=p['read_only_references'];cache={};nodes={z['fingerprint']:z for z in [*p['native_grid'],*p['grid'],*refs.values(),*r['configs'].values()]}
+def actual(row):
+ fp=row['fingerprint']
+ if fp in r['configs']:return r['configs'][fp]
+ if any(c['fingerprint']==fp for c in r['configs'].values()):return next(c for c in r['configs'].values() if c['fingerprint']==fp)
+ ref=refs[fp];assert sha(ROOT/ref['report'])==ref['report_sha256'];doc=cache.setdefault(ref['report'],rd(ROOT/ref['report']));return next(c for c in doc['configs'].values() if c['fingerprint']==fp)
+def q(c):
+ sp=rd(ROOT/c['spec'])
+ if c['scope']=='parent':
+  assert [x['weight'] for x in sp['components']]==[1,1] and sp['parameters']['initial_capital_usdt']==18750
+  sp=rd(ROOT/nodes[sp['components'][1]['fingerprint']]['spec'])
+ return sp['parameters']
+rows=[];metrics=['net_return_pct','max_drawdown_pct','sharpe_365','calmar']
+for c in r['configs'].values():
+ domain=[z for z in (p['grid'] if c['scope']=='parent' else p['native_grid']) if z.get('asset') in ['COMBO','ETH']]
+ for kind,targetW,targetK in [('same_L_H022',.022,c['K']),('same_H_L4',c['W'],4)]:
+  node=next(z for z in domain if z['W']==targetW and z['K']==targetK);a=actual(node);cq,aq=q(c),q(a);diff={k for k in set(cq)|set(aq) if cq.get(k)!=aq.get(k) and k not in ['persistence','prior_370day_source_fingerprint']};allowed={'return_hurdle','long_entry_return_hurdle','short_entry_return_hurdle'} if kind=='same_L_H022' else {'lookback_days'};assert diff<=allowed,(kind,c['name'],diff)
+  for z in [cq,aq]:assert z['exit_buffer_fraction']==.0075 and z['entry_funding_settlement_count']==5 and z['entry_funding_max_age_hours']==60 and z['trend_slope_lag_days']==5 and z['entry_funding_budget_volatility_window_days']==8 and z['initial_capital_usdt']==15000 and z['fixed_entry_notional_usdt']==3500
+  selfnode=c['fingerprint']==a['fingerprint'];costs=[];upgrades=[]
+  for k in ['1','2','3']:
+   x,y=c['scenes'][k],a['scenes'][k];delta={m:x[m]-y[m] if x[m] is not None and y[m] is not None else None for m in metrics};defined=all(v is not None for v in delta.values());better=defined and delta['net_return_pct']>=0 and delta['max_drawdown_pct']<=0 and delta['sharpe_365']>=0 and delta['calmar']>=0 and any(v!=0 for v in delta.values());upgrades.append(bool(better and not selfnode));costs.append({'cost':int(k),'actual_new_metrics':{m:x[m] for m in metrics},'actual_control_metrics':{m:y[m] for m in metrics},'delta':delta,'full_NAV_hash_equal':x['NAV_sha256_f64le']==y['NAV_sha256_f64le'],'fourmetric_improvement':upgrades[-1]})
+  rows.append({'scope':c['scope'],'comparison':kind,'new_fingerprint':c['fingerprint'],'new_W':c['W'],'new_K':c['K'],'control_fingerprint':a['fingerprint'],'control_W':a['W'],'control_K':a['K'],'self_control':selfnode,'only_declared_signal_parameters_differ':sorted(diff),'costs':costs,'allcost_fourmetric_improvement':all(upgrades)})
+assert len(rows)==2*len(r['configs']) and sha(R/'report.json')==before
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'predeclared_plan':'fast_ROC_isolation_comparison_plan.json','all_new_configs_compared':len(r['configs']),'allcost_nonself_improvements':{kind:{scope:sum(x['comparison']==kind and x['scope']==scope and x['allcost_fourmetric_improvement'] for x in rows) for scope in ['native','parent']} for kind in ['same_L_H022','same_H_L4']},'self_comparisons_excluded_from_improvement':sum(x['self_control'] for x in rows),'rows':rows,'report_sha256':before,'new_financial_account_or_GET_evaluations':0};(R/'local_grid_comparisons.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print(json.dumps({k:out[k] for k in ['passed','all_new_configs_compared','allcost_nonself_improvements','self_comparisons_excluded_from_improvement','new_financial_account_or_GET_evaluations']},ensure_ascii=False),flush=True)

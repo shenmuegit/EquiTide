@@ -1,0 +1,4 @@
+"""Run all frozen evidence checks with recorded-failure-aware phase names; do not erase the original failed receipt."""
+import json,hashlib,sys
+from pathlib import Path
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261213T080756Z';sys.path.insert(0,str(R));b=json.loads((R/'checks_recovery_binding.json').read_text());source=ROOT/b['recovery_aware_source'];assert hashlib.sha256(source.read_bytes()).hexdigest()==b['recovery_aware_source_sha256'] and hashlib.sha256((ROOT/b['original_frozen_checks_source']).read_bytes()).hexdigest()==b['original_frozen_checks_sha256'];exec(compile(source.read_text(),str(source),'exec'),{'__name__':'__main__','__file__':str(R/'checks.py')})

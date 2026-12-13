@@ -1,0 +1,4 @@
+"""Independent numerical audit retains every original calculation/assertion except admission of the two predeclared H values."""
+import json,hashlib,sys
+from pathlib import Path
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261213T080756Z';sys.path.insert(0,str(R));b=json.loads((R/'guard_extension_binding.json').read_text());source=ROOT/b['new_runtime_independent_audit_source'];assert hashlib.sha256(source.read_bytes()).hexdigest()==b['new_runtime_independent_audit_sha256'];env={'__name__':'__main__','__file__':str(R/'audit.py')};exec(compile(source.read_text(),str(source),'exec'),env)

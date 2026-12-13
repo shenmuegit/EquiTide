@@ -1,0 +1,7 @@
+"""Continue the same preregistered owned batch, reusing its complete first checkpoint; only declared H admission is extended."""
+import json,hashlib,importlib.util,sys
+from pathlib import Path
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261213T080756Z';sys.path.insert(0,str(R));rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();resume=rd(R/'guard_extension_binding.json');assert not(R/'report.json').exists() and sha(R/'plan.json')==resume['original_plan_sha256']
+for key,hkey in [('new_runtime_engine_function_source','new_runtime_engine_function_sha256'),('owned_resume_evaluator_source','owned_resume_evaluator_sha256')]:assert sha(ROOT/resume[key])==resume[hkey]
+spec=importlib.util.spec_from_file_location('current_owned_preregistered_evaluation',R/'run.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);assert sha(R/'engine_extended.py')==resume['original_engine_file_sha256'];exec(compile((ROOT/resume['new_runtime_engine_function_source']).read_text(),str(ROOT/resume['new_runtime_engine_function_source']),'exec'),module.engine_extended.__dict__);module.__dict__['RESUME']=resume;exec(compile((ROOT/resume['owned_resume_evaluator_source']).read_text(),str(ROOT/resume['owned_resume_evaluator_source']),'exec'),module.__dict__);module.evaluate()
+assert all(sha(ROOT/x['path'])==x['sha256'] for x in resume['completed_native_checkpoints'].values());print('PASS same owned batch complete; saved first native3cost checkpoint reused byte-exact;0 completed model replays',flush=True)
