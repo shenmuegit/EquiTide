@@ -1,0 +1,48 @@
+"""Pre-reserve complete-spec and full active-engine/independent-domain engineering checks on real closed context; no strategy returns or account advance."""
+import ast,copy,json,hashlib,sys
+from pathlib import Path
+from datetime import datetime,timezone
+from fractions import Fraction as F
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261213T100626Z';P=ROOT/'research/experiments/20261213T080756Z';sys.path.insert(0,str(R));import common,market,engine_extended
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');assert not(R/'reserve_batches').exists() and not(R/'report.json').exists();plan=rd(R/'plan.json');assert plan['axes']=={'ETH_TREND_MEMORY_DAYS':[15,16,17],'ETH_ENTRY_VOLATILITY_DAYS':[5,6,7]} and plan['representative_preset']=={'W':17,'K':6};fixed=rd(R/'source_copy_inventory.json')['nine_monetary_modules_byte_exact'];assert len(fixed)==9 and all(sha(R/n)==sha(P/n)==h for n,h in fixed.items());records=common.reg.read_records(ROOT/'research/automation/registry.jsonl');native=[z for z in plan['native_grid'] if z['asset']=='ETH'];assert len(native)==9
+for row in native:
+ sp=rd(ROOT/row['spec']);q=sp['parameters'];assert common.reg.fingerprint(sp)==row['fingerprint'];assert q['return_hurdle']==q['long_entry_return_hurdle']==q['short_entry_return_hurdle']==.022 and q['lookback_days']==4 and q['exit_buffer_fraction']==.0075 and q['trend_lookback_days']==q['trend_window_days']==row['W'] and q['trend_decay_numerator']==row['W']-1 and q['trend_decay_denominator']==row['W']+1 and q['entry_volatility_window_days']==row['K'] and q['trend_slope_lag_days']==5 and q['trend_slope_hurdle_fraction']==.0075 and q['entry_volatility_ceiling']==.05625 and q['entry_funding_budget_volatility_window_days']==8 and q['entry_funding_volatility_ratio']==.0075 and q['entry_funding_settlement_count']==5 and q['entry_funding_max_age_hours']==60 and q['initial_capital_usdt']==15000 and q['fixed_entry_notional_usdt']==3500
+for row in plan['grid']:
+ sp=rd(ROOT/row['spec']);assert common.reg.fingerprint(sp)==row['fingerprint'] and [x['weight'] for x in sp['components']]==[1,1] and sp['parameters']['initial_capital_usdt']==18750;child=next(x for x in native if x['W']==row['W'] and x['K']==row['K']);assert sp['components'][1]['fingerprint']==child['fingerprint']
+bad=copy.deepcopy(rd(ROOT/plan['grid'][0]['spec']));bad['components'][0]['weight']=bad['components'][1]['weight']=.5
+try:assert [x['weight'] for x in bad['components']]==[1,1]
+except AssertionError:reject_normalization=True
+else:reject_normalization=False
+assert reject_normalization
+ms,cm=market.load(plan);m=ms['ETH'];i=33;assert len(m['closes'])>i;policy=next(x for x in ast.parse((R/'audit.py').read_text()).body if isinstance(x,ast.FunctionDef) and x.name=='policy');domain=[]
+for node in ast.walk(policy):
+ if not isinstance(node,ast.Assert):continue
+ tests=[x for x in ast.walk(node.test) if isinstance(x,ast.Compare) and isinstance(x.left,ast.Name) and len(x.ops)==1 and isinstance(x.ops[0],ast.In) and isinstance(x.comparators[0],ast.List)]
+ if any(x.left.id=='S' and 15 in [ast.literal_eval(v) for v in x.comparators[0].elts] for x in tests):domain.append(node)
+ elif any(x.left.id=='V' and [ast.literal_eval(v) for v in x.comparators[0].elts]==[5,6,7,8,10,12] for x in tests):domain.append(node)
+assert len(domain)==2
+code=compile(ast.fix_missing_locations(ast.Module(body=copy.deepcopy(domain),type_ignores=[])),'<unaltered independent audit domain assertions>','exec');cases=[]
+def audit_domain(q):
+ env={'p':q,'F':F,'i':i,'L':int(q['lookback_days']),'S':int(q['trend_lookback_days']),'lag':int(q['trend_slope_lag_days']),'h':F(str(q['return_hurdle'])),'e':F(str(q['exit_buffer_fraction'])),'V':int(q['entry_volatility_window_days']),'cap':float(q['entry_volatility_ceiling'])};exec(code,env)
+for row in native:
+ sp=rd(ROOT/row['spec']);q=sp['parameters'];audit_domain(q)
+ for actual in [-1,0,1]:
+  desired,bounds=engine_extended.decide(sp,m,i,actual);assert desired in [-1,0,1];cases.append({'S':row['W'],'entry_V':row['K'],'actual_direction_fixture':actual,'desired_direction':desired,'last_completed_close_index':i-1,'decision_index':i,'all_input_closes_precede_decision':True,'full_active_engine_domain_accepted':True,'independent_auditor_domain_accepted':True})
+negative=[];seed=rd(ROOT/native[-1]['spec'])
+for kind in ['S22','V4']:
+ sp=copy.deepcopy(seed);q=sp['parameters']
+ if kind=='S22':q.update(trend_lookback_days=22,trend_window_days=22,trend_decay_numerator=21,trend_decay_denominator=23)
+ else:q['entry_volatility_window_days']=4
+ outcomes=[]
+ for check in [lambda:engine_extended.decide(sp,m,i,0),lambda:audit_domain(q)]:
+  try:check()
+  except AssertionError:outcomes.append(True)
+  else:outcomes.append(False)
+ assert outcomes==[True,True];negative.append({'fixture':kind,'active_engine_rejected':True,'independent_auditor_rejected':True})
+lf=rd(R/'prebound_LF_input_verification.json');cp=rd(R/'prebound_candidate_input_verification.json');assert lf['actual_funding_records_per_account']==0 and lf['actual_funding_timestamps_ns']==[] and cp['actual_funding_records']==6 and cp['actual_funding_timestamps_ns']==[1797062400002000000] and rd(R/'all_actual_funding_prebinding.json')['source_count']==58;assert rd(R/'SMA_full94_prebinding.json')['full94_exact_original93_prefix'] and rd(R/'SMA_original_Float_mark_source_adaptation.json')['original_floating_cash_units_cost_trade_NAV_loop_AST_exact'];assert len(cases)==27
+collector=(R/'collect.py').read_text();oldassert=next(x for x in ast.walk(ast.parse(collector)) if isinstance(x,ast.Assert) and ast.get_source_segment(collector,x)=="assert all(z['actual_settlement_ns']!=ns1016 for z in flows)");guard=compile(ast.Module(body=[oldassert],type_ignores=[]),'<actual old-settlement duplicate guard>','exec');oldns=rd(R/'prior_Dec10_16_first_GET_provenance.json')['events'][0]['actual_timestamp_ns'][0];exec(guard,{'flows':[{'actual_settlement_ns':1797062400002000000}],'ns1016':oldns})
+try:exec(guard,{'flows':[{'actual_settlement_ns':oldns}],'ns1016':oldns})
+except AssertionError:duplicate_rejected=True
+else:duplicate_rejected=False
+assert duplicate_rejected
+base={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'before_ANY_current_reserve':True,'axes':plan['axes'],'representative_preset':plan['representative_preset'],'raw_weights':[1,1],'bank_capitals_usdt':[3750,15000],'entry_targets_usdt':[875,3500],'no_normalization':True,'normalized_half_weights_rejected':True,'new_financial_or_account_evaluations':0,'no_strategy_returns_or_performance_computed':True};put(R/'axis_semantics_before_reserve.json',{**base,'W_is_finite_EWM_memory_S_and_beta_rule':True,'K_is_entry_sample_logvol_days_V_not_ROC_or_exit':True});put(R/'trend_horizon_admission.json',{**base,'nine_numerical_files_byte_exact_to_previous':fixed,'full_active_engine_real_closed_context_cases':cases,'negative_active_engine_and_independent_auditor_domain_fixtures':negative,'active_engine_source_sha256':sha(R/'engine_extended.py'),'independent_audit_source_sha256':sha(R/'audit.py'),'all_original_inputs_prebound_with_real94_and58_sources':True});put(R/'full_active_domain_admission.json',{**base,'declared_native_grid_cells':9,'active_full_signal_calls':27,'independent_domain_assertion_count':2,'negative_fixtures':negative,'all_numerical_source_files_unchanged':True,'runtime_patch_or_guard_extension_used':False});put(R/'pre_reserve_historical_guard_regression.json',{**base,'actual_current_C08_NS_accepted':True,'old_Dec10_16_injected_record_rejected':True,'collector_sha256':sha(R/'collect.py')});(R/'active_domain_admission_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('PASS all9 complete S/V specs;27 full active engine calls on real closed context;original independent domain assertions/2 negative fixtures/rawweights/current C08 and SMA94 before ANY reserve;0 returns',flush=True)

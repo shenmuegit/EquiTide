@@ -1,0 +1,14 @@
+"""After publication remove only this run's exact Git document materializations and restore their original skip-worktree flags under the original lock."""
+import json,hashlib,subprocess
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261213T100626Z';F=ROOT/'.git/automation_proofs';master=F/(R.name+'.json');rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();d=rd(master);proof=rd(R/'git_backed_sparse_materialization.json');assert d['native_publication_receipt']['exit_code']==0 and d['push_status']=='success' and any('FLOCK' in l and str(d['broker_pid']) in l.split() for l in Path('/proc/locks').read_text().splitlines());sparse=ROOT/'.git/info/sparse-checkout';assert (sha(sparse) if sparse.exists() else None)==proof['sparse_pattern_sha256_before'];remove=[];retained=[]
+for z in proof['entries']:
+ p=ROOT/z['path'];oid=subprocess.check_output(['git','rev-parse',d['commit']+':'+z['path']],cwd=ROOT,text=True).strip();assert oid==z['git_blob_object_id'] and z['original_index_flag']=='S' and z['originally_absent'] and z['safe_document_cache_cleanup'] and p.name in ['context.json','data_manifest.json']
+ if p.exists() and sha(p)==z['expected_sha256']:remove.append(z)
+ elif not p.exists():pass
+ else:retained.append({'path':z['path'],'reason':'Modified after this run restored it;preserve external work'})
+if remove:subprocess.run(['git','update-index','--skip-worktree','--',*[z['path'] for z in remove]],cwd=ROOT,check=True)
+for z in remove:
+ p=ROOT/z['path'];assert sha(p)==z['expected_sha256'];p.unlink()
+assert (sha(sparse) if sparse.exists() else None)==proof['sparse_pattern_sha256_before'];out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'same_original_FLOCK_held':True,'removed_only_initially_absent_exact_Git_document_caches':len(remove),'bytes_reclaimed':sum(z['bytes'] for z in remove),'retained_modified_external_files':retained,'sparse_patterns_unchanged':True,'original_S_flags_restored':True,'all_source_bytes_retained_in_verified_published_Git_objects':True,'no_account_ledger_rule_or_result_deleted':True};q=F/(R.name+'_sparse_cache_cleanup.json');q.write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');d['sparse_document_cache_cleanup']={'path':str(q.relative_to(ROOT)),'sha256':sha(q)};master.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n');print(json.dumps(out,ensure_ascii=False),flush=True)
