@@ -1,0 +1,37 @@
+"""Saved-only matched S/V comparisons, complete preceding-batch NAV aliases and actual grid records; no simulations."""
+import json,hashlib
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261213T141156Z';P=ROOT/'research/experiments/20261213T121026Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');p=rd(R/'plan.json');r=rd(R/'report.json');before=sha(R/'report.json');cache={};refs=p['read_only_references'];nodes={z['fingerprint']:z for z in [*p['native_grid'],*p['grid'],*refs.values(),*r['configs'].values()]};new={c['fingerprint']:c for c in r['configs'].values()}
+def actual(z):
+ fp=z['fingerprint']
+ if fp in new:return new[fp]
+ ref=refs[fp];assert sha(ROOT/ref['report'])==ref['report_sha256'];doc=cache.setdefault(ref['report'],rd(ROOT/ref['report']));return next(c for c in doc['configs'].values() if c['fingerprint']==fp)
+def childq(c):
+ sp=rd(ROOT/c['spec'])
+ if c['scope']=='parent':
+  assert [x['weight'] for x in sp['components']]==[1,1] and sp['parameters']['initial_capital_usdt']==18750;sp=rd(ROOT/nodes[sp['components'][1]['fingerprint']]['spec'])
+ return sp['parameters']
+rows=[];metrics=['net_return_pct','max_drawdown_pct','sharpe_365','calmar']
+for c in new.values():
+ domain=p['grid'] if c['scope']=='parent' else [x for x in p['native_grid'] if x['asset']=='ETH']
+ for kind,S,V,allowed in [('same_B_R0075',.0075,c['K'],{'entry_funding_volatility_ratio'}),('same_R_B8',c['W'],8,{'entry_funding_budget_volatility_window_days'}),('matched_R0075B8',.0075,8,{'entry_funding_volatility_ratio','entry_funding_budget_volatility_window_days'})]:
+  ctrl=actual(next(z for z in domain if z['W']==S and z['K']==V));cq,bq=childq(c),childq(ctrl);diff={k for k in set(cq)|set(bq) if cq.get(k)!=bq.get(k) and k not in ['persistence','prior_370day_source_fingerprint']};assert diff<=allowed,(kind,diff)
+  for q in [cq,bq]:assert q['return_hurdle']==q['long_entry_return_hurdle']==q['short_entry_return_hurdle']==.022 and q['lookback_days']==4 and q['entry_volatility_window_days']==6 and q['exit_buffer_fraction']==.0075 and q['trend_slope_lag_days']==5 and q['entry_funding_budget_volatility_window_days'] in [7,8,9] and q['entry_funding_settlement_count']==5 and q['entry_funding_max_age_hours']==60 and q['trend_decay_numerator']==q['trend_window_days']-1 and q['trend_decay_denominator']==q['trend_window_days']+1
+  selfnode=c['fingerprint']==ctrl['fingerprint'];costs=[]
+  for k in ['1','2','3']:
+   a,b=c['scenes'][k],ctrl['scenes'][k];delta={m:a[m]-b[m] if a[m] is not None and b[m] is not None else None for m in metrics};ok=all(x is not None for x in delta.values()) and delta['net_return_pct']>=0 and delta['max_drawdown_pct']<=0 and delta['sharpe_365']>=0 and delta['calmar']>=0 and any(v!=0 for v in delta.values()) and not selfnode;costs.append({'cost':int(k),'new_metrics':{m:a[m] for m in metrics},'control_metrics':{m:b[m] for m in metrics},'delta':delta,'fourmetric_improvement':bool(ok),'full_NAV_hash_equal':a['NAV_sha256_f64le']==b['NAV_sha256_f64le']})
+  rows.append({'scope':c['scope'],'comparison':kind,'new_fingerprint':c['fingerprint'],'new_R':c['W'],'new_B':c['K'],'control_fingerprint':ctrl['fingerprint'],'control_R':S,'control_B':V,'self_control':selfnode,'actual_parameter_differences':sorted(diff),'costs':costs,'allcost_fourmetric_improvement':all(x['fourmetric_improvement'] for x in costs)})
+old=rd(P/'report.json');sources={str(P/'report.json'):sha(P/'report.json')};oldnodes=list(old['configs'].values())
+for fp,ref in refs.items():
+ assert sha(ROOT/ref['report'])==ref['report_sha256'];doc=cache.setdefault(ref['report'],rd(ROOT/ref['report']));oldnodes.append(next(c for c in doc['configs'].values() if c['fingerprint']==fp));sources[ref['report']]=ref['report_sha256']
+oldpaths={tuple(c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']) for c in oldnodes};newpaths={tuple(c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']) for c in new.values()};aliasrows=[{'fingerprint':c['fingerprint'],'scope':c['scope'],'name':c['name'],'complete_3cost_NAV_hashes':[c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']],'old_full_path_match':tuple(c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']) in oldpaths} for c in new.values()];aliases=sum(x['old_full_path_match'] for x in aliasrows)
+put(R/'local_grid_comparisons.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'axes':p['axes'],'predeclared_comparison_plan':'memory_vol_isolation_comparison_plan.json','rows':rows,'all_new_configs_compared':len(new),'allcost_nonself_improvements':{kind:{scope:sum(z['comparison']==kind and z['scope']==scope and z['allcost_fourmetric_improvement'] for z in rows) for scope in ['native','parent']} for kind in ['same_B_R0075','same_R_B8','matched_R0075B8']},'self_comparisons_excluded':sum(z['self_control'] for z in rows),'new_financial_account_or_GET_evaluations':0})
+put(R/'confirmation_path_verification.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'extra_comparison_was_predeclared_before_reserve':True,'matched_center_S16V6_fixed_H022_ROC4_E0075':True,'new_configuration_aliases_including_counterpart_controls':aliases,'new_effective_paths_beyond_all_predeclared_controls':len(newpaths-oldpaths),'distinct_new_set_NAV_paths':len(newpaths),'rows':aliasrows,'original_report_sha256':before,'new_financial_account_or_GET_evaluations':0})
+put(R/'previous_round_full_NAV_alias_verification.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'scope':'Complete immediately preceding actual batch and all current predeclared references;actual previous size below,not global history','previous_actual_configurations':len(old['configs']),'all_prior_report_sources_sha256':sources,'current_configurations_with_old_NAV_alias':aliases,'new_effective_full_cost_NAV_paths_in_this_expanded_scope':len(newpaths-oldpaths),'rows':aliasrows,'current_report_sha256':before,'financial_account_or_GET_evaluations':0})
+gridrows=[]
+for z in p['native_grid']:
+ if z['asset']!='ETH':continue
+ c=actual(z);q=childq(c);assert q['trend_window_days']==16 and q['entry_funding_volatility_ratio']==z['W'] and q['entry_funding_budget_volatility_window_days']==z['K'] and q['entry_volatility_window_days']==6 and q['entry_volatility_ceiling']==.05625
+ for k in ['1','2','3']:gridrows.append({'fingerprint':c['fingerprint'],'R':z['W'],'B':z['K'],'fixed_entry_volatility_window_days':6,'beta_numerator':q['trend_decay_numerator'],'beta_denominator':q['trend_decay_denominator'],'cost':int(k),'actual_summary':{m:c['scenes'][k][m] for m in metrics},'actual_cost_usdt':c['scenes'][k]['cost_usdt'],'actual_funding_usdt':c['scenes'][k]['funding_usdt']})
+put(R/'primary_hurdle_fastroc_activation_diagnostic.json',{'passed':True,'legacy_filename_only':True,'actual_axes_are_funding_budget_ratio_and_budget_volatility_window':True,'rows':gridrows,'new_financial_account_or_GET_evaluations':0});assert sha(R/'report.json')==before;(R/'saved_diagnostics_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'passed':True,'all_new_configs':len(new),'actual_grid_cost_rows':len(gridrows),'new_effective_paths':len(newpaths-oldpaths),'old_NAV_aliases':aliases,'local_improvements':rd(R/'local_grid_comparisons.json')['allcost_nonself_improvements'],'new_evaluations':0}),flush=True)

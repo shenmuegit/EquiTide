@@ -1,0 +1,68 @@
+{
+  "passed": true,
+  "recorded_utc": "2026-12-13T14:19:15.056544+00:00",
+  "predeclared_before_current_outcomes": true,
+  "hypothesis": "ETH成熟资金费预算比例R[.00625,.0075,.00875] × 预算sample logvol窗口B[7,8,9]九格；代表R.00625/B8在结果前固定。W=R是原始小数资金费预算比例，K=B是过去闭合log return样本标准差天数(ddof1)，均不是资金权重或入场vol窗口。固定有限EWM记忆S16、beta15/17、lag5/rawstrength.0075、H=.022双向/ROC4/退出E=.0075、入场VW6/cap.05625。最近5个已实际可得费率取中位数、age60/minlag1h、缺失阻入场；预算min(.0002,R*pastBday logvol*latest eligible actual intervalhours/24)，仅新/反向入场筛选。实际已知相邻结算间隔<=36h，不假定固定8h或未来费率。ROC>H空、ROC<-H多，否则多仅ROC<E、空仅ROC>-E保留，等号退出；趋势/入场vol/资金费只筛新或反向入场。BTC29H.03/exit.005/confirm5H.0025/VW10cap.0275真实旧银行不变。匹配R.0075/B8、同B的R.0075和同R的B8控制仅复用真实结果或先reserve计算finish，不按结果改代表或扩批。",
+  "axes": {
+    "ETH_FUNDING_BUDGET_RATIOS": [
+      0.00625,
+      0.0075,
+      0.00875
+    ],
+    "ETH_FUNDING_BUDGET_VOLATILITY_DAYS": [
+      7,
+      8,
+      9
+    ]
+  },
+  "representative_preset": {
+    "W": 0.00625,
+    "K": 8
+  },
+  "fixed_H": 0.022,
+  "fixed_ROC": 4,
+  "fixed_exit_E": 0.0075,
+  "fixed_entry_vol_window": 6,
+  "fixed_entry_vol_ceiling": 0.05625,
+  "fixed_trend_memory_days": 16,
+  "W_is_funding_budget_ratio_R_K_is_budget_logvol_window_B": true,
+  "raw_bank_weights": [
+    1,
+    1
+  ],
+  "bank_capitals_usdt": [
+    3750,
+    15000
+  ],
+  "entry_targets_usdt": [
+    875,
+    3500
+  ],
+  "no_normalization": true,
+  "same_B_control_R": 0.0075,
+  "same_R_control_B": 8,
+  "all_missing_controls_reserved_before_evaluation": true,
+  "current_funding_expected": {
+    "SMA": 0,
+    "candidate": 0,
+    "l4h02": 0,
+    "fewm": 0
+  },
+  "current_daily_expected": {
+    "SMA": 0,
+    "candidate": 0,
+    "l4h02": 0,
+    "fewm": 0
+  },
+  "current_bound_first_sources": 58,
+  "no_original_account_research_adoption": true,
+  "full_active_domain_probe_before_ANY_reserve": true,
+  "approaches_considered": {
+    "extend_S_or_C": "Prior identical paths and worsening cap edge; do not continue mechanically",
+    "alter_raw_bank_weights": "Allowed future batch; would require precise independent sleeve/accounting scope",
+    "funding_budget_ratio_and_vol_window": "Chosen here as an orthogonal entry-cost affordability mechanism"
+  },
+  "implementation_uses_existing_immutable_numerical_and_account_modules": true,
+  "nine_monetary_modules_byte_exact": true,
+  "before_ANY_current_reserve": true
+}
