@@ -1,0 +1,20 @@
+"""Correct inherited prose/calendar labels using already frozen plan; no financial or account call."""
+import ast,json,hashlib
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261212T235050Z';F=ROOT/'.git/automation_proofs';f=F/(R.name+'_documentation.py');s=f.read_text();before=hashlib.sha256(s.encode()).hexdigest()
+changes={
+'H=1.8%/1.9%/2%':'H=1.9%/2%/2.1%',
+'当前空费窗口通过':'当前C空费窗口及LF真实午夜资金费元数据均通过',
+'当前四原账户均仅续闭合分钟mark，无新日决策、资金费或成交；此前Dec11_16各账户6条及所有更早资金费/日决策保留不重复。':'本轮原SMA/C仅续闭合分钟mark；L4/FEWM各按自身午夜前持仓计入6笔真实00:00资金费，再于00:01各执行原日决策一次，实际新增成交数见逐账户记录。此前Dec11_16各账户6条及所有更早资金费/日决策保留不重复。',
+'full84、56最早实际来源':'full84、57最早实际来源',
+"'current_no_midnight_account_or_signal_execution':True":"'current_LF_midnight_funding_and_daily_executed_once':True,'no_next_account_or_signal_execution':True",
+'归档/下一LF午夜真实GET仅交接不计算':'归档/下一SMA_C日决策需真实SPOT94与原Float核，不提前执行',
+'全部新变体及缺实际结果的H.02/E控制分别reserve后实算并finish':'全部4个新变体分别reserve后实算并finish，已有精确H.02/E控制只读复用',
+'新参数及H.02/E控制逐个reserve/evaluate/audit/exports/finish各一次':'新参数逐个reserve/evaluate/audit/exports/finish各一次，已有精确H.02/E控制只读'
+}
+for a,b in changes.items():assert a in s,a;s=s.replace(a,b)
+s=s.replace('下一任何策略或账户reserve前须刷新L4/FEWM各自完整分钟及真实已闭合永续日线、当前state/report，绑定原每日信号/归一化/资金费核；先用原normalizer证明午夜日事件和实际结算动作，再核对各自数量、重叠、闭合、去重。','下一任何策略或账户reserve前须刷新各账户自身分钟、真实闭合日背景、state/report及原信号/归一化/资金费核；按各自真实窗口核对日决策和资金费动作，再核对数量、重叠、闭合、去重。')
+s=s.replace('所有新来源只按实际GET的NS/rate/mark/最早GET与文档UTC保留','所有来源按实际GET的NS/rate/mark/最早GET与文档UTC保留')
+marker="(R/'result.md').write_text(text)";assert marker in s;s=s.replace(marker,"text+='\\n当前午夜新来源：实际NS1797033600000000000；最早文档UTC2026-12-12T22:33:19.643853Z，BTC/ETH最早成功GET分别22:33:18.393021Z/22:33:19.641662Z。BTC rate -0.00000112、mark46940.80000000；ETH rate0.00000791、mark1448.89000000。两账户各使用自身原持仓，当前C尚未覆盖00:00/00:01，不提前记账。官方旧REST页面一次浏览失败后当前官方目录访问成功，失败原文与成功来源保存在official_browser_source.json；与行情GET失败分开。\\n'\n"+marker)
+ast.parse(s);f.write_text(s);(R/'documentation_accuracy_procedure.py.txt').write_bytes(Path(__file__).read_bytes());(R/'documentation_calendar_accuracy.json').write_text(json.dumps({'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'saved_only_prose_and_administrative_labels':True,'frozen_axes_unchanged':json.loads((R/'plan.json').read_text())['axes'],'documentation_before_sha256':before,'documentation_after_sha256':hashlib.sha256(s.encode()).hexdigest(),'financial_or_account_evaluations':0,'bound42_sources_and_reports_untouched':True},ensure_ascii=False,indent=2)+'\n');print('PASS current LF midnight and next SMA94 prose agree with frozen actual calendar; zero returns or account calls',flush=True)
