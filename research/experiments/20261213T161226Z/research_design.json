@@ -1,0 +1,39 @@
+{
+  "hypothesis": "ETH有限EWM趋势参考滞后D[3,4,5]日 × 趋势斜率强度G[.00625,.0075,.00875]九格；代表D4/G.0075在任何本轮结果前固定。W=D为参考EWM窗口整体后移日数，K=G为当前EWM均值/过去参考EWM均值-1的双向原始强度门槛；不是记忆长度、资金费比例或权重。固定记忆S16/beta15/17、H=.022双向/ROC4/退出E=.0075、入场VW6/cap.05625、资金费M5/age60/minlag1h、预算R.0075/B8及实际结算间隔<=36h。每个EWM仅用最新16个闭合价有限归一化权重，参考同长窗口向过去移D日；斜率>G多/<-G空门。ROC>H空、ROC<-H多，否则多仅ROC<E、空仅ROC>-E保留，等号退出。趋势/入场vol/资金费仅筛新或反向入场；成熟费率预算min(.0002,.0075*past8day sample logvol*latest eligible actual intervalhours/24)，缺失阻入。BTC29H.03/exit.005/confirm5H.0025/VW10cap.0275旧真实银行固定。匹配D5/G.0075、同G的D5和同D的G.0075控制仅复用真实结果或先reserve实际计算finish，不按结果换代表或扩批。",
+  "predeclared_before_current_outcomes": true,
+  "raw_weights": [
+    1,
+    1
+  ],
+  "complete_axes": {
+    "ETH_TREND_SLOPE_LAG_DAYS": [
+      3,
+      4,
+      5
+    ],
+    "ETH_TREND_SLOPE_HURDLES": [
+      0.00625,
+      0.0075,
+      0.00875
+    ]
+  },
+  "parameters_not_selected_from_current_outcomes": true,
+  "failure_criteria": {
+    "positive_all_costs": true,
+    "positive_complete30d_1x_min": 10,
+    "complete30d_fold_count": 13,
+    "recent40_positive_all_costs": true,
+    "recent40_positive5d_eachcost_min": 6,
+    "max_DD3_pct": 25,
+    "local_positive3_min": 0.6,
+    "local_recent_strict_min": 0.6,
+    "underlying_closes1_min": 4,
+    "gross_plus_funding_to_cost1_min": 2.5,
+    "no_native_violations": true,
+    "terminal_flat": true,
+    "min_days": 180,
+    "extension21_positive_all_costs": true,
+    "extension21_positive_fold_eachcost_min": 3
+  },
+  "development_history_reused": true
+}
