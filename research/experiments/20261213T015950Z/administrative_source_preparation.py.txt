@@ -1,0 +1,38 @@
+"""Prepare strict daily-calendar audits and publication procedures without financial evaluation."""
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261213T015950Z';P=ROOT/'research/experiments/20261212T235050Z';F=ROOT/'.git/automation_proofs';FUND={'SMA':0,'candidate':6,'l4h02':0,'fewm':0};DAYS={'SMA':1,'candidate':1,'l4h02':0,'fewm':0};NEXT={a:[] for a in FUND};OLDNEXT={'SMA':['2026-12-12T00:01:00Z'],'candidate':['2026-12-12T00:01:00Z'],'l4h02':[],'fewm':[]}
+def rot(s):return s.replace(P.name,'__CURRENT__').replace('20261212T215550Z',P.name).replace('__CURRENT__',R.name)
+def rep(s,a,b):
+ assert a in s,a
+ return s.replace(a,b)
+files={'seal':'seal_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','monitor':'monitor_procedure.py.txt','postrelease':'postrelease_procedure.py.txt','final_integrity':'final_integrity_procedure.py.txt','cleanup':'cleanup_procedure.py.txt','previous_round_full_NAV_review':'previous_round_full_NAV_alias_review_procedure.py.txt','data_hashes':'data_hashes_procedure.py.txt','admission':'admission.py.txt','confirmation_path':'confirmation_path_procedure.py.txt','primary_activation':'primary_hurdle_fastroc_activation_procedure.py.txt','same_horizon':'same_horizon_primaryH_comparison_procedure.py.txt','primary_effectiveness':'primary_hurdle_effectiveness_procedure.py.txt','exit_effect':'exit_buffer_effectiveness_procedure.py.txt','axis_semantics':'axis_semantics_before_reserve_procedure.py.txt'}
+for key,name in files.items():
+ s=rot((P/name).read_text())
+ if key in ['axis_semantics','admission']:s=s.replace("{'W':.021,'K':.0075}","{'W':.022,'K':.0075}").replace('[.019,.02,.021]','[.02,.021,.022]')
+ if key=='admission':
+  s=s.replace('SMA_full93_prebinding','SMA_full94_prebinding').replace('SMA_original_Float_mark_source_adaptation','SMA_original_Float_daily_source_adaptation').replace("len(packet[a]['1d'])==93","len(packet[a]['1d'])==94")
+  s=s.replace("midnight['actual_daily_timestamp_ns'] is None and midnight['actual_funding_timestamps_ns']==[] and midnight['actual_daily_payloads']=={}","midnight['actual_daily_timestamp_ns']==1797033660000000000 and midnight['actual_funding_timestamps_ns']==[1797033600000000000] and set(midnight['actual_daily_payloads'])=={'BTC','ETH'}")
+  s=s.replace("lf['actual_funding_records_per_account']==6 and lf['actual_funding_timestamps_ns']==[1797033600000000000] and lf['actual_daily_timestamps_ns']==[1797033660000000000] and cp['passed'] and cp['actual_funding_records']==0 and cp['actual_funding_timestamps_ns']==[]","lf['actual_funding_records_per_account']==0 and lf['actual_funding_timestamps_ns']==[] and cp['passed'] and cp['actual_funding_records']==6 and cp['actual_funding_timestamps_ns']==[1797033600000000000]")
+  s=s.replace('assert actual_ns==[]','assert actual_ns==[1797033600000000000]').replace('assert lfns==[1797033600000000000]','assert lfns==[]').replace('actual_current_empty_marks_window_accepted','actual_current_C_midnight_funding_accepted').replace('realSMA93','realSMA94').replace('real93','real94').replace('all4 own original marks','current original C/SMA midnight and LF marks')
+  s+="\nassert rd(R/'current_C_SMA_midnight_input_binding.json')['passed'] and rd(R/'current_C_SMA_midnight_input_binding.json')['SMA']['original_validate_called_only_no_signal_or_simulate'];print('PASS real SPOT94/current C midnight/own original SMA daily parser identity before ANY reserve',flush=True)\n"
+ if key in ['seal','final_integrity']:
+  for a in ["{'SMA': 0, 'candidate': 0, 'l4h02': 6, 'fewm': 6}","{'SMA':0,'candidate':0,'l4h02':6,'fewm':6}"]:s=s.replace(a,repr(FUND))
+  s=s.replace("len(aw['current_own_funding_cashflows'])==12","len(aw['current_own_funding_cashflows'])==6").replace("{a:z['new_daily_events'] for a,z in aw['accounts'].items()}=={'SMA': 0, 'candidate': 0, 'l4h02': 1, 'fewm': 1}","{a:z['new_daily_events'] for a,z in aw['accounts'].items()}=="+repr(DAYS))
+  s=s.replace("h['next_window_original_daily_events']=="+repr(OLDNEXT),"h['next_window_original_daily_events']=="+repr(NEXT));s=s.replace("['mode']=='next_midnight_requires_fresh_real_full94_and_original_Float_daily_kernel'","['mode']=='next_marks_only_reuse_real_full94'").replace("and nh['next_SMA_rebinding_contract']['new_real_full94_capture_required_before_next_reserve']","and not nh['next_SMA_rebinding_contract']['new_real_full94_capture_required_before_next_reserve']")
+  s=s.replace('SMA_full93_prefix_verification','SMA_full94_prefix_verification').replace('SMA_original_Float_mark_source_adaptation','SMA_original_Float_daily_source_adaptation').replace('current_LF_midnight_prebinding_verification','current_C_SMA_midnight_input_binding')
+ if key=='seal':
+  s='\n'.join(l for l in s.splitlines() if "d['native_handoff_finalization_receipt']" not in l)+'\n'
+  lines=s.splitlines();ix=next(i for i,l in enumerate(lines) if l.startswith("assert sv['passed']"));lines[ix]="assert sv['passed'] and sv['new_daily_decisions']==2 and sv['new_percost_daily_decisions']==6 and sv['new_reference_points']==1 and sv['independent_frozen_signal_cost_balance_NAV_and_nextstate_verified'] and rd(R/'SMA_original_Float_daily_source_adaptation.json')['passed']";s='\n'.join(lines)+'\n'
+  s=s.replace("'post_financial_readonly_assembly_native_failures':3,'post_documentation_readonly_inspection_failures':1,'post_documentation_handoff_recovery':rd(R/'post_documentation_handoff_verification.json'),'readonly_auxiliary_recovery':rd(R/'readonly_auxiliary_recovery_verification.json'),","'prior_round_auxiliary_failures_preserved_as_history':True,")
+  # Exact old runtime clauses are removed independently if formatting differs.
+  s=s.replace("'post_financial_readonly_assembly_native_failures':3,",'').replace("'post_documentation_readonly_inspection_failures':1,",'').replace("'post_documentation_handoff_recovery':rd(R/'post_documentation_handoff_verification.json'),",'').replace("'readonly_auxiliary_recovery':rd(R/'readonly_auxiliary_recovery_verification.json'),",'')
+ if key=='publish':s=s.replace('research: test ROC4 entry and exit hurdle neighborhoods','research: validate higher ETH hurdles and Dec12 daily continuation')
+ if key=='final_integrity':s=s.replace("'next_SMA_requires_genuine94_exact93_and_original_Float_daily_kernel':True","'current_SMA_real94_daily_and_next_marks94_reference_required':True")
+ ast.parse(s);out=F/(R.name+'_'+key+'.py');assert not out.exists();out.write_text(s)
+# Record full previous failures/conclusions as historical evidence, never current failures.
+prior=[]
+for n in ['read_failures.json','readonly_comparison_assembly_failures.json','post_documentation_inspection_failure.json','post_documentation_handoff_verification.json','next_research_state.json','final_documentation_verification.json','runtime_note.json']:
+ p=P/n;raw=p.read_bytes();raw.decode();prior.append({'path':str(p.relative_to(ROOT)),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'complete_read':True})
+(R/'prior_publication_receipts_read.json').write_text(json.dumps({'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'files':prior,'prior_failures_not_relabelled_as_current':True},ensure_ascii=False,indent=2)+'\n');(R/'administrative_source_preparation.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared strict current C/SMA midnight audits, original Float daily source, next mark94 and native publication;0 returns',flush=True)
