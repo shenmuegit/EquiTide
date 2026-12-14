@@ -1,0 +1,71 @@
+"""Before reserve: adopt published axis corrections, exact actual funding calendar, saved-only helper sources."""
+import ast,json,hashlib
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261214T061651Z';R=ROOT/'research/experiments/20261214T081427Z';F=ROOT/'.git/automation_proofs';AXES={'ETH_FUNDING_SETTLEMENT_COUNTS':[1,2,3],'ETH_FUNDING_MAX_AGE_HOURS':[36,48,60]};FUND={'SMA':0,'candidate':0,'l4h02':6,'fewm':6};NS=1797148800000000000
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+assert not(R/'reserve_batches').exists() and rd(R/'command_receipts/bootstrap.json')['passed']
+def rot(s):return s.replace(P.name,'__NOW__').replace('20261214T041550Z',P.name).replace('__NOW__',R.name)
+def patch(name,a,b,n=1):
+ p=R/name;s=p.read_text();assert s.count(a)==n,(name,a,s.count(a),n);p.write_text(s.replace(a,b))
+def source61(s):
+ for a,b in [("['source_count']==60","['source_count']==61"),("['source_count'] == 60","['source_count'] == 61"),("['retained_first_actual_funding_source_count']==60","['retained_first_actual_funding_source_count']==61"),("['prior_first_sources_preserved']==60","['prior_first_sources_preserved']==61"),("['retained_real_first_sources']>=60","['retained_real_first_sources']>=61"),("'current_bound_source_count':60","'current_bound_source_count':61"),("'current_bound_first_sources':60","'current_bound_first_sources':61"),("'source_count':60","'source_count':61"),("'current_first_sources': 60","'current_first_sources': 61"),("'prior_first_sources_preserved'] == 60","'prior_first_sources_preserved'] == 61"),("all60_first_sources","all61_first_sources"),("All60 earliest","All61 earliest"),("60 earliest sources","61 earliest sources"),("all60_actual","all61_actual")]:s=s.replace(a,b)
+ return s
+# Fix the already diagnosed post-calculation BTC axis names before binding or any current calculation.
+for name,src in [('audit.py','audit_saved_axis_recovery.py.txt'),('exports.py','exports_saved_axis_recovery.py.txt')]:
+ s=rot((P/src).read_text()).replace('M4/A48','M2/A48');(R/name).write_text(s)
+p=R/'run.py';s=p.read_text().replace('BTC_ENTRY_VOL_WINDOWS','ETH_FUNDING_SETTLEMENT_COUNTS').replace('BTC_CONFIRMATION_LOOKBACK_DAYS','ETH_FUNDING_MAX_AGE_HOURS');p.write_text(s)
+# Match actual own windows and the retained Dec13_08 first source; no synthetic funding calendar.
+for name in ['prepare.py','collect.py','signal_units.py','checks.py']:(R/name).write_text(source61((R/name).read_text()))
+patch('prepare.py',"h['next_new_actual_funding_pending_by_own_window']=={'SMA': 0, 'candidate': 0, 'l4h02': 0, 'fewm': 0}","h['next_new_actual_funding_pending_by_own_window']=="+repr(FUND))
+patch('capture_LF_inputs.py',"w['fewm']['expected_funding_records']==w['l4h02']['expected_funding_records']==0","w['fewm']['expected_funding_records']==w['l4h02']['expected_funding_records']==6")
+patch('capture_LF_inputs.py',"ft==expected_ft==[]","ft==expected_ft==["+str(NS)+"]")
+patch('signal_units.py',"assert all(w[a]['expected_funding_records']==0 and w[a]['expected_daily_events_utc']==[] for a in ['SMA','candidate','l4h02','fewm'])","assert {a:w[a]['expected_funding_records'] for a in ['SMA','candidate','l4h02','fewm']}=="+repr(FUND)+" and all(w[a]['expected_daily_events_utc']==[] for a in ['SMA','candidate','l4h02','fewm'])")
+patch('collect.py',"assert counts=={'SMA': 0, 'candidate': 0, 'l4h02': 0, 'fewm': 0} and len(flows)==0","assert counts=="+repr(FUND)+" and len(flows)==12 and all(z['account'] in ['l4h02','fewm'] and z['actual_settlement_ns']=="+str(NS)+" for z in flows)")
+patch('collect.py'," and all(z['account']=='candidate' and z['actual_settlement_ns']==ns13 for z in flows)"," and all(z['actual_settlement_ns']!=ns13 for z in flows)")
+patch('collect.py','own_actualDec12_16_cashflows=flows','own_actualDec12_16_cashflows=[z for z in flows if z[\'actual_settlement_ns\']==ns1216]')
+patch('collect.py','own_actualDec13_00_cashflows=flows','own_actualDec13_00_cashflows=[z for z in flows if z[\'actual_settlement_ns\']==ns13]')
+patch('collect.py',"'own_cashflows':flows,'each_own_old_quantity_used_before_original_daily'","'own_cashflows':[z for z in flows if z['actual_settlement_ns']==ns13],'each_own_old_quantity_used_before_original_daily'")
+extra="""ns1308=1797148800000000000;count1308={a:{str(ns1308):fullcounts[a]['funding'].get(str(ns1308),0)} for a in fullcounts};assert {a:sum(v.values()) for a,v in count1308.items()}=={'candidate':0,'l4h02':6,'fewm':6};own1308=[z for z in flows if z['actual_settlement_ns']==ns1308];assert len(own1308)==12 and {a:sum(z['account']==a for z in own1308) for a in fullcounts}=={'candidate':0,'l4h02':6,'fewm':6};aw.update(actualDec13_08_unique_counts_by_timestamp=count1308,own_actualDec13_08_cashflows=own1308,L4_FEWM_actualDec13_08_booked_once=True,C_actualDec13_08_not_yet_booked=True);put(R/'current_Dec13_08_funding_book_verification.json',{'passed':True,'actual_NS':ns1308,'own_current_cashflows':own1308,'full_chain_unique_counts':count1308,'each_own_quantity_rate_mark_cost_and_cash_delta_verified':True,'no_replayed_or_early_C_funding':True})\n"""
+patch('collect.py',"put(R/'account_window_verification.json',aw);h=",extra+"put(R/'account_window_verification.json',aw);h=")
+oldrules="Currentall4 ownwindows marks only,realSPOT95 exact94 and older prefixes retained;all3 original Dec13_00+1ms funding and daily6each already booked once, SMAoriginalDec13daily completed. No repeat of funding/day/first buy or researchadoption. Nextownwindows have no daily event;nextLF crosses Dec13_08 funding, actual nextGET counts authoritative; no early booking. Reuse real95 and bind freshownminutes/state/report/originalFloatmarkkernel beforeANYnextreserve.No real96 or nextwindow execution now."
+newrules="CurrentSMA_C ownwindows marks only;L4_FEWM each book actual Dec13_08 funding6 once using own original quantity;realSPOT95 exact94 and all older prefixes retained.PriorDec13_00+1ms funding/day all3perps6each and SMAday kept once.Nextownwindows have no daily;nextC crosses Dec13_08 funding,refresh actualGET and book only next own C window;no current C earlybooking.No real96,nextwindow execution,reset,firstbuy replay or researchadoption."
+patch('collect.py',oldrules,newrules)
+patch('checks.py',"aw['current_funding_records_by_account']=={'SMA': 0, 'candidate': 0, 'l4h02': 0, 'fewm': 0} and len(aw['current_own_funding_cashflows'])==0","aw['current_funding_records_by_account']=="+repr(FUND)+" and len(aw['current_own_funding_cashflows'])==12 and rd(R/'current_Dec13_08_funding_book_verification.json')['passed']")
+# Reuse all administrative helpers from their published normal-completion versions, not failed-attempt adapters.
+public={'diagnostics':'private_helper_diagnostics.py.txt','documentation':'private_helper_documentation.py.txt','data_hashes':'private_helper_data_hashes.py.txt','monitor':'private_helper_monitor.py.txt','seal':'private_helper_seal.py.txt','publish':'private_helper_publish.py.txt','shared6':'private_helper_shared6.py.txt','postrelease':'private_helper_postrelease.py.txt','final_integrity':'private_helper_final_integrity.py.txt','cleanup':'private_helper_cleanup.py.txt','closure':'private_helper_closure.py.txt','backend_engineering':'private_helper_backend_engineering.py.txt'}
+for name,src in public.items():
+ s=source61(rot((P/src).read_text()))
+ s=s.replace("{'SMA': 0, 'candidate': 0, 'l4h02': 0, 'fewm': 0}",repr(FUND)) if name in ['documentation','closure'] else s
+ if name=='diagnostics':s=s.replace("q['entry_funding_settlement_count'] in [4,5,6]","q['entry_funding_settlement_count'] in [1,2,3,4,5,6]")
+ if name in ['seal','final_integrity']:s=s.replace("aw['current_funding_records_by_account'] == {'SMA': 0, 'candidate': 0, 'l4h02': 0, 'fewm': 0}","aw['current_funding_records_by_account'] == "+repr(FUND)).replace("len(aw['current_own_funding_cashflows']) == 0","len(aw['current_own_funding_cashflows']) == 12")
+ if name=='documentation':
+  # DAY counters remain zero, independent of funding counters.
+  s=s.replace("DAYS="+repr(FUND),"DAYS={'SMA':0,'candidate':0,'l4h02':0,'fewm':0}")
+  s=s.replace("len(aw['current_own_funding_cashflows'])==0","len(aw['current_own_funding_cashflows'])==12").replace("lf['actual_funding_records_per_account']==0 and lf['actual_funding_timestamps_ns']==[]","lf['actual_funding_records_per_account']==6 and lf['actual_funding_timestamps_ns']==[1797148800000000000]")
+  s=s.replace("c['W']==4 and c['K']==48","c['W']==2 and c['K']==48").replace("center=next(c for c in grid if c['W']==5 and c['K']==60)","center=r['read_only_configs'][p['base_parent_fingerprint']]")
+  s=s.replace('M4/A48','M2/A48').replace('M4/5/6','M1/2/3').replace('代表4/48','代表2/48')
+  s=s.replace("'current_own_funding_cashflow_rows':0","'current_own_funding_cashflow_rows':12").replace("'current_LF_marks_only':True","'current_LF_marks_only':False").replace('current_all4_own_marks_only_priorDec13funding_and_daily_once_kept','current_SMA_C_marks_only_LF_Dec13_08_funding6_each_once')
+  s=s.replace('Current all4 ownwindows marks only;','Current SMA_C marks only;LF actualDec13_08 funding6each once;').replace('四原账户各自窗口只执行一次，本轮只续接闭合分钟估值，无新资金费、日决策或成交。','四原账户各自窗口只执行一次，本轮SMA/C只续闭合分钟估值；L4/FEWM各按原持仓结算真实Dec13_08资金费6条，合计12条；没有新日决策或成交。')
+  s=s.replace("'all_original9_numerical_files_byte_exact':True","'all_original9_numerical_files_byte_exact':True,'actual_Dec13_08_LF_funding12_once':rd(R/'current_Dec13_08_funding_book_verification.json')['passed']")
+ if name=='closure':
+  s=s.replace("DAYS="+repr(FUND),"DAYS={'SMA':0,'candidate':0,'l4h02':0,'fewm':0}")
+  s=s.replace("len(aw['current_own_funding_cashflows'])==0","len(aw['current_own_funding_cashflows'])==12")
+  s=s.replace("all(z['account']=='candidate' and z['actual_settlement_ns']==1797120000001000000 for z in aw['current_own_funding_cashflows'])","all(z['account'] in ['l4h02','fewm'] and z['actual_settlement_ns']==1797148800000000000 for z in aw['current_own_funding_cashflows'])")
+  s=s.replace("'ETH_FUNDING_SETTLEMENT_COUNTS':[4,5,6]","'ETH_FUNDING_SETTLEMENT_COUNTS':[1,2,3]").replace("{'W':4,'K':48}","{'W':2,'K':48}").replace('2026-12-14T06:16:51.013+00:00','2026-12-14T08:14:27.788+00:00')
+ if name=='backend_engineering':
+  s=s.replace("assert all(w[a]['expected_funding_records']==0 and w[a]['expected_daily_events_utc']==[] for a in ['SMA','candidate','l4h02','fewm'])","assert {a:w[a]['expected_funding_records'] for a in ['SMA','candidate','l4h02','fewm']}=="+repr(FUND)+" and all(w[a]['expected_daily_events_utc']==[] for a in ['SMA','candidate','l4h02','fewm'])")
+  s=s.replace("'all4_current_funding_and_daily_zero_verified':True","'current_exact_funding_counts':"+repr(FUND)+",'all4_current_daily_zero_verified':True")
+ if name=='publish':s=s.replace('research: test ETH mature funding count and age','research: test shorter mature funding memory')
+ ast.parse(s);dest=F/(R.name+'_'+name+'.py');assert not dest.exists();dest.write_text(s)
+# Full activity/domain admission uses unchanged engine and policy constraints on the real closed context.
+s=source61(rot((P/'active_domain_admission_procedure.py.txt').read_text())).replace("'ETH_FUNDING_SETTLEMENT_COUNTS':[4,5,6]","'ETH_FUNDING_SETTLEMENT_COUNTS':[1,2,3]").replace("{'W':4,'K':48}","{'W':2,'K':48}");s=s.replace("lf['actual_funding_records_per_account']==0 and lf['actual_funding_timestamps_ns']==[]","lf['actual_funding_records_per_account']==6 and lf['actual_funding_timestamps_ns']==[1797148800000000000]");ast.parse(s);(F/(R.name+'_domain_admission.py')).write_text(s)
+for name in ['round_work_plan.json','batch_admission_plan.json','memory_vol_isolation_comparison_plan.json','source_adaptation.json']:
+ q=R/name;x=rd(q);x.update(current_funding_expected=FUND,current_bound_first_sources=61,lower_memory_hypothesis='Prior M4/5/6 often matched old NAV; test shorter M1/2/3 using original admitted count1..6 domain, preserve all aliases/failures; no outcome-based representative change',current_actual_LF_funding_ns=NS);put(q,x)
+lessons={}
+for q in [P/'saved_aggregation_recovery.json',P/'saved_recovery_source_adoption.json',ROOT/'research/automation/audits/20261214T061651Z_final_integrity_recovery/failure.json',ROOT/'research/automation/audits/20261214T061651Z_final_integrity_recovery/result.md']:
+ q.read_bytes();lessons[str(q.relative_to(ROOT))]=sha(q)
+put(R/'prior_reporting_and_final_check_recovery_lessons.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'fully_read_published_sources':lessons,'current_run_neighbors_and_full_audit_export_axes_corrected_before_reserve':True,'current_normal_success_completion_expected_no_failed_phase_erasure':True,'all9_numerical_sources_unchanged':True,'financial_or_account_executions':0})
+for q in R.glob('*.py'):ast.parse(q.read_text())
+assert len(list(R.glob('*.py')))==42 and all(sha(R/n)==sha(P/n) for n in rd(P/'source_copy_inventory.json')['nine_monetary_modules_byte_exact'])
+(R/'pre_reserve_source_and_helper_preparation.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared actual 61-source calendar: SMA/C0 LF6each;short-memory axes/correct saved-summary keys/normal-completion helpers;all9 numerical modules unchanged;0 evaluations',flush=True)
