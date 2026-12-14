@@ -1,0 +1,40 @@
+"""Saved-only ETH mature funding count/age reports and main-only publication before any reserve."""
+import ast,json
+from pathlib import Path
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261214T041550Z';R=ROOT/'research/experiments/20261214T061651Z';F=ROOT/'.git/automation_proofs';AXES={'ETH_FUNDING_SETTLEMENT_COUNTS':[4,5,6],'ETH_FUNDING_MAX_AGE_HOURS':[36,48,60]}
+def rot(s):return s.replace(P.name,'__CUR__').replace('20261214T021557Z',P.name).replace('__CUR__',R.name).replace('BTC_ENTRY_VOL_WINDOWS','ETH_FUNDING_SETTLEMENT_COUNTS').replace('BTC_CONFIRMATION_LOOKBACK_DAYS','ETH_FUNDING_MAX_AGE_HOURS')
+def put(name,s):ast.parse(s);q=F/(R.name+'_'+name+'.py');assert not q.exists();q.write_text(s)
+s=rot((P/'saved_diagnostics_procedure.py.txt').read_text()).replace("sp['components'][0]['fingerprint']","sp['components'][1]['fingerprint']").replace("x['asset']=='BTC'","x['asset']=='ETH'")
+s=s.replace("('same_J_V10',10,c['K'],{'entry_volatility_window_days'}),('same_V_J5',c['W'],5,{'entry_directional_confirmation_lookback_days'}),('matched_V10J5',10,5,{'entry_volatility_window_days','entry_directional_confirmation_lookback_days'})","('same_A_M5',5,c['K'],{'entry_funding_settlement_count'}),('same_M_A60',c['W'],60,{'entry_funding_max_age_hours'}),('matched_M5A60',5,60,{'entry_funding_settlement_count','entry_funding_max_age_hours'})")
+s=s.replace('same_J_V10','same_A_M5').replace('same_V_J5','same_M_A60').replace('matched_V10J5','matched_M5A60').replace("'new_V':c['W']","'new_M':c['W']").replace("'new_J':c['K']","'new_A_hours':c['K']").replace("'control_V':S","'control_M':S").replace("'control_J':V","'control_A_hours':V")
+lines=s.splitlines()
+for i,l in enumerate(lines):
+ if l.lstrip().startswith('for q in [cq,bq]:'):lines[i]="  for q in [cq,bq]:assert q['lookback_days']==4 and q['return_hurdle']==.022 and q['exit_buffer_fraction']==.0075 and q['trend_window_days']==16 and q['trend_slope_lag_days']==5 and q['trend_slope_hurdle_fraction']==.0075 and q['entry_volatility_window_days']==6 and q['entry_volatility_ceiling']==.05625 and q['entry_funding_volatility_ratio']==.0075 and q['entry_funding_budget_volatility_window_days']==8 and q['entry_funding_settlement_count'] in [4,5,6] and q['entry_funding_max_age_hours'] in [36,48,60] and q['initial_capital_usdt']==15000 and q['fixed_entry_notional_usdt']==3500"
+ if l.lstrip().startswith("if z['asset']!="):lines[i]=" if z['asset']!='ETH':continue"
+ if l.lstrip().startswith('c=actual(z);q=childq(c);'):lines[i]=" c=actual(z);q=childq(c);assert q['entry_funding_settlement_count']==z['W'] and q['entry_funding_max_age_hours']==z['K'] and q['lookback_days']==4 and q['return_hurdle']==.022 and q['trend_window_days']==16 and q['entry_funding_volatility_ratio']==.0075 and q['entry_funding_budget_volatility_window_days']==8"
+s='\n'.join(lines)+'\n';a=s.index(" for k in ['1','2','3']:gridrows.append(");b=s.index("\nput(R/'primary_hurdle_fastroc_activation_diagnostic.json'",a);s=s[:a]+" for k in ['1','2','3']:gridrows.append({'fingerprint':c['fingerprint'],'ETH_funding_M':z['W'],'ETH_age_A_hours':z['K'],'fixed_maturity_lag_hours':1,'fixed_budget_R':.0075,'fixed_budget_vol_B':8,'cost':int(k),'actual_summary':{m:c['scenes'][k][m] for m in metrics},'actual_cost_usdt':c['scenes'][k]['cost_usdt'],'actual_funding_usdt':c['scenes'][k]['funding_usdt'],'actual_executions':c['scenes'][k]['executions']})"+s[b:];s=s.replace('actual_axes_are_BTC_entry_vol_and_confirmation_windows','actual_axes_are_ETH_mature_funding_count_and_age');put('diagnostics',s)
+s=rot((P/'private_helper_documentation.py.txt').read_text())
+s=s.replace("c['W']==9 and c['K']==6","c['W']==4 and c['K']==48").replace("c['W']==10 and c['K']==5","c['W']==5 and c['K']==60")
+s=s.replace('same_J_V10','same_A_M5').replace('same_V_J5','same_M_A60').replace('matched_V10J5','matched_M5A60').replace('Read complete current BTC entry V/J outcomes','Read complete current ETH funding M/A outcomes')
+s=s.replace('BTC入场波动与方向确认窗口交互验证','ETH成熟资金费数量与最长年龄验证')
+a=s.index('结果前固定 V=');b=s.index("\n\n新增{len(r['configs'])}",a)
+header="""结果前固定 M={p['axes']['ETH_FUNDING_SETTLEMENT_COUNTS']} × A={p['axes']['ETH_FUNDING_MAX_AGE_HOURS']}小时九格，代表M4/A48预定不更换。W=M是实际已完成、成熟且可得的结算条数，K=A是距信号最老允许结算年龄小时，不是价格窗口/权重。只选1h<=signal-settlement<=A且available<=signal的最新M条费率，奇数中位数、偶数中间两条平均；不足M阻止新/反向入场，原退出不受阻。ETH固定S16/beta15/17、lag5/strength.0075、H.022双向/ROC4/E.0075、entryV6cap.05625、预算R.0075/B8，预算min(.0002,R*过去8日sample logvol*最新成熟真实相邻结算间隔小时/24)，间隔必须<=36h，不假定固定8h或未来费率。ETH本金15000目标3500；BTC精确复用主ROC29H.03/E.005、entryV10cap.0275、confirmation5Q.0025、本金3750目标875的真实centre银行。仅用当时已闭合过去数据，下一分钟OPEN。完整读取{ctx['registry_events']}事件、{ctx['registry_ids']}ID、{len(ctx['prior_conclusions_read'])}份结论，初始16项缺实际结果0。"""
+s=s[:a]+header+s[b:]
+s=s.replace('变参BTC独立计算真实数量/冲击，ETH复用原净值/数量/成本','变参ETH独立计算真实数量/冲击，BTC复用精确旧净值/数量/成本')
+s=s.replace('匹配V10/J5、同J的V10、同V的J5','匹配M5/A60、同A的M5、同M的A60').replace("V={c['W']}、确认J={c['K']}日","M={c['W']}、最长A={c['K']}小时")
+s=s.replace('预定V9/J6','预定M4/A48').replace('匹配V10/J5','匹配M5/A60').replace('同J的V10控制','同A的M5控制').replace('同V的J5控制','同M的A60控制')
+s=s.replace("固定ETH原状态{p['read_only_references'][p['baseline_native_fingerprint']]['status']}，保留其源失败判据，不计本轮新测试。","BTC复用源原状态{p['read_only_references'][p['baseline_BTC_native_fingerprint']]['status']}；ETH匹配centre原状态{p['read_only_references'][p['baseline_native_fingerprint']]['status']}。两者旧证据均保留，精确旧配置不计本轮新测试；完整现金/零交易回测是实际结果，不冒充缺数据、blocked或独立alpha。")
+s=s.replace('ConfirmationJ10/EntryV19/BTCcap.05625','Count7/Age72/ETHentryV4').replace('独立域断言','4项原独立策略域断言及原引擎年龄域')
+s=s.replace('本轮V/J全表、此前V/C、L/H和L/J','本轮ETH M/A全表、此前BTC V/J、V/C、L/H和L/J').replace('V9/10/11×确认J4/5/6、代表9/6、固定BTCprimary29H.03/cap.0275/Q.0025/E.005/ETH实际中心/raw1,1','ETH M4/5/6×A36/48/60小时、代表4/48、固定ETH其余精确4c参数与BTCcentre/raw1,1')
+s=s.replace('W_is_entry_volV_K_is_confirmationJ_fixedprimary29_cap0275_ETHcenter_reused','W_is_ETH_funding_M_K_is_age_A_exact_other_parameters_and_BTCcentre_reused')
+s=s.replace("'fixed_BTC_primary_ROC_days':29","'fixed_ETH_trend_memory_days':16")
+# Explicitly preserve zero-return/zero-trade rules and null risk metrics rather than replace them with zero.
+s=s.replace('以下保存全部新变体，包括失败、负收益折。','以下保存全部新变体，包括失败、负收益折、现金与零交易。窗口内不足M是规则筛选结果，完整回测后仍应finish并标记有实际结果；Sharpe/Calmar未定义保留None，不填零。')
+put('documentation',s)
+for name,public in [('data_hashes','private_helper_data_hashes.py.txt'),('monitor','private_helper_monitor.py.txt'),('seal','private_helper_seal.py.txt'),('publish','private_helper_publish.py.txt'),('shared6','private_helper_shared6.py.txt'),('postrelease','private_helper_postrelease.py.txt'),('final_integrity','private_helper_final_integrity.py.txt'),('cleanup','private_helper_cleanup.py.txt'),('closure','private_helper_closure.py.txt')]:
+ s=rot((P/public).read_text())
+ if name=='publish':s=s.replace('research: test entry volatility and confirmation windows','research: test ETH mature funding count and age')
+ if name=='final_integrity':s=s.replace('spec_compliant_BTC_entry_vol_confirmation_window_attempts','spec_compliant_ETH_funding_count_age_attempts')
+ if name=='closure':s=s.replace("datetime.fromisoformat('2026-12-14T04:15:50.530+00:00')","datetime.fromisoformat('2026-12-14T06:16:51.013+00:00')").replace("'ETH_FUNDING_SETTLEMENT_COUNTS':[9,10,11],'ETH_FUNDING_MAX_AGE_HOURS':[4,5,6]","'ETH_FUNDING_SETTLEMENT_COUNTS':[4,5,6],'ETH_FUNDING_MAX_AGE_HOURS':[36,48,60]").replace("{'W':9,'K':6}","{'W':4,'K':48}")
+ put(name,s)
+print('Prepared saved-only ETH M/A comparisons/report/null-metric handling/original allmarks95/monitor/main-only publication/closure before any returns')

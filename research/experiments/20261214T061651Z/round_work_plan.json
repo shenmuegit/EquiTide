@@ -1,0 +1,64 @@
+{
+  "recorded_utc": "2026-12-14T06:28:44.528598+00:00",
+  "predeclared_before_current_outcomes": true,
+  "hypothesis": "ETH最近成熟资金费结算数量M[4,5,6] × 最长回看年龄A[36,48,60]小时九格，预定代表M4/A48，不按本轮结果更换。W=M是实际已完成且可得的费率条数，K=A是距信号的最老允许结算年龄小时，不是价格窗口、资金权重或预算波动窗口。仅取距信号至少1h、至多A小时且available<=signal的最新M条实际费率；奇数中位数、偶数中间两条算术平均。记录不足时阻止新/反向入场，不阻挡退出或重置持仓。固定ETH有限EWM S16/beta15/17、lag5/strength.0075、H.022双向/ROC4/E.0075、entryVW6cap.05625、预算R.0075/B8；预算min(.0002,R*past8day sample logvol*最新成熟真实相邻结算间隔小时/24)，已知间隔<=36h，不假设固定8h/未来费率。ETH本金15000目标3500；BTC精确复用实际centre：主ROC29H.03/E.005、entryVW10cap.0275、confirmation5Q.0025、本金3750目标875。只用当时已闭合过去数据，下一分钟OPEN，含费用/价差/滑点/成交量冲击/真实资金费/小时保证金代理。预定匹配M5/A60、同A的M5、同M的A60作真实控制；精确旧配置只复用，所有新定义先reserve才回测finish。不足记录导致的真实现金轨迹也是实际结果，保留失败折/零交易，不冒充缺数据或实盘盈利。",
+  "axes": {
+    "ETH_FUNDING_SETTLEMENT_COUNTS": [
+      4,
+      5,
+      6
+    ],
+    "ETH_FUNDING_MAX_AGE_HOURS": [
+      36,
+      48,
+      60
+    ]
+  },
+  "representative_preset": {
+    "W": 4,
+    "K": 48
+  },
+  "exact_actual_baseline_ETH": "04c5ccc2f524b428e431bb876fec55b2f0180e841610b31e40dfa7d099a0d034",
+  "exact_actual_fixed_BTC": "3b6729451be120a0eab4f2d161ef00701354d734eabf058e37a63ff2caddbe5a",
+  "W_is_ETH_mature_funding_count_M_K_is_age_A_hours": true,
+  "raw_bank_weights": [
+    1,
+    1
+  ],
+  "bank_capitals_usdt": [
+    3750,
+    15000
+  ],
+  "entry_targets_usdt": [
+    875,
+    3500
+  ],
+  "no_normalization": true,
+  "same_A_control_M": 5,
+  "same_M_control_A": 60,
+  "all_missing_controls_reserved_before_evaluation": true,
+  "current_funding_expected": {
+    "SMA": 0,
+    "candidate": 0,
+    "l4h02": 0,
+    "fewm": 0
+  },
+  "current_daily_expected": {
+    "SMA": 0,
+    "candidate": 0,
+    "l4h02": 0,
+    "fewm": 0
+  },
+  "next_original_daily_expected": {
+    "SMA": [],
+    "candidate": [],
+    "l4h02": [],
+    "fewm": []
+  },
+  "current_bound_first_sources": 60,
+  "full_active_domain_probe_before_ANY_reserve": true,
+  "no_original_account_research_adoption": true,
+  "implementation_uses_existing_immutable_numerical_and_account_modules": true,
+  "age_domain_36_48_60_original_engine_unchanged": true,
+  "complete_cash_only_backtests_are_results_not_missing_data": true
+}

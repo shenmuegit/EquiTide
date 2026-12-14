@@ -1,0 +1,39 @@
+{
+  "hypothesis": "ETH最近成熟资金费结算数量M[4,5,6] × 最长回看年龄A[36,48,60]小时九格，预定代表M4/A48，不按本轮结果更换。W=M是实际已完成且可得的费率条数，K=A是距信号的最老允许结算年龄小时，不是价格窗口、资金权重或预算波动窗口。仅取距信号至少1h、至多A小时且available<=signal的最新M条实际费率；奇数中位数、偶数中间两条算术平均。记录不足时阻止新/反向入场，不阻挡退出或重置持仓。固定ETH有限EWM S16/beta15/17、lag5/strength.0075、H.022双向/ROC4/E.0075、entryVW6cap.05625、预算R.0075/B8；预算min(.0002,R*past8day sample logvol*最新成熟真实相邻结算间隔小时/24)，已知间隔<=36h，不假设固定8h/未来费率。ETH本金15000目标3500；BTC精确复用实际centre：主ROC29H.03/E.005、entryVW10cap.0275、confirmation5Q.0025、本金3750目标875。只用当时已闭合过去数据，下一分钟OPEN，含费用/价差/滑点/成交量冲击/真实资金费/小时保证金代理。预定匹配M5/A60、同A的M5、同M的A60作真实控制；精确旧配置只复用，所有新定义先reserve才回测finish。不足记录导致的真实现金轨迹也是实际结果，保留失败折/零交易，不冒充缺数据或实盘盈利。",
+  "predeclared_before_current_outcomes": true,
+  "raw_weights": [
+    1,
+    1
+  ],
+  "complete_axes": {
+    "ETH_FUNDING_SETTLEMENT_COUNTS": [
+      4,
+      5,
+      6
+    ],
+    "ETH_FUNDING_MAX_AGE_HOURS": [
+      36,
+      48,
+      60
+    ]
+  },
+  "parameters_not_selected_from_current_outcomes": true,
+  "failure_criteria": {
+    "positive_all_costs": true,
+    "positive_complete30d_1x_min": 10,
+    "complete30d_fold_count": 13,
+    "recent40_positive_all_costs": true,
+    "recent40_positive5d_eachcost_min": 6,
+    "max_DD3_pct": 25,
+    "local_positive3_min": 0.6,
+    "local_recent_strict_min": 0.6,
+    "underlying_closes1_min": 4,
+    "gross_plus_funding_to_cost1_min": 2.5,
+    "no_native_violations": true,
+    "terminal_flat": true,
+    "min_days": 180,
+    "extension21_positive_all_costs": true,
+    "extension21_positive_fold_eachcost_min": 3
+  },
+  "development_history_reused": true
+}
