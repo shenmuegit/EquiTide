@@ -1,0 +1,77 @@
+"""Predeclare primary trend/confirmation horizons; bind original midnight inputs, never alter financial kernels."""
+import ast,json,hashlib,copy
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261214T021557Z';R=ROOT/'research/experiments/20261214T041550Z';F=ROOT/'.git/automation_proofs'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');now=lambda:datetime.now(timezone.utc).isoformat();pid=rd(F/(R.name+'.json'))['broker_pid']
+assert any('FLOCK' in l and str(pid) in l.split() for l in Path('/proc/locks').read_text().splitlines()) and rd(R/'command_receipts/bootstrap.json')['passed']
+AXES={'BTC_ENTRY_VOL_WINDOWS': [9, 10, 11], 'BTC_CONFIRMATION_LOOKBACK_DAYS': [4, 5, 6]};REP={'W': 9, 'K': 6};FUND={'SMA': 0, 'candidate': 0, 'l4h02': 0, 'fewm': 0};DAYS={'SMA': 0, 'candidate': 0, 'l4h02': 0, 'fewm': 0};NEXT={'SMA': [], 'candidate': [], 'l4h02': [], 'fewm': []};NS=1797120000001000000;DAY=1797120060000000000
+fixed=list(rd(P/'source_copy_inventory.json')['nine_monetary_modules_byte_exact'])
+def rot(s):return s.replace(P.name,'__CUR__').replace('20261214T001355Z',P.name).replace('__CUR__',R.name).replace('BTC_ENTRY_VOL_CAPS','BTC_CONFIRMATION_LOOKBACK_DAYS')
+def rep(s,a,b,n=1):assert s.count(a)==n,(a,s.count(a),n);return s.replace(a,b)
+def assign(s,name,v):
+ x=next(n for n in ast.parse(s).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id==name for t in n.targets));return s.replace(ast.get_source_segment(s,x.value),repr(v),1)
+for q in P.glob('*.py'):
+ if q.name not in ['bootstrap.py','commands.py']:(R/q.name).write_bytes(q.read_bytes() if q.name in fixed else rot(q.read_text()).encode())
+for q in P.glob('*.json'):
+ if q.name.startswith(('prior_','current_Dec7_','current_Dec8_')):(R/q.name).write_bytes(q.read_bytes())
+for n in ['previous_same_H_both_sides_controls.json','previous_ETH_reference_controls.json','official_browser_source.json']:(R/n).write_bytes((P/n).read_bytes())
+prior=rd(P/'code_binding_before_evaluation.json')['immutable_source_sha256'];oldcat=rd(P/'inherited_document_source_catalog.json');catalog={}
+for path,h in prior.items():
+ if Path(path).name not in ['context.json','data_manifest.json','prior_implementation_lessons.json','administrative_source_preparation.py.txt']:continue
+ old=oldcat['sources'].get(path,{});row={'expected_current_sha256':h}
+ if old.get('expected_current_sha256')==h:
+  for key in ['verified_git_blob_object_id','verified_actual_sha256']:
+   if key in old:row[key]=old[key]
+ catalog[path]=row
+put(R/'inherited_document_source_catalog.json',{'recorded_utc':now(),'sources':catalog,'only_tracked_historical_document_hashes_not_market_code_rules_spec_or_ledger':True,'authority':str(P/'inherited_document_source_catalog.json'),'authority_sha256':sha(P/'inherited_document_source_catalog.json'),'current_nonexecution_note_version_adoptions':{},'previous_published_note_adoptions_already_present_in_inherited_binding':True})
+put(R/'inherited_admin_note_version_adoption.json',{'recorded_utc':now(),'adoptions':{},'authority':str(P/'inherited_admin_note_version_adoption.json'),'authority_sha256':sha(P/'inherited_admin_note_version_adoption.json'),'no_new_historical_note_changes':True})
+signal='BTC新/反向入场sample logvol窗口V[9,10,11]日 × 短期方向确认窗口J[4,5,6]日九格；预定代表V9/J6，不按本轮结果更换。W=V与K=J均为已闭合价格窗口天数，不是波动上限、回报门槛或资金权重。固定BTC主ROC29日H=.03、持仓退出E=.005、未年化日logvol上限C=.0275、方向确认门槛Q=.0025；新/反向入场要求sigma(V)<=C且方向*过去J日ROC>Q，过滤不阻挡原持仓退出。BTC本金3750目标875；ETH精确复用实际S16/beta15/17、H.022/ROC4/E.0075、lag5/strength.0075、entryVW6cap.05625、成熟M5age60minlag1h/R.0075B8/实际间隔<=36h的15000本金3500目标银行。全用当时已闭合过去信息、下一分钟OPEN，纳入手续费/价差/滑点/成交量冲击/真实资金费/保证金代理。预定匹配V10/J5、同J的V10、同V的J5真实控制；精确已有配置仅复用。检验入场波动估计与确认延迟交互，保留之前V/C、L/J、L/H失败折/突变/重复路径，不按当前OOS扩网格或换代表。'
+p=R/'signal_inventory.py';s=assign(p.read_text(),'axes',AXES);s=rep(s,'entry_volatility_ceiling=k','entry_volatility_ceiling=.0275');s=rep(s,'entry_directional_confirmation_lookback_days=5','entry_directional_confirmation_lookback_days=k');p.write_text(s)
+p=R/'freeze_signal.py';s=p.read_text();n=next(n for n in ast.parse(s).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='rules' for t in n.targets));oldsignal=ast.literal_eval(n.value)['signal'];s=rep(s,repr(oldsignal),repr(signal),2)
+s=s.replace('native_BTC_EntryVW{w:g}_Cap{k:g}_ROC29H003_E0005_Confirm5Q00025_N875_C3750_391d','native_BTC_EntryVW{w:g}_ConfirmJ{k:g}_ROC29H003_E0005_Cap00275Q00025_N875_C3750_391d').replace('parent_BTC_EntryVW{w:g}_Cap{k:g}_ROC29H003_E0005_Confirm5Q00025_ETH_S16H022ROC4_fixed_N875_3500_raw1_1_391d','parent_BTC_EntryVW{w:g}_ConfirmJ{k:g}_ROC29H003_E0005_Cap00275Q00025_ETH_S16H022ROC4_fixed_N875_3500_raw1_1_391d').replace('btc-entry-volatility-window-cap','btc-entry-volatility-confirmation-windows')
+s=s.replace("'10:0.0275'","'10:5'").replace("z['W']==10 and z['K']==.0275","z['W']==10 and z['K']==5").replace("default_control_preset={'W':10,'K':.0275}","default_control_preset={'W':10,'K':5}").replace("representative_preset={'W': 11, 'K': 0.02875}","representative_preset="+repr(REP))
+n=next(n for n in ast.walk(ast.parse(s)) if isinstance(n,ast.keyword) and n.arg=='axis_semantics');s=s.replace(ast.get_source_segment(s,n.value),repr({'W':'BTC completed-price sample-logvol window V days','K':'BTC completed-price direction confirmation window J days;primary29H.03,volcap.0275,Q.0025 fixed;not raw cap or bank weight'}),1);p.write_text(s)
+for name in ['signal_units.py','checks.py']:
+ p=R/name;s=p.read_text();who='x' if name=='signal_units.py' else 'c';s=s.replace("q['entry_volatility_ceiling']=="+who+"['K']","q['entry_volatility_ceiling']==.0275").replace("q['entry_directional_confirmation_lookback_days']==5","q['entry_directional_confirmation_lookback_days']=="+who+"['K']")
+ s=s.replace("{'SMA': 0, 'candidate': 6, 'l4h02': 0, 'fewm': 0}",repr(FUND)).replace("{'SMA': 1, 'candidate': 1, 'l4h02': 0, 'fewm': 0}",repr(DAYS)).replace("len(aw['current_own_funding_cashflows'])==6","len(aw['current_own_funding_cashflows'])==0")
+ if name=='signal_units.py':s=s.replace(repr({'BTC_ENTRY_VOL_WINDOWS':[9,10,11],'BTC_CONFIRMATION_LOOKBACK_DAYS':[.02625,.0275,.02875]}),repr(AXES)).replace(repr({'W':11,'K':.02875}),repr(REP))
+ p.write_text(s)
+# Resume the original mark-only Float book from the actual preceding daily result.
+contract=rd(P/'next_research_state.json')['next_SMA_rebinding_contract'];assert contract['mode']=='next_marks_only_reuse_real_full95'
+for name in ['forward.py','audit_forward.py','forward_registry.py']:
+ q=P/'next_SMA_mark_only_templates'/(name+'.txt');assert sha(q)==contract['reference_only_mark_template_sha256'][str(q.relative_to(ROOT))];s=q.read_text()
+ if name=='audit_forward.py':s=s.replace("bg['full93_authority']","bg['full94_authority']").replace("daily[a]['1d'][:93]","daily[a]['1d'][:94]")
+ if name=='forward_registry.py':s=s.replace('Dec12dailyalreadybooked; next daily event2026-12-13UTC00:01','Dec13dailyalreadybooked; next daily event2026-12-14UTC00:01')
+ (R/name).write_text(s)
+def markloop(path):
+ fn=next(n for n in ast.parse(path.read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='main');return ast.dump(next(n for n in fn.body if isinstance(n,ast.For) and ast.unparse(n.iter)=='batch[:2]'),include_attributes=False)
+REF=ROOT/'research/experiments/20261212T235050Z/forward.py';assert markloop(R/'forward.py')==markloop(REF)
+put(R/'SMA_original_Float_mark_source_adaptation.json',{'passed':True,'recorded_utc':now(),'before_ANY_current_reserve':True,'original_mark_reference':str(REF.relative_to(ROOT)),'original_mark_reference_sha256':sha(REF),'original_floating_cash_units_cost_trade_NAV_loop_AST_exact':True,'original_SMA65_symmetric1percent_raw75_25_10bp_unchanged':True,'current_source_sha256':sha(R/'forward.py'),'current_own_window_has_no_daily_event':True,'financial_or_account_evaluations':0})
+p=R/'prepare.py';s=p.read_text();s=rep(s,"=={'SMA': 0, 'candidate': 6, 'l4h02': 0, 'fewm': 0} and {a:len(windows[a]['expected_daily_events_utc']) for a in accounts}=={'SMA': 1, 'candidate': 1, 'l4h02': 0, 'fewm': 0}","=="+repr(FUND)+" and {a:len(windows[a]['expected_daily_events_utc']) for a in accounts}=="+repr(DAYS))
+old=(ROOT/'research/experiments/20261214T001355Z/prepare.py').read_text();a=old.index('# Reuse genuine');b=old.index("for a in ['candidate','l4h02','fewm']:",a);block=old[a:b].replace('full94','full95').replace('full93','full94').replace('daily94','daily95').replace('original93','original94').replace("['full94','full92'","['full94','full93','full92'").replace("['required_full_daily_context']==94","['required_full_daily_context']==95").replace("len(packet[asset]['1d'])==94","len(packet[asset]['1d'])==95").replace("'real_SPOT_daily_context':94","'real_SPOT_daily_context':95").replace('original_Float_marks_only_reused_real94','original_Float_marks_only_reused_real95')
+a=s.index('# Capture genuine current');b=s.index("for a in ['candidate','l4h02','fewm']:",a);s=s[:a]+block+s[b:];s=s.replace("'SMA_current_original_daily_adapter':rel(R/'forward.py')","'SMA_current_original_daily_adapter':rel(R/'forward.py')");p.write_text(s)
+# Original own LF/C marks-only prebinding; real95 background remains genuine and unextended.
+s=(ROOT/'research/experiments/20261213T221851Z/capture_LF_inputs.py').read_text().replace('20261213T201051Z',P.name).replace('SMA_full94','SMA_full95').replace('full94_exact_original93_prefix','full95_exact_original94_prefix').replace("len(inp[asset]['1d'])==94","len(inp[asset]['1d'])==95").replace('real94','real95').replace('exact93','exact94').replace('real SPOT94','real SPOT95')
+(R/'capture_LF_inputs.py').write_text(s)
+p=R/'collect.py';s=p.read_text();old=(ROOT/'research/experiments/20261214T001355Z/collect.py').read_text();a=old.index("sma=rd(R/'forward_verification.json')");b=old.index('counts=',a);block=old[a:b];a=s.index("sma=rd(R/'forward_verification.json')");b=s.index('counts=',a);s=s[:a]+block+s[b:]
+s=s.replace("counts=={'SMA': 0, 'candidate': 6, 'l4h02': 0, 'fewm': 0} and len(flows)==6","counts=="+repr(FUND)+" and len(flows)==0").replace("'C_own_current_funding_now_booked_once':True","'prior_all3_Dec13_00_bookings_kept_not_rebooked':True")
+a=s.index("h['rules']='");b=s.index(";h['next_window_original_daily_events']",a);s=s[:a]+"h['rules']='Currentall4 ownwindows marks only,realSPOT95 exact94 and older prefixes retained;all3 original Dec13_00+1ms funding and daily6each already booked once, SMAoriginalDec13daily completed. No repeat of funding/day/first buy or researchadoption. Nextownwindows have no daily event;actualfunding lookup authoritative. Reuse real95 and bind freshownminutes/state/report/originalFloatmarkkernel beforeANYnextreserve.No real96 or nextwindow execution now.'"+s[b:];p.write_text(s)
+p=R/'exports.py';s=p.read_text().replace('BTC_entry_unannualized_vol_cap_C_current_grid;other_controls_use_child_specs','BTC_direction_confirmation_J_days_current_grid;other_controls_use_child_specs').replace("xlabel='BTC entry daily logvol cap C (raw fraction)'","xlabel='BTC directional confirmation J (days)'")
+a=s.index('fig.suptitle(');b=s.index(';fig.savefig(',a);s=s[:a]+"fig.suptitle('BTC entry logvol window V '+str(p['axes']['BTC_ENTRY_VOL_WINDOWS'])+' x confirmation J '+str(p['axes']['BTC_CONFIRMATION_LOOKBACK_DAYS'])+' |391 reused development days|3x costs\\nFixed primary29H.03/E.005/entryCap.0275/confirmQ.0025;ETH actual S16H.022ROC4lag5V6cap.05625M5R.0075B8 reused\\nRaw banks1,1 C18750 N875/3500;W=V,K=J days;representative V9/J6 fixed',fontsize=10)"+s[b:];p.write_text(s)
+p=R/'review_joint_economics.py';p.write_text(p.read_text().replace("'BTC_entry_vol_cap_C':c['K']","'BTC_confirmation_J':c['K']"))
+folder=R/'next_SMA_mark_only_templates';folder.mkdir()
+for name in ['forward.py','audit_forward.py','forward_registry.py']:(folder/(name+'.txt')).write_text((R/name).read_text().replace(P.name,R.name))
+for a in ['candidate','l4h02','fewm']:
+ x=rd(P/(a+'_completed_fold_audit_plan.json'));x.update(round=R.name,recorded_utc=now(),planned_source_sha256=sha(R/('audit_'+a+'_30day_recovery.py')),unchanged_original_auditor_sha256=sha(R/'audit_incremental.py'));put(R/(a+'_completed_fold_audit_plan.json'),x)
+common={'recorded_utc':now(),'predeclared_before_current_outcomes':True,'hypothesis':signal,'axes':AXES,'representative_preset':REP,'fixed_BTC_primary_L':29,'fixed_BTC_primary_H':.03,'fixed_BTC_entry_vol_cap':.0275,'fixed_BTC_confirmation_Q':.0025,'fixed_BTC_exit':.005,'ETH_component_reuse_exact_actual_center':True,'W_is_BTC_entry_V_K_is_confirmation_J_both_days':True,'raw_bank_weights':[1,1],'bank_capitals_usdt':[3750,15000],'entry_targets_usdt':[875,3500],'no_normalization':True,'same_J_control_V':10,'same_V_control_J':5,'all_missing_controls_reserved_before_evaluation':True,'current_funding_expected':FUND,'current_daily_expected':DAYS,'next_original_daily_expected':NEXT,'current_bound_first_sources':60,'full_active_domain_probe_before_ANY_reserve':True,'no_original_account_research_adoption':True,'implementation_uses_existing_immutable_numerical_and_account_modules':True}
+for n in ['round_work_plan.json','batch_admission_plan.json','memory_vol_isolation_comparison_plan.json']:put(R/n,common)
+put(R/'ETH_median_fastroc_domain_verification.json',{'passed':True,'legacy_filename_only':True,'before_any_reserve':True,'actual_asset':'BTC','axes':AXES,'W_is_BTC_entry_V_K_is_confirmation_J':True,'financial_or_account_calculations':0})
+put(R/'source_copy_inventory.json',{'passed':True,'copied_python_sources':42,'nine_monetary_modules_byte_exact':{n:sha(R/n) for n in fixed},'original_SMA_Float_mark_loop_AST_exact':True,'financial_or_account_calculations':0})
+put(R/'source_adaptation.json',{'passed':True,**common,'nine_monetary_modules_byte_exact':True,'original_SMA_mark_loop_AST_exact':True,'before_ANY_current_reserve':True})
+put(R/'pre_reserve_summary_guard_adoption.json',{'passed':True,'before_ANY_current_reserve':True,'historical_duplicate_guards_preserved':True,'current_collector_sha256':sha(R/'collect.py'),'current_expected_funding':FUND,'financial_or_account_executions':0})
+(R/'execution_plan.md').write_text('# Entry volatility and confirmation window interaction\n\nPredeclared V9/10/11 x J4/5/6;representative9/6.Fixed primary29H.03/E.005/entrycap.0275/Q.0025;ETH actual centre/raw1,1. Complete registry/conclusions/initial16 evidence,exact novelty;real95/exact94/all older prefixes and freshownminutes/state/report/originalmarkkernels beforeANYreserve. Reserve each missing native/parent;compute1/2/3costs once;independent full NAV/folds/cost/funding/margin audit,all outcomes/aliases/cliffs retained.\n\nAll4 owncurrentwindows marks only;priorDec13 funding/day all3perps6each and originalSMAday already once.No reset/researchadoption or nextwindow execution/real96. Same originalFLOCK readonlymonitor/checks;main-only nonforce publication/remotehash/shared6 checks/release and exactduplicatecleanup.No agents or real orders.\n')
+(R/'scaffold_procedure.py.txt').write_bytes(Path(__file__).read_bytes())
+for p in R.glob('*.py'):ast.parse(p.read_text())
+assert len(list(R.glob('*.py')))==42 and all(sha(R/n)==sha(P/n) for n in fixed)
+print('Prepared42;BTC entryV9/10/11 x confirmationJ4/5/6;fixedcap0275;representative9/6;currentallmarks genuine95;9 numerical modules exact;0 returns',flush=True)
