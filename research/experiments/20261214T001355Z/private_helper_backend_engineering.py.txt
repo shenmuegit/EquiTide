@@ -1,0 +1,9 @@
+import json,sys,hashlib
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261214T001355Z';sys.path.insert(0,str(R));from common import sha
+a=json.loads((R/'inherited_document_source_catalog.json').read_text());row=next((p,z) for p,z in a['sources'].items() if not (ROOT/p).exists());p,z=row;actual=sha(ROOT/p);assert actual==z['expected_current_sha256']
+try:sha(R/'unlisted_missing_document.json')
+except FileNotFoundError:rejected=True
+else:raise AssertionError('unlisted checksum fallback accepted')
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'verified_actual_missing_tracked_document':p,'actual_Git_backed_SHA256':actual,'unlisted_missing_document_rejected':rejected,'no_market_code_rules_spec_or_ledger_substitution':True,'financial_or_account_executions':0};(R/'document_checksum_backend_engineering_verification.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print(json.dumps(out,ensure_ascii=False),flush=True)

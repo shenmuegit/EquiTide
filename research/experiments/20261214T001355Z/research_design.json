@@ -1,0 +1,39 @@
+{
+  "hypothesis": "BTC主ROC窗口L[28,29,30]日 × 新/反向入场短期确认窗口J[4,5,6]日九格；预定代表L30/J6，不依本轮结果改选。W=L与K=J均是已闭合价格窗口天数，主ROC门槛H=.03、确认门槛Q=.0025固定。主ROC>H多/<-H空优先；否则多仅ROC>-.005、空仅ROC<.005保留，等号退出。新或反向入场须过去10日sample logvol<=.0275且方向*过去J日ROC>.0025；原持仓退出不受入场过滤器阻挡。BTC本金3750目标875。ETH精确复用实际中心本金15000目标3500：S16/beta15/17、H.022/ROC4/退出.0075、lag5/strength.0075、entryVW6cap.05625、成熟M5age60minlag1h/R.0075B8/真实结算间隔<=36h。全部只读当时闭合过去数据，下一分钟OPEN。匹配L29/J5、同J的L29、同L的J5真实对照；所有精确已有配置只复用，不重测。检验主趋势与确认延迟交互是否影响收益/回撤/逐折；不把前轮L/H突变、退出未激活或复用路径作为独立未来证据。",
+  "predeclared_before_current_outcomes": true,
+  "raw_weights": [
+    1,
+    1
+  ],
+  "complete_axes": {
+    "BTC_PRIMARY_LOOKBACK_DAYS": [
+      28,
+      29,
+      30
+    ],
+    "BTC_CONFIRMATION_LOOKBACK_DAYS": [
+      4,
+      5,
+      6
+    ]
+  },
+  "parameters_not_selected_from_current_outcomes": true,
+  "failure_criteria": {
+    "positive_all_costs": true,
+    "positive_complete30d_1x_min": 10,
+    "complete30d_fold_count": 13,
+    "recent40_positive_all_costs": true,
+    "recent40_positive5d_eachcost_min": 6,
+    "max_DD3_pct": 25,
+    "local_positive3_min": 0.6,
+    "local_recent_strict_min": 0.6,
+    "underlying_closes1_min": 4,
+    "gross_plus_funding_to_cost1_min": 2.5,
+    "no_native_violations": true,
+    "terminal_flat": true,
+    "min_days": 180,
+    "extension21_positive_all_costs": true,
+    "extension21_positive_fold_eachcost_min": 3
+  },
+  "development_history_reused": true
+}

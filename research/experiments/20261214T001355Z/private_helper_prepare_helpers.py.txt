@@ -1,0 +1,71 @@
+"""Prepare saved-only reporting and publication procedures before any current reservation."""
+import ast,json
+from pathlib import Path
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261213T221851Z';R=ROOT/'research/experiments/20261214T001355Z';F=ROOT/'.git/automation_proofs'
+ZERO={'SMA':0,'candidate':0,'l4h02':0,'fewm':0};FUND={'SMA':0,'candidate':0,'l4h02':6,'fewm':6};DAYS={'SMA':0,'candidate':0,'l4h02':1,'fewm':1};NEXT={'SMA':['2026-12-13T00:01:00Z'],'candidate':['2026-12-13T00:01:00Z'],'l4h02':[],'fewm':[]};AXES={'BTC_PRIMARY_LOOKBACK_DAYS':[28,29,30],'BTC_CONFIRMATION_LOOKBACK_DAYS':[4,5,6]}
+def rot(s):return s.replace(P.name,'__CUR__').replace('20261213T201051Z',P.name).replace('__CUR__',R.name).replace('BTC_PRIMARY_RETURN_HURDLES','BTC_CONFIRMATION_LOOKBACK_DAYS')
+def put(name,s):ast.parse(s);q=F/(R.name+'_'+name+'.py');assert not q.exists();q.write_text(s)
+# Actual saved output comparisons use the orthogonal controls L29 at each J and J5 at each L.
+s=rot((P/'saved_diagnostics_procedure.py.txt').read_text())
+s=s.replace("('same_H_L29',29,c['K'],{'lookback_days'}),('same_L_H003',c['W'],.03,{'return_hurdle'}),('matched_L29H003',29,.03,{'lookback_days','return_hurdle'})","('same_J_L29',29,c['K'],{'lookback_days'}),('same_L_J5',c['W'],5,{'entry_directional_confirmation_lookback_days'}),('matched_L29J5',29,5,{'lookback_days','entry_directional_confirmation_lookback_days'})")
+s=s.replace('same_H_L29','same_J_L29').replace('same_L_H003','same_L_J5').replace('matched_L29H003','matched_L29J5').replace("q['return_hurdle'] in [.02875,.03,.03125]","q['return_hurdle']==.03").replace("q['entry_directional_confirmation_lookback_days']==5","q['entry_directional_confirmation_lookback_days'] in [4,5,6]")
+s=s.replace("q['return_hurdle']==z['K']","q['return_hurdle']==.03").replace("q['entry_directional_confirmation_lookback_days'] in [4,5,6] and q['entry_directional_confirmation_hurdle']","q['entry_directional_confirmation_lookback_days']==z['K'] and q['entry_directional_confirmation_hurdle']")
+s=s.replace("'new_H':c['K']","'new_J':c['K']").replace("'control_H':V","'control_J':V")
+a=s.index(" for k in ['1','2','3']:gridrows.append(");b=s.index("\nput(R/'primary_hurdle_fastroc_activation_diagnostic.json'",a)
+s=s[:a]+" for k in ['1','2','3']:gridrows.append({'fingerprint':c['fingerprint'],'L':z['W'],'J':z['K'],'fixed_primary_H':.03,'fixed_confirmation_hurdle_Q':.0025,'fixed_entry_volatility_window_days':10,'cost':int(k),'actual_summary':{m:c['scenes'][k][m] for m in metrics},'actual_cost_usdt':c['scenes'][k]['cost_usdt'],'actual_funding_usdt':c['scenes'][k]['funding_usdt']})"+s[b:]
+s=s.replace('actual_axes_are_BTC_primary_lookback_and_return_hurdle','actual_axes_are_BTC_primary_and_confirmation_lookbacks');put('diagnostics',s)
+# Preserve the established provenance/full-ledger/gzip procedure, update only actual current calendars and parameter semantics.
+s=rot((P/'private_helper_documentation.py.txt').read_text())
+s=s.replace('FUND=dict(ZERO);NEXT=',"FUND="+repr(FUND)+";DAYS="+repr(DAYS)+";NEXT=")
+s=s.replace("NEXT={'SMA':[],'candidate':[],'l4h02':['2026-12-13T00:01:00Z'],'fewm':['2026-12-13T00:01:00Z']}","NEXT="+repr(NEXT))
+s=s.replace("len(aw['current_own_funding_cashflows'])==0","len(aw['current_own_funding_cashflows'])==12").replace("for a,z in aw['accounts'].items()}==ZERO and all(z['new_fills']==0 for z in aw['accounts'].values())","for a,z in aw['accounts'].items()}==DAYS and all(aw['accounts'][a]['new_fills']==0 for a in ['SMA','candidate'])")
+s=s.replace("lf['actual_funding_records_per_account']==0 and lf['actual_funding_timestamps_ns']==[]","lf['actual_funding_records_per_account']==6 and lf['actual_funding_timestamps_ns']==[1797120000001000000] and lf['actual_daily_timestamps_ns']==[1797120060000000000]")
+s=s.replace("nf['prior_first_sources_preserved']==59 and nf['retained_real_first_sources']>=59","nf['prior_first_sources_preserved']==60 and nf['retained_real_first_sources']>=60")
+s=s.replace("'mode':'all_four_own_windows_marks_only_priorDec12_16_all3_booked_once'","'mode':'current_LF_original_midnight_own_funding_then_daily;SMA_C_marks_only;priorDec12_all_once_kept'").replace("'current_LF_marks_only':True","'current_LF_marks_only':False,'current_LF_original_daily_and_funding_prebound_before_ANY_reserve':True")
+s=s.replace("contract['mode']=='next_marks_only_reuse_real_full94' and contract['required_full_daily_context']==94","contract['mode']=='next_daily_requires_real_full95_and_original_kernel' and contract['required_full_daily_context']==95 and contract['new_real_full95_capture_required_before_next_reserve']")
+s=s.replace('SMA_next_full_daily_context_required=94','SMA_next_full_daily_context_required=95').replace('59 first-source documents preserved','60 first-source documents preserved')
+s=s.replace('Current all4 own windows marks only;prior actualDec12_16 funding all3 perps6each exactly once,preserved without rebooking.Original frozen rules/principal/positions unchanged.','Current LF ownDec13_00+1ms funding6each then original0001daily1each;SMA/C own marks only.PriorDec12_16 funding all3 perps6each preserved once.Original rules/principal retained and only original daily rules may change own positions.')
+s=s.replace('Current BTC primary L/H','Current BTC primary L/J').replace('current BTC primary L/H','current BTC primary L/J')
+s=s.replace('Next LF own midnight requires fresh real completed-day/minute/state/report and frozen kernel binding before ANY next reserve;SMA next own window remains real94 marks only.','Next SMA/C own midnight requires fresh real95 SPOT exact94 prefix/own completed perpetual day/minutes/state/report and original daily kernel binding before ANY next reserve;nextLF marks only. No nextwindow data95 or decisions now.')
+s=s.replace("'current_bound_source_count':59","'current_bound_source_count':60").replace("'current_bound_first_sources':59","'current_bound_first_sources':60")
+s=s.replace("c['W']==30 and c['K']==.03","c['W']==30 and c['K']==6").replace("c['W']==29 and c['K']==.03","c['W']==29 and c['K']==5")
+s=s.replace('same_H_L29','same_J_L29').replace('same_L_H003','same_L_J5').replace('matched_L29H003','matched_L29J5')
+s=s.replace("# BTC主ROC窗口与入场门槛验证","# BTC主ROC与短期确认窗口交互验证")
+s=s.replace("× H={p['axes']['BTC_CONFIRMATION_LOOKBACK_DAYS']}","× J={p['axes']['BTC_CONFIRMATION_LOOKBACK_DAYS']}")
+s=s.replace('代表L30/H.03','代表L30/J6').replace('预定L30/H.03','预定L30/J6').replace('匹配L29/H.03','匹配L29/J5')
+s=s.replace('W=L为主ROC闭合价格窗口天数，K=H为主ROC多空入场绝对门槛原始小数，不是短期确认天数、确认门槛或资金权重。','W=L为主ROC闭合价格窗口天数，K=J为短期方向确认窗口天数；主ROC门槛H=.03、确认门槛Q=.0025固定，均不是资金权重。')
+s=s.replace('固定退出.005、过去5日确认ROC门槛.0025和过去10日sample logvol上限.0275','固定主ROC门槛.03、退出.005、过去J日确认ROC门槛.0025和过去10日sample logvol上限.0275')
+s=s.replace("门槛H={c['K']}、固定退出.005/确认5日Q.0025","确认窗口J={c['K']}日、固定H.03/退出.005/确认Q.0025")
+s=s.replace('同H的L29控制','同J的L29控制').replace('同L的H.03控制','同L的J5控制').replace('本轮主L/H','本轮主L/J').replace('本轮BTC L/H全表','本轮BTC L/J全表')
+s=s.replace('PrimaryL32/PrimaryH.029/BTCcap.05625','PrimaryL32/ConfirmationJ10/BTCcap.05625')
+s=s.replace('四个原账户各自的新120分钟窗口只执行一次，均无新日事件或成交。本轮四账户均为估值续接，无新资金费；此前Dec12_16事件三永续均已各6条一次，本轮不重复入账，不复制现金流或提前入账。','四个原账户各自新120分钟窗口只执行一次。SMA/C本轮只续接估值，无新资金费/日决策/成交；L4/FEWM本轮各把真实Dec13_00+1ms资金费按自己的原持仓入账6条，再执行原冻结Dec13_00:01日决策一次，实际成交数见各账户下表。此前Dec12_16事件三永续均已各6条一次，保持历史不重复，不复制现金流或提前入账。')
+s=s.replace('下一SMA/C仍未跨自己的日决策，SMA复用真实94，不提前造95。下一L4/FEWM窗口跨Dec13_00:01原日决策，须在ANY下一reserve前取得并核对其自己真实已闭合日线/分钟/state/report，原资金费先按原持仓入账再由原冻结日核决定状态；','下一SMA/C跨自己的Dec13_00:01原日决策，须在ANY下一reserve前取得真实SPOT95且与当前94精确重叠，并核对各自分钟/state/report与原冻结日核；C还须把同一真实Dec13_00+1ms资金费按自己的旧持仓记账，不能复制LF金额。下一LF已过自己的日决策，仅续接估值。本轮不提前造95或执行下一窗口；')
+s=s.replace('59份最早来源保留为','60份最早来源保留为')
+s=s.replace('BTC主L28/29/30×H.02875/.03/.03125、代表30/.03、固定退出.005/确认5日Q.0025','BTC主L28/29/30×确认J4/5/6、代表30/6、固定H.03/退出.005/Q.0025').replace('真实94前缀/59首源/自身新分钟状态/当前日费全0及下一LF午夜日历核验','真实94前缀/60首源/自身新分钟状态/当前LF午夜日费及下一SMA/C午夜95前置核验').replace('中文报告及LF下一午夜真实闭合日线前置约束','中文报告及SMA/C下一午夜真实95/自有日线和原核前置约束')
+s=s.replace("'W_is_BTC_primary_L_K_is_primary_H_exit005_confirmation5Q0025_ETHcenter_reused'","'W_is_BTC_primary_L_K_is_confirmation_J_fixedH003_Q0025_ETHcenter_reused'").replace("'current_own_funding_cashflow_rows':0","'current_own_funding_cashflow_rows':12").replace("'current_daily_counts':ZERO","'current_daily_counts':DAYS").replace("'next_LF_midnight_new_real_completed_day_and_original_kernel_binding_before_ANY_next_reserve':True","'next_SMA_C_midnight_real95_exact94_own_daily_and_original_kernel_binding_before_ANY_next_reserve':True")
+s=s.replace("'next_SMA_real94_and_original_mark_template_hashes_persisted':True","'current_SMA_real94_and_next_original_daily_template_hashes_persisted':True")
+# The inactive-exit proof remains its authentic old round, not a nonexistent file in P.
+s=s.replace('research/experiments/20261213T221851Z/exit_buffer_saved_activation_diagnostic.json','research/experiments/20261213T201051Z/exit_buffer_saved_activation_diagnostic.json')
+put('documentation',s)
+# Procedures below assert current actual funding/day calendars; original financial sources and reports stay unchanged.
+for name,public in [('data_hashes','private_helper_data_hashes.py.txt'),('monitor','private_helper_monitor.py.txt'),('seal','private_helper_seal.py.txt'),('publish','private_helper_publish.py.txt'),('shared6','private_helper_shared6.py.txt'),('postrelease','private_helper_postrelease.py.txt'),('final_integrity','private_helper_final_integrity.py.txt'),('cleanup','private_helper_cleanup.py.txt'),('closure','private_helper_closure.py.txt')]:
+ s=rot((P/public).read_text())
+ if name in ['seal','final_integrity']:
+  s=s.replace("aw['current_funding_records_by_account'] == "+repr(ZERO),"aw['current_funding_records_by_account'] == "+repr(FUND)).replace("len(aw['current_own_funding_cashflows']) == 0","len(aw['current_own_funding_cashflows']) == 12")
+  s=s.replace("{a: z['new_daily_events'] for a, z in aw['accounts'].items()} == "+repr(ZERO),"{a: z['new_daily_events'] for a, z in aw['accounts'].items()} == "+repr(DAYS))
+ if name=='seal':
+  s=s.replace("{'SMA': [], 'candidate': [], 'l4h02': ['2026-12-13T00:01:00Z'], 'fewm': ['2026-12-13T00:01:00Z']}",repr(NEXT)).replace("nh['next_SMA_rebinding_contract']['mode'] == 'next_marks_only_reuse_real_full94'","nh['next_SMA_rebinding_contract']['mode'] == 'next_daily_requires_real_full95_and_original_kernel'").replace("nh['next_SMA_rebinding_contract']['required_full_daily_context'] == 94","nh['next_SMA_rebinding_contract']['required_full_daily_context'] == 95").replace("['source_count'] == 59","['source_count'] == 60")
+ if name=='final_integrity':s=s.replace("nh['next_SMA_rebinding_contract']['required_full_daily_context'] == 94","nh['next_SMA_rebinding_contract']['required_full_daily_context'] == 95").replace("'current_first_sources': 59","'current_first_sources': 60").replace('spec_compliant_BTC_primary_lookback_hurdle_attempts','spec_compliant_BTC_primary_confirmation_horizon_attempts')
+ if name=='publish':
+  s=s.replace("180 if args[:2] == ['git', 'commit'] else 90","240 if args[:2] == ['git', 'push'] else 180 if args[:2] == ['git', 'commit'] else 90").replace('research: test BTC primary lookback and entry hurdle','research: test primary and confirmation horizon interaction')
+ if name=='closure':
+  s=s.replace("datetime.fromisoformat('2026-12-13T22:18:51.989+00:00')","datetime.fromisoformat('2026-12-14T00:13:55.949+00:00')")
+  s=s.replace("'BTC_CONFIRMATION_LOOKBACK_DAYS':[.02875,.03,.03125]","'BTC_CONFIRMATION_LOOKBACK_DAYS':[4,5,6]").replace("{'W':30,'K':.03}","{'W':30,'K':6}")
+  s=s.replace('FUND=dict(ZERO);',"FUND="+repr(FUND)+";DAYS="+repr(DAYS)+";").replace("len(aw['current_own_funding_cashflows'])==0","len(aw['current_own_funding_cashflows'])==12")
+  s=s.replace("for a,z in aw['accounts'].items()}==ZERO and all(z['new_fills']==0 for z in aw['accounts'].values())","for a,z in aw['accounts'].items()}==DAYS and all(aw['accounts'][a]['new_fills']==0 for a in ['SMA','candidate'])")
+  s=s.replace("all(z['account']=='candidate' and z['actual_settlement_ns']==1797091200000000000","all(z['account'] in ['l4h02','fewm'] and z['actual_settlement_ns']==1797120000001000000")
+  s=s.replace("nf['prior_first_sources_preserved']==59","nf['prior_first_sources_preserved']==60").replace("{'SMA': [], 'candidate': [], 'l4h02': ['2026-12-13T00:01:00Z'], 'fewm': ['2026-12-13T00:01:00Z']}",repr(NEXT))
+  s=s.replace("c['mode']=='next_marks_only_reuse_real_full94' and c['required_full_daily_context']==94","c['mode']=='next_daily_requires_real_full95_and_original_kernel' and c['required_full_daily_context']==95 and c['new_real_full95_capture_required_before_next_reserve']")
+  s=s.replace("'current_daily_counts':ZERO","'current_daily_counts':DAYS")
+ put(name,s)
+print('Prepared saved comparisons/report/monitor/seal/push240s/closure for LxJ,currentLF midnight,nextSMA95; no execution',flush=True)
