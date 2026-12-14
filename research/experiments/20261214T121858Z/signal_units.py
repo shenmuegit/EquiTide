@@ -1,0 +1,11 @@
+"""Validate exact source banks, complete new graphs, weights and own real calendar before reserve."""
+from common import *
+import copy
+rd=lambda p:json.loads(p.read_text());p=rd(R/'plan.json');b=rd(R/'batch.json');inv=rd(R/'signal_inventory.json');w=rd(R/'account_windows.json');assert p['axes']=={'BTC_ENTRY_VOL_WINDOWS':[9,10,11],'ETH_FUNDING_SETTLEMENT_COUNTS':[1,2,3]} and p['representative_preset']=={'W':10,'K':2} and len(b)==6 and all(c['scope']=='parent' for c in b)
+for z in p['grid']:
+ sp=rd(ROOT/z['spec']);assert reg.fingerprint(sp)==z['fingerprint'] and [x['weight'] for x in sp['components']]==[1,1] and sp['parameters']['initial_capital_usdt']==18750
+ for asset,fp in zip(['BTC','ETH'],z['source_fingerprints']):
+  q=rd(ROOT/p['read_only_references'][fp]['spec'])['parameters'];assert q['initial_capital_usdt']==(3750 if asset=='BTC' else 15000) and q['fixed_entry_notional_usdt']==(875 if asset=='BTC' else 3500)
+  assert (q['lookback_days']==29 and q['entry_volatility_window_days']==z['W'] and q['entry_volatility_ceiling']==.0275 and q['entry_directional_confirmation_lookback_days']==5) if asset=='BTC' else (q['entry_funding_settlement_count']==z['K'] and q['entry_funding_max_age_hours']==48 and q['return_hurdle']==.022 and q['lookback_days']==4)
+assert {a:w[a]['expected_funding_records'] for a in ['SMA','candidate','l4h02','fewm']}=={'SMA':0,'candidate':0,'l4h02':0,'fewm':0} and all(w[a]['expected_daily_events_utc']==[] for a in ['SMA','candidate','l4h02','fewm']) and rd(R/'all_actual_funding_prebinding.json')['source_count']==61
+assert rd(R/'prebound_LF_input_verification.json')['actual_funding_timestamps_ns']==[] and rd(R/'prebound_candidate_input_verification.json')['actual_funding_timestamps_ns']==[] and rd(R/'SMA_full95_prebinding.json')['full95_exact_original94_prefix'];put(R/'signal_primitive_verification.json',{'passed':True,'recorded_utc':now(),'all_existing_source_banks_full_specs_and_actual_results_checked':True,'raw_weights_and_no_capital_quantity_scaling':True,'new_native_evaluations':0,'current_funding_expected':{'SMA':0,'candidate':0,'l4h02':0,'fewm':0}});print('PASS six existing bank definitions/new6 exact graphs/raw1,1/real95/own C6 LF0 before reserve;0 financial evaluations',flush=True)

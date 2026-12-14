@@ -1,0 +1,15 @@
+"""Validate current report labels against actual saved account windows and exact source specifications."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261214T121858Z';P=ROOT/'research/experiments/20261214T102156Z';rd=lambda p:json.loads(p.read_text());w=rd(R/'account_windows.json');aw=rd(R/'account_window_verification.json');p=rd(R/'plan.json');r=rd(R/'report.json');rows={}
+for a in ['SMA','candidate','l4h02','fewm']:
+ expected=[w[a]['start_utc'],w[a]['cutoff_utc']];assert aw['accounts'][a]['window']==expected and aw['accounts'][a]['new_daily_events']==0 and aw['accounts'][a]['new_funding_settlements']==w[a]['expected_funding_records']
+ if a=='SMA':assert rd(P/'forward_state.json')['last_completed_mark_utc']==expected[0] and rd(R/'forward_state.json')['last_completed_mark_utc']==expected[1]
+ else:
+  z=rd(R/(a+'_verification.json'));assert [z['window_start_utc'],z['cutoff_utc']]==expected
+ rows[a]={'exact_actual_own_window':expected,'daily_events':0,'funding_records':w[a]['expected_funding_records']}
+assert aw['current_funding_records_by_account']=={'SMA':0,'candidate':0,'l4h02':0,'fewm':0} and len(aw['current_own_funding_cashflows'])==0
+for c in r['configs'].values():
+ sp=rd(ROOT/c['spec']);sources=[rd(ROOT/p['read_only_references'][z['fingerprint']]['spec'])['parameters'] for z in sp['components']];assert sources[0]['lookback_days']==29 and sources[0]['entry_volatility_window_days']==c['W'] and sources[1]['entry_funding_settlement_count']==c['K'] and sources[1]['entry_funding_max_age_hours']==48 and [z['weight'] for z in sp['components']]==[1,1]
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'actual_saved_account_labels':rows,'financial_axes':'W=BTC entry logvol window V completed days;primary29 fixed;K=ETH mature funding count M;age48h fixed','new_parent_graphs_checked':len(r['configs']),'old_centre_readonly_not_counted_as_new':True,'current_all4_marks_only_prior_all3_Dec13_08_once_kept':True,'new_financial_or_account_or_GET_evaluations':0};(R/'current_window_label_verification.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print('PASS saved own-window labels/source BTC L ETH M/old centre separation;no financial/account replay',flush=True)
