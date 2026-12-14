@@ -1,0 +1,22 @@
+"""Freeze exact administrative sources and actual startup failure evidence before reservation."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib,ast
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261214T142628Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+assert not(R/'reserve_batches').exists() and not(R/'report.json').exists()
+failure=R/'pre_startup_failures/owner_stdin_failure.json';z=rd(failure);assert z['exit_code']==1 and z['reserve_calls']==z['financial_or_account_evaluations']==0
+put(R/'startup_failure_receipt.json',{'actual_native_chunk_id':'9eb5eb','exit_code':1,'phase':'initial_owner_without_PTY','evidence':str(failure.relative_to(ROOT)),'evidence_sha256':sha(failure),'actual_recovery_owner_chunk_id':'817230','actual_recovery_session_id':86678,'recovered_before_startup_or_research_writes':True,'financial_or_account_calls':0})
+put(R/'auxiliary_precalculation_failures.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'failures':[{'path':str(failure.relative_to(ROOT)),'sha256':sha(failure),'phase':'pre_startup_owner_stdin'}],'resolved_before_any_current_reservation':True,'prepare_failed_phases':0,'monetary_or_account_replays':0})
+p=F/(R.name+'_seal.py');s=p.read_text().replace("'invalid_implementation_attempts': 0,","'invalid_implementation_attempts': 0, 'actual_pre_startup_owner_stdin_failures_retained': 1,");ast.parse(s);p.write_text(s)
+# This file describes a historical prior catalogue, not today's expanded 557-row scope.
+a=R/'prior_catalog_event_axis_comparability.json'
+if a.exists():a.rename(R/'inherited_prior_catalog_event_axis_comparability.json')
+# Correct legacy descriptions without changing any numerical rule or retained historical console output.
+p=R/'prepare.py';s=p.read_text().replace('Reuse genuine93-day SPOT','Reuse genuine95-day SPOT').replace('realSPOT94 exact93/each own','realSPOT95 exact94/each own');ast.parse(s);p.write_text(s)
+p=R/'collect.py';s=p.read_text();needle="h['next_source_note']=f'";a=s.index(needle);e=s.index("\n",a);line=s[a:e];prefix=line[:line.index(needle)];replacement="h['next_source_note']=f'Current all4 ownwindows marks only;prior all3 Dec13_08 and original daily events kept once.All {len(entries)} earliest real sources and genuine SPOT95 exact94 prefixes retained.Next original daily={next_daily};actual full-GET pending funding={nextfund}.Refresh before next reserve;no current or future early booking,reset,research adoption or real96.'";s=s[:a]+replacement+s[e:];ast.parse(s);p.write_text(s)
+rows=[]
+for p in sorted(F.glob(R.name+'_*.py')):
+ ast.parse(p.read_text());dest=R/('private_helper_'+p.name[len(R.name)+1:]+'.txt');dest.write_bytes(p.read_bytes());rows.append({'private_source':str(p.relative_to(ROOT)),'sha256':sha(p),'exact_public_copy':str(dest.relative_to(ROOT))})
+put(R/'administrative_helper_source_inventory.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'sources':rows,'actual_helpers':len(rows),'all_copied_byte_exact_before_any_current_reserve':True})
+assert len(list(R.glob('*.py')))==42
+print(json.dumps({'all_helper_sources_before_reserve':len(rows),'actual_pre_startup_owner_failure_retained':1,'prepare_failure_exemptions_carried':0,'financial_or_account_executions':0}),flush=True)

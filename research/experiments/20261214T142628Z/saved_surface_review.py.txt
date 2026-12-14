@@ -1,0 +1,38 @@
+"""Saved-only economic surface, complete-path aliases and full event-axis comparability."""
+from pathlib import Path
+from datetime import datetime,timezone
+from collections import Counter
+import json,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261214T142628Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');d=rd(F/(R.name+'.json'));before=sha(R/'report.json');assert before==d['first_financial_report_sha256'];p=rd(R/'plan.json');r=rd(R/'report.json');cat=rd(R/'prior_applicable_parent_NAV_catalog.json');nov=rd(R/'previous_round_full_NAV_alias_verification.json');local=rd(R/'local_grid_comparisons.json');ex=rd(R/'export_verification.json');grid=list(r['all_current_grid'].values());news=list(r['configs'].values());centre=next(c for c in grid if c['W']==10 and c['K']==5);axis=r['parent_axis']['union_axis_sha256'];reports={};bad=[]
+for z in cat['rows']:
+ path=z['report']
+ if path not in reports:
+  reports[path]=rd(ROOT/path);assert sha(ROOT/path)==z['report_sha256']
+ if reports[path]['parent_axis']['union_axis_sha256']!=axis:bad.append(z['fingerprint'])
+assert not bad and len(cat['rows'])==557
+pair=[]
+for V in [9,10,11]:
+ cells=[c for c in grid if c['W']==V];paths=[tuple(c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']) for c in cells];assert len(set(paths))==1;pair.append({'BTC_V':V,'ETH_M':[c['K'] for c in cells],'all_three_cost_full_NAV_hashes_equal':True,'hashes':list(paths[0])})
+matches=[]
+for c in news:
+ hashes=[c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']];hits=[z['fingerprint'] for z in cat['rows'] if z['NAV_hashes']==hashes];assert hits;matches.append({'fingerprint':c['fingerprint'],'prior_full_path_matches':hits})
+native=[]
+for c in r['all_current_native_grid'].values():
+ if c['asset']=='ETH':native.append({'M':c['K'],'fingerprint':c['fingerprint'],'original_status':c['status'],'executions_by_cost':{k:v['executions'] for k,v in c['scenes'].items()},'net_returns_by_cost':{k:v['net_return_pct'] for k,v in c['scenes'].items()},'full_NAV_hashes':[c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']]})
+put(R/'current_catalog_event_axis_and_surface_verification.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'prior_parent_paths':len(cat['rows']),'prior_reports':len(reports),'identical_full_event_axes':len(cat['rows']),'current_full_event_axis_sha256':axis,'different_axes':bad,'current_memory_axis_full_path_plateaux':pair,'new_configuration_old_full_path_matches':matches,'ETH_source_bank_economic_activity':native,'new_financial_or_account_or_GET_evaluations':0})
+roi=[c['scenes']['3']['net_return_pct'] for c in news];dd=[c['scenes']['3']['max_drawdown_pct'] for c in news];flags=Counter(z['scope'] for z in ex['cliffs_over_two_std']);pf=[c['positive_complete_30d_folds_1x'] for c in news]
+text=f'''# 参数曲面与经济含义
+
+本轮BTC入场样本logvol窗口V9/10/11日×ETH成熟实际结算M4/5/6条，BTC主ROC29及ETH最长年龄48h固定。6新组合/18个成本场景历史通过，3旧中心格只读；新配置1倍正完整30日折为{min(pf)}–{max(pf)}/13，九格三倍收益均正，近期40日每格6/8个正收益5日折，局部严格近期合格比例均为1。
+
+新组合三倍净收益{min(roi):.8f}%–{max(roi):.8f}%，全连续OOS最大回撤{min(dd):.8f}%–{max(dd):.8f}%；计算前固定的旧V10/M5为{centre['scenes']['3']['net_return_pct']:.8f}%、DD{centre['scenes']['3']['max_drawdown_pct']:.8f}%。同M的V10、同V的M5、匹配旧V10/M5三档四指标同时改善均为0。预设历史门槛通过与新增收益优势是两项不同结论：本轮没有支持“增加资金费记忆能改善组合”的证据，不据此晋级或改动冻结账户。
+
+每个BTC V下，ETH M4/5/6的全部三档成本完整NAV哈希逐字节相同，不是仅终值相近；本轮两种不同完整路径全部在更早557个同时间/资本/目标/raw1,1的真实父组合中出现，6/6新配置匹配旧路径，有效新增完整路径为0。旧记录完整事件轴SHA全部与本轮一致；仅在这个声明范围去重，不把参数个数当独立alpha数或DSR/PBO显著性证明。原生ETH完整三档执行数和既有拒绝状态保存在current_catalog_event_axis_and_surface_verification.json，不因父组合通过而重分类。
+
+保留{len(ex['cliffs_over_two_std'])}条两倍标准差算法敏感性标记边，层级分布{dict(flags)}；这是既定邻接算法的标记，不表示经过独立统计确认的断崖。六面曲面图已实际查看，全部变体净收益、整体回撤、Sharpe、Calmar及负折保留。复用的391日开发历史不是未触碰最终测试集，正收益不代表稳定实盘盈利。
+
+后续优先研究能改变实际成交或资金路径的具体配置。精确规则查找显示BTC V8/V12目前缺同资本/目标/其他参数的真实原生回测；若下一轮采用，必须先另行固定完整spec、时间/成本/邻域/失败判据，成功reserve后实际运行原生回测及独审，不可把本轮0原生调用的已有银行证明套用到新参数。不同参数与权重仍允许登记，不按策略族排除。
+'''
+(R/'parameter_surface_interpretation.md').write_text(text)
+assert sha(R/'report.json')==before
+print(json.dumps({'passed':True,'all_old_axes_equal':len(cat['rows']),'old_NAV_aliases':nov['current_configurations_with_old_NAV_alias'],'new_effective_paths':nov['new_effective_full_cost_NAV_paths_in_this_expanded_scope'],'three_cost_ROI_range':{k:[min(c['scenes'][k]['net_return_pct'] for c in news),max(c['scenes'][k]['net_return_pct'] for c in news)] for k in ['1','2','3']},'DD3_range':[min(dd),max(dd)],'ETH_bank_activity':native,'sensitivity_flags':dict(flags),'new_financial_or_account_evaluations':0}),flush=True)
