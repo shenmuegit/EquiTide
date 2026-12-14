@@ -1,0 +1,22 @@
+"""Describe only saved complete-cost paths and predeclared neighbourhoods, without new simulation."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261214T223353Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();r=rd(R/'report.json');p=rd(R/'plan.json');d=rd(ROOT/'.git/automation_proofs'/f'{R.name}.json');before=sha(R/'report.json');assert before==d['first_financial_report_sha256'];configs=list(r['configs'].values());nov=rd(R/'previous_round_full_NAV_alias_verification.json');local=rd(R/'local_grid_comparisons.json');ev=rd(R/'export_verification.json');assert len(configs)==6 and all(c['status']=='passed' and c['K']==.0325 for c in configs);assert nov['current_configurations_with_old_NAV_alias']==6 and nov['new_effective_full_cost_NAV_paths_in_this_expanded_scope']==0;assert len(ev['cliffs_over_two_std'])==2 and all(z['scope']=='native' for z in ev['cliffs_over_two_std']);assert all(z['from'] not in r['configs'] and z['to'] not in r['configs'] for z in ev['cliffs_over_two_std']);assert local['allcost_nonself_improvements']=={'same_C_V10':{'native':0,'parent':0},'same_V_C0275':{'native':1,'parent':1},'matched_V10C0275':{'native':0,'parent':0}}
+parents=[c for c in configs if c['scope']=='parent'];native=[c for c in configs if c['scope']=='native'];assert len(parents)==len(native)==3;assert all(c['positive_complete_30d_folds_1x']==10 for c in native) and all(c['positive_complete_30d_folds_1x']==11 for c in parents)
+curves={c['scope']:tuple(c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']) for c in configs};assert all(tuple(c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3'])==curves[c['scope']] for c in configs)
+text=f'''# 已保存曲面解释
+
+本轮结果前固定V6/8/10日×原值日波动cap .0275/.03/.0325，固定ETH M2/年龄48h；预定旧中心V10/.0275不换。6个新参数配置/18实际成本场景全部先reserve后计算并finish，3个BTC组件和3个父组合均通过预设历史门槛。组件10/13、父组合11/13个1倍正完整30日折，近期40日每档6/8个正5日折，全部负折保留。组件和组合的通过各自计数，不覆盖任何旧拒绝记录。
+
+3个新父组合1/2/3倍收益均为{[parents[0]['scenes'][k]['net_return_pct'] for k in ['1','2','3']]}%，三倍连续全OOS最大回撤{parents[0]['scenes']['3']['max_drawdown_pct']}%；3个BTC组件三倍收益{native[0]['scenes']['3']['net_return_pct']}%、回撤{native[0]['scenes']['3']['max_drawdown_pct']}%。这些为反复开发的391日历史结果，逐折和连续净值均保存，不能证明稳定实盘盈利或独立未来显著性。
+
+预定同输入/同完整事件轴/同资本与订单目标的旧目录包括584父组合、97BTC组件。本轮6个新配置全部完整三档NAV匹配既有路径；新集合仅含2种完整三档路径（BTC与父组合各1），在该目录范围有效新增路径为0。新参数确实实际计算过，配置数仍是6，但不能称6个独立alpha或发现新收益方法。V6/V8的.03与.0325完整净值相同；V10/.0325亦落在既有路径。本段是保存结果的描述，不是另一次独立验证或择优过程。
+
+全9格邻域存在2条超过两倍样本标准差的Sharpe相邻变化，均在BTC原生曲面，且端点都是已测旧节点；父组合没有该诊断悬崖。它们说明旧低窗口/低cap附近仍有敏感边界，不能以新上限的局部平台掩盖。预定同V6的cap.0325相对cap.0275有全部成本四指标弱改善，各1组件/父组合；相对同cap的V10没有改善，相对固定V10/.0275旧中心也没有全部成本四指标升级，不更换中心或追网格。
+
+原始whole-bank权重[1,1]不归一化，本金3750+15000=18750、目标875+3500=4375/初始23.3333%；精确旧ETH银行与新BTC实际银行按完整美元净值相加，无数量/NAV缩放、转账/再平衡/净额/交叉保证金。手续费、价差、滑点、过去ADV与波动相关冲击、真实资金费及独立抵押/小时风险代理均逐档保存；缺历史L2/TCA、完整档位/小时内路径及资金费历史首次可得证明的限制保持。DSR/PBO和独立未来多重选择校正未证明。
+
+上轮的资金费核验、比较列与图题继承问题在本轮绑定前已修正，42根源码绑定后保持不变，9数值核逐字节复用，无运行时数值补丁，无已完成策略或原账户窗口重跑。
+'''
+(R/'parameter_surface_interpretation.md').write_text(text);out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'new_configurations':6,'new_passed':6,'new_rejected':0,'old_aliases':6,'distinct_new_set_complete_cost_paths':2,'effective_new_paths_in_explicit_catalogue':0,'old_comparable_parents':584,'old_comparable_BTC_native':97,'native_only_cliff_count':2,'allcost_nonself_improvements':local['allcost_nonself_improvements'],'original_financial_report_sha256':before,'note_sha256':sha(R/'parameter_surface_interpretation.md'),'new_financial_account_or_GET_evaluations':0};assert sha(R/'report.json')==before;(R/'saved_surface_review_verification.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print(json.dumps(out,ensure_ascii=False),flush=True)

@@ -1,0 +1,22 @@
+"""Prepare current cap-grid documentary and audit flow before any reservation."""
+from pathlib import Path
+import ast,json
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261214T203123Z';R=ROOT/'research/experiments/20261214T223353Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());rot=lambda s:s.replace(P.name,'__CUR__').replace('20261214T183023Z',P.name).replace('__CUR__',R.name);cap=lambda s:s.replace('[.025,.0275,.03]','[.0275,.03,.0325]').replace('[0.025, 0.0275, 0.03]','[0.0275, 0.03, 0.0325]').replace('C.025/.0275/.03','C.0275/.03/.0325').replace('cap.025/.0275/.03','cap.0275/.03/.0325');NEXT={'SMA':[],'candidate':[],'l4h02':['2026-12-14T00:01:00Z'],'fewm':['2026-12-14T00:01:00Z']}
+assert not(R/'reserve_batches').exists()
+for n in ['backend_engineering','data_hashes','monitor','seal','publish','shared6','postrelease','final_integrity','cleanup','diagnostics','admission']:
+ source=P/('private_helper_'+n+'.py.txt')
+ if n=='admission':source=P/'active_domain_admission_procedure.py.txt'
+ s=cap(rot(source.read_text()))
+ if n=='publish':s=s.replace('research: test shorter BTC volatility windows and wider caps','research: validate BTC volatility caps with fixed ETH bank')
+ if n in ['seal','final_integrity']:
+  s=s.replace("h['next_window_original_daily_events'] == {'SMA': [], 'candidate': [], 'l4h02': [], 'fewm': []}","h['next_window_original_daily_events'] == "+repr(NEXT))
+ ast.parse(s);(F/(R.name+'_'+n+'.py')).write_text(s)
+s=cap(rot((P/'private_helper_closure_before_guard_recovery.py.txt').read_text())).replace('2026-12-14T20:31:23.769+00:00','2026-12-14T22:33:53.838+00:00').replace("h['next_window_original_daily_events']=={'SMA': [], 'candidate': [], 'l4h02': [], 'fewm': []}","h['next_window_original_daily_events']=="+repr(NEXT));ast.parse(s);(F/(R.name+'_closure.py')).write_text(s)
+s=cap(rot((P/'documentation.py.txt').read_text()));s=s.replace("NEXT={'SMA': [], 'candidate': [], 'l4h02': [], 'fewm': []}","NEXT="+repr(NEXT));s=s.replace('Next own windows have no daily event.','Next LF window crosses original Dec14_00 daily/funding; SMA/C next remain marks only.');ast.parse(s);(F/(R.name+'_documentation.py')).write_text(s)
+s=rot((P/'verify_saved_window_labels.py.txt').read_text());ast.parse(s);(R/'verify_saved_window_labels.py.txt').write_text(s)
+s=cap(rot((P/'prior_parent_catalog_builder.py.txt').read_text()));ast.parse(s);(F/(R.name+'_catalog.py')).write_text(s)
+for n in ['private_helper_closure.py.txt','next_round_implementation_lessons.md']:
+ if n=='private_helper_closure.py.txt':(R/n).write_bytes((F/(R.name+'_closure.py')).read_bytes())
+for p in F.glob(R.name+'_*.py'):
+ if not any(q.read_bytes()==p.read_bytes() for q in R.glob('*.txt')):(R/('private_helper_'+p.stem[len(R.name)+1:]+'.py.txt')).write_bytes(p.read_bytes())
+(R/'source_and_helper_preparation.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared current complete helper sources; next LF midnight handoff explicit;0 financial evaluations')
