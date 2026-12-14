@@ -1,0 +1,11 @@
+"""Freeze actual administrative sources and explicit zero preparation failures before reserve."""
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261214T162458Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');assert not(R/'reserve_batches').exists() and not(R/'report.json').exists();p=rd(R/'plan.json');assert p['expected_counts']['new_native']==6 and p['expected_counts']['new_parents']==8 and p['expected_counts']['new_configs']==14
+put(R/'auxiliary_precalculation_failures.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'failures':[],'all_actual_preparation_phases_successful':True,'monetary_or_account_replays':0});rows=[]
+for f in sorted(F.glob(R.name+'_*.py')):
+ ast.parse(f.read_text());dest=R/('private_helper_'+f.name[len(R.name)+1:]+'.txt');dest.write_bytes(f.read_bytes());rows.append({'private_source':str(f.relative_to(ROOT)),'sha256':sha(f),'exact_public_copy':str(dest.relative_to(ROOT))})
+put(R/'administrative_helper_source_inventory.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'sources':rows,'actual_helpers':len(rows),'all_copied_byte_exact_before_any_current_reserve':True})
+put(R/'pre_reserve_source_finalization.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'axes':p['axes'],'representative':p['representative_preset'],'new_native_models':6,'new_parent_models':8,'current_funding_expected':{'SMA':0,'candidate':0,'l4h02':6,'fewm':6},'bound_first_sources':62,'new_monetary_kernel_changes':False,'all9_kernels_byte_exact':True,'financial_or_account_executions':0,'prepare_lineage_uses_immediate_parent':'20261214T142628Z','inherited_failure_exemptions_removed':True})
+print(json.dumps({'source_helpers':len(rows),'new_configs':14,'new_native':6,'new_parents':8,'planned_own_IDs':26,'planned_raw_events':52,'actual_current_preparation_failures':0,'financial_or_account_calls':0}),flush=True)

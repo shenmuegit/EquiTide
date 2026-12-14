@@ -1,0 +1,17 @@
+"""Write next research/account state from actual completed reports and fresh public GET evidence."""
+from pathlib import Path
+import json
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261214T162458Z';rd=lambda p:json.loads(p.read_text());h=rd(R/'next_research_state.json')['UTC_midnight_handoff'];nf=rd(R/'next_funding_handoff_verification.json');aw=rd(R/'account_window_verification.json');assert nf['passed'] and aw['passed'] and nf['actual_per_account_next_pending_counts']==h['next_new_actual_funding_pending_by_own_window'];text=f'''# 下轮实现与状态交接
+
+本轮W为BTC entry sample logvol窗口V8/10/12日，K为未年化日波动上限C.02625/.0275/.02875；主ROC29/H.03/E.005/确认5Q.0025固定。ETH固定真实M5/年龄48h银行。本轮6新原生BTC/18成本场景+8新父组合/24成本场景，共14真实配置，全部reserve成功后计算一次并finish；12历史通过/2淘汰。V12/C.02625及.0275原生仅9/13正30日折，禁止把正总收益当作门槛通过或缺实际结果重测。新配置仍可按真实完整参数继续探索，不按策略族排除。
+
+raw whole-bank权重1,1，原生3750/875与ETH15000/3500，共18750、初始20:80、目标4375/23.3333%，不归一化、不缩放旧数量/NAV、不转账/再平衡/跨银行保证金抵销。新参数原生必须实际计算，固定ETH只读复用。14参数虽形成4条新全三档路径，但不是独立alpha个数；同宽cap.02875下V8相对V10有1原生+1父组合局部四指标改善，仍未优于预定旧V10/.0275中心。全参数矩阵与负折、5条原生敏感性标记保留，391日反复开发历史不称未触碰最终测试集。
+
+当前42源和9个数值核绑定，代码核保持前轮原字节，81个合成工程用例不计真实回测。目录/脚本必须从即时父轮解析，先完整登记、固定spec与失败判据再算。registry_archive_plan在第一条reserve前真实保存26ID/52原始事件计划，精确字节sidecar保持逻辑索引和全部历史。main是唯一分支；同原branch.lock内汇总/检查/提交/非force推送，保留paper同伴工作。
+
+本轮真实中断仅影响尚未完成的L4只读审核：观察与3项登记已成功，原工作进程退出143且原因未知；只恢复未完成的未改审核器，不重跑观察。一次可选/usr/bin/time诊断退出127且未启动审核器，bash计时后审核成功。L4窗口执行1次，审核尝试2（中断1/完成1），planned_first_audit_attempt原代码标签不当作真实进程数。只读元数据整数计数求len的退出1另存。原始回执与源版本都保留，没有金融回测/完整窗口重放。持锁进程用持续PTY并保存实际PID/session，不遗留锁，不凭猜测修正收益/账本。
+
+四原账户本窗资金费{aw['current_funding_records_by_account']}，原日决策和成交均0；真实Dec13_16 L4/FEWM各6条按各自数量/成本金额完成，C尚未到自己的16窗口不提前入账。原Dec13_08与原日线事件均保持一次；SMA65/对称1%/raw75:25/10bp及2027-03-31计划、Float循环、真实SPOT95及94..84前缀和自己的闭合分钟/state/report均保留，不造96、不重开首笔或采用研究参数。延迟shadow分开于十策略真实公开报价模拟。
+
+下一SMA/C{h['next_SMA_single_window_utc']}，下一L4/FEWM{h['next_L4_FEWM_window_utc']}；完整实际GET待记资金费{nf['actual_per_account_next_pending_counts']}，最早真实源{nf['prior_first_sources_preserved']}保留为{nf['retained_real_first_sources']}，新源{len(nf['new_first_sources'])}。下一轮必须刷新完整GET，再按自己窗口与实际ns、持仓记账，不盲目沿用本轮LF6/C0准入；原文档UTC、最早成功GET UTC/原响应SHA和原rate/mark/ns逐一保留。空新源不覆盖旧来源，完整账本和冻结规则永久保留。以next_research_state.json及next_funding_handoff_verification.json为权威。
+''';(R/'next_round_implementation_lessons.md').write_text(text);print(json.dumps({'handoff_written':True,'next_pending':nf['actual_per_account_next_pending_counts'],'sources':nf['retained_real_first_sources'],'new_evaluations':0}),flush=True)
