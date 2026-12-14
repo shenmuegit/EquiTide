@@ -1,0 +1,11 @@
+import fcntl,json,os,sys
+from pathlib import Path
+from datetime import datetime,timezone
+root=Path.cwd();f=root/'.git/automation_proofs/20261214T061651Z_postpublication_recovery.json'
+with (root/'research/automation/branch.lock').open('a+') as lock:
+ print('Waiting for supplemental main FLOCK; peer work preserved',flush=True);fcntl.flock(lock,fcntl.LOCK_EX);f.write_text(json.dumps({'locked':True,'pid':os.getpid(),'started_utc':datetime.now(timezone.utc).isoformat()},indent=2)+'\n');print('Supplemental main FLOCK acquired '+str(os.getpid()),flush=True)
+ for line in sys.stdin:
+  if line.strip()=='release':
+   d=json.loads(f.read_text());assert d['supplemental_publication_native_exit_code']==0;break
+ else:raise RuntimeError('closed before supplemental publication')
+ fcntl.flock(lock,fcntl.LOCK_UN);print('Supplemental main FLOCK released',flush=True)
