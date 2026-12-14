@@ -1,0 +1,13 @@
+"""Re-render saved numeric panels with correct fixed ETH/representative captions;no simulation."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib,math
+import numpy as np
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261214T203123Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();d=rd(ROOT/'.git/automation_proofs/20261214T203123Z.json');p=rd(R/'plan.json');r=rd(R/'report.json');assert sha(R/'report.json')==d['first_financial_report_sha256'];source=R/'exports.py';text=source.read_text();out=R/'exports';folder=R/'saved_plot_caption_correction';folder.mkdir();oldplot=out/'sensitivity.png';(folder/'original_sensitivity_caption.png').write_bytes(oldplot.read_bytes());(folder/'original_export_verification.json').write_bytes((R/'export_verification.json').read_bytes());ev=rd(R/'export_verification.json');oldsha=sha(oldplot);source_sha=sha(source);a=text.index('fig,axs=plt.subplots(');b=text.index("put(R/'export_verification.json'",a);block=text[a:b]
+assert 'M5R.0075B8' in block and 'representative V11/C.02875' in block
+fixed=block.replace('M5R.0075B8 reused','M2 age48h R.0075B8 reused').replace('representative V11/C.02875 fixed','representative V10/C.0275 old centre fixed');assert fixed.replace('M2 age48h R.0075B8 reused','M5R.0075B8 reused').replace('representative V10/C.0275 old centre fixed','representative V11/C.02875 fixed')==block
+exec(compile(fixed,str(source)+'[saved_caption_only]','exec'),globals());assert sha(R/'report.json')==d['first_financial_report_sha256'] and sha(source)==source_sha
+newsha=sha(oldplot);ev['original_plot_before_caption_correction_sha256']=oldsha;ev['plot_sha256']=newsha;ev['caption_correction']={'source':'correct_saved_plot_caption.py.txt','numeric_panels_unchanged':True,'ETH_M':2,'ETH_max_age_hours':48,'preset':{'W':10,'K':.0275}};(R/'export_verification.json').write_text(json.dumps(ev,ensure_ascii=False,indent=2)+'\n');(R/'saved_plot_caption_correction.json').write_text(json.dumps({'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'original_plot_sha256':oldsha,'corrected_plot_sha256':newsha,'prebound_original_renderer_kept_sha256':source_sha,'source_diff_only_two_caption_literals':True,'all_panel_value_functions_and_axes_identical':True,'all_financial_reports_unchanged':True,'new_financial_or_account_or_GET_evaluations':0},indent=2)+'\n');print('PASS saved plot captions corrected to ETH M2age48/presetV10C0275;all numeric panels/source42/financial reports unchanged',flush=True)

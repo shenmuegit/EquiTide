@@ -1,0 +1,32 @@
+"""Interpret only saved actual predeclared grid outcomes; never calculate strategy/account paths."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261214T203123Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();r=rd(R/'report.json');p=rd(R/'plan.json');before=sha(R/'report.json');d=rd(ROOT/'.git/automation_proofs'/f'{R.name}.json');assert before==d['first_financial_report_sha256']
+configs=list(r['configs'].values());native=[c for c in configs if c['scope']=='native'];parents=[c for c in configs if c['scope']=='parent'];reject=[c for c in native if c['status']=='rejected'];nov=rd(R/'previous_round_full_NAV_alias_verification.json');loc=rd(R/'local_grid_comparisons.json');ev=rd(R/'export_verification.json');catalog=rd(R/'prior_applicable_parent_NAV_catalog.json');centre=next(c for c in r['all_current_grid'].values() if c['W']==10 and c['K']==.0275)
+assert len(configs)==12 and len(native)==5 and len(parents)==7 and len(reject)==3 and all(c['status']=='passed' for c in parents) and sum(c['status']=='passed' for c in configs)==9
+assert all(c['failed_criteria']==['ten_of_thirteen_positive_complete30d_1x_folds'] for c in reject)
+assert [(c['W'],c['K'],c['positive_complete_30d_folds_1x']) for c in reject]==[(6,.025,8),(6,.0275,9),(8,.025,9)]
+assert len(ev['cliffs_over_two_std'])==3 and all(z['scope']=='native' for z in ev['cliffs_over_two_std'])
+assert loc['allcost_nonself_improvements']=={'same_C_V10':{'native':2,'parent':2},'same_V_C0275':{'native':1,'parent':1},'matched_V10C0275':{'native':0,'parent':0}}
+assert nov['current_configurations_with_old_NAV_alias']==5 and nov['new_effective_full_cost_NAV_paths_in_this_expanded_scope']==7
+nativeold=[z for z in catalog['rows'] if z.get('scope')=='native'];parentold=[z for z in catalog['rows'] if z.get('scope')!='native'];assert len(nativeold)==92 and len(parentold)==577
+ranges={k:[min(c['scenes']['3'][k] for c in parents),max(c['scenes']['3'][k] for c in parents)] for k in ['net_return_pct','max_drawdown_pct','sharpe_365','calmar']}
+text=f'''# 已保存联合曲面的解释
+
+本轮只解释结果前固定的 BTC 入场 sample-logvol 窗口 V6/8/10 日 × 原值日波动上限 C.025/.0275/.03；ETH 固定 M2、资金费最大年龄48h。主ROC29/H.03/E.005/确认5Q.0025以及两个银行原始权重[1,1]不变。V10/C.0275 为预定既有中心。本文件读取已保存净值及逐折指标，没有新回测、追加参数或按结果换中心。
+
+5个新BTC组件、7个新父组合共12配置/36实际成本场景均逐项reserve后计算并finish。7个父组合和2个原生通过；3个原生因1倍成本的正完整30日折只有8/13、9/13、9/13，低于预定至少10/13而淘汰。它们的全段净收益为正仍须拒绝，原负折全部保留。父组合通过不改变原生组件的拒绝状态。
+
+新父组合三倍成本净收益范围 {ranges['net_return_pct']}%，连续全OOS回撤 {ranges['max_drawdown_pct']}%。各1/2/3倍手续费、价差、滑点、成交量冲击、资金费支出压力和独立抵押保证金代理见原报告；它们是391日反复开发历史的结果，不是独立未来显著性或稳定实盘盈利。逐折、近期8个5日折和延伸5/5/5/6日折均完整保存。
+
+局部敏感性3条超过两倍样本标准差的相邻Sharpe变化全部位于BTC原生曲面；父组合曲面没有该诊断的悬崖，不应掩盖组件脆弱性。固定C=.03时V6/V8相对V10在全部成本下四指标弱改善（各2个组件/父组合）；固定V6时C=.03相对C=.0275亦改善（各1个），这些条件交集按预定对照报告。相对预定V10/C.0275中心，全成本四指标同时改善为0，不能据局部改善升级中心。旧中心三倍净收益{centre['scenes']['3']['net_return_pct']}%、DD{centre['scenes']['3']['max_drawdown_pct']}%。
+
+同输入、完整事件轴、同本金及订单目标的旧目录含577父组合、92BTC组件；本轮12个配置中5项完整三档NAV匹配旧路径，有效新增完整三档路径7。路径新颖性只在该明确目录范围成立，不等于7个独立alpha。相同策略族的其他新参数仍可评估，但完整精确已测配置不得重跑；别名和边界最优不触发追网格。
+
+图中ETH M与代表配置的继承标题已仅从保存数据重新绘图改为M2age48/V10C.0275，六个数值面板及42根绑定源码不变，原图与原校验均留存。比较CSV/JSON中的旧ETH条数K列另按实际BTC波动上限C纠正展示标签并可逆验证。所有金额、净值、真实回测报告及注册决定不变。
+'''
+(R/'parameter_surface_interpretation.md').write_text(text)
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'new_configurations':12,'new_native':5,'new_parents':7,'new_passed':9,'new_rejected':3,'rejection_positive_complete30d_counts':[c['positive_complete_30d_folds_1x'] for c in reject],'new_parent_3x_ranges':ranges,'native_only_cliff_count':3,'allcost_nonself_improvements':loc['allcost_nonself_improvements'],'old_comparable_parents':577,'old_comparable_BTC_native':92,'old_complete_NAV_aliases':5,'new_effective_paths_in_explicit_catalogue':7,'predeclared_centre_unchanged':True,'original_financial_report_sha256':before,'note_sha256':sha(R/'parameter_surface_interpretation.md'),'new_financial_account_or_GET_evaluations':0}
+assert sha(R/'report.json')==before
+(R/'saved_surface_review_verification.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print(json.dumps(out,ensure_ascii=False),flush=True)

@@ -1,0 +1,34 @@
+{
+  "recorded_utc": "2026-12-14T21:17:00.782400+00:00",
+  "kind": "post_financial_saved_only_readonly_guard_recovery",
+  "original_failed_check_receipt": "command_receipts/checks.json",
+  "original_failed_log": "command_receipts/checks_0.log",
+  "original_bound_source_sha256": "0e49b45b861837c30d0bd8ce3b38bd96336746344388763bd47e04914c0060df",
+  "original_guard": "aw=rd(R/'account_window_verification.json');assert aw['current_funding_records_by_account']=={'SMA':0,'candidate':0,'l4h02':6,'fewm':6} and len(aw['current_own_funding_cashflows'])==12 and rd(R/'current_Dec13_08_funding_book_verification.json')['passed'] and all(z['new_daily_events']==0 for z in aw['accounts'].values())",
+  "current_guard": "aw=rd(R/'account_window_verification.json');expected={a:rd(R/'account_windows.json')[a]['expected_funding_records'] for a in ['SMA','candidate','l4h02','fewm']};assert expected==rd(R/'current_all_original_mark_input_binding.json')['current_own_funding_counts'];assert aw['current_funding_records_by_account']==expected and len(aw['current_own_funding_cashflows'])==sum(expected.values()) and rd(R/'current_Dec13_08_funding_book_verification.json')['passed'] and all(z['new_daily_events']==0 for z in aw['accounts'].values())",
+  "current_guard_source": "readonly_checks_current_windows.py.txt",
+  "current_guard_source_sha256": "e66b828a506822850e808cbbc3b9f476518611ff7fae9c717e3c3112262cc60f",
+  "one_guard_substitution_reversible_all_other_source_exact": true,
+  "declared_before_ANY_reserve_expected_counts": {
+    "SMA": 0,
+    "candidate": 0,
+    "l4h02": 0,
+    "fewm": 0
+  },
+  "prior_template_wrong_counts": {
+    "SMA": 0,
+    "candidate": 0,
+    "l4h02": 6,
+    "fewm": 6
+  },
+  "guard_tests": {
+    "observed_old_guard_rejected_actual_current": true,
+    "current_guard_passed_saved_actual": true,
+    "wrong_6plus6_injected_counts_rejected": true,
+    "extra_injected_cashflow_rejected": true
+  },
+  "synthetic_cases_are_validation_only_not_backtests_or_actual_settlements": true,
+  "all42_bound_sources_unchanged": true,
+  "all_numerical_policy_result_decisions_and_accounts_unchanged": true,
+  "no_financial_account_or_GET_execution": true
+}

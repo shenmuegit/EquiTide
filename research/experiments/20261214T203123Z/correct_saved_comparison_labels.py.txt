@@ -1,0 +1,14 @@
+"""Correct inherited K-axis presentation labels only, preserving original outputs and every number."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib,gzip
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261214T203123Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();d=rd(ROOT/'.git/automation_proofs/20261214T203123Z.json');assert sha(R/'report.json')==d['first_financial_report_sha256'];j=R/'joint_economic_review.json';c=R/'exports/signal_vs_fixed_centers.csv';oldkey='ETH_mature_funding_count_M';newkey='BTC_entry_unannualized_logvol_cap_C';beforej=j.read_bytes();beforec=c.read_bytes();doc=json.loads(beforej);folder=R/'saved_metadata_label_correction';folder.mkdir();(folder/'joint_economic_review_before_axis_label.json').write_bytes(beforej);(folder/'signal_vs_fixed_centers_before_axis_label.csv.gz').write_bytes(gzip.compress(beforec,mtime=0));count=[0]
+def rewrite(x,reverse=False):
+ if isinstance(x,dict):
+  a,b=(newkey,oldkey) if reverse else (oldkey,newkey)
+  if a in x:count[0]+=1
+  return {(b if k==a else k):rewrite(v,reverse) for k,v in x.items()}
+ if isinstance(x,list):return [rewrite(v,reverse) for v in x]
+ return x
+fixed=rewrite(doc);assert rewrite(fixed,True)==doc;newcsv=beforec.replace(oldkey.encode(),newkey.encode(),1);assert newcsv.replace(newkey.encode(),oldkey.encode(),1)==beforec and beforec.count(oldkey.encode())==1
+j.write_text(json.dumps(fixed,ensure_ascii=False,indent=2,allow_nan=False)+'\n');c.write_bytes(newcsv);assert sha(R/'report.json')==d['first_financial_report_sha256'];out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'reason':'Copied saved-comparison presenter used prior ETH memory K label;current K is BTC daily logvol cap','old_key':oldkey,'correct_key':newkey,'old_json_sha256':hashlib.sha256(beforej).hexdigest(),'corrected_json_sha256':sha(j),'old_csv_sha256':hashlib.sha256(beforec).hexdigest(),'corrected_csv_sha256':sha(c),'reverse_label_mapping_recovers_original_all_values':True,'prebound_42_sources_and_all_financial_reports_unchanged':True,'new_financial_or_account_or_GET_evaluations':0};(R/'saved_comparison_axis_label_correction.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print('PASS saved comparison K-axis labels corrected;every number and financial report unchanged',flush=True)
