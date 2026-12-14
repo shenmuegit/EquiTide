@@ -1,0 +1,27 @@
+"""Read-only interpretation of actual saved window/memory outcomes and bounded old-path aliases."""
+from pathlib import Path
+from datetime import datetime,timezone
+from collections import Counter
+import json,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261214T183023Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');d=rd(F/(R.name+'.json'));before=sha(R/'report.json');assert before==d['first_financial_report_sha256'];r=rd(R/'report.json');p=rd(R/'plan.json');cat=rd(R/'prior_applicable_parent_NAV_catalog.json');nov=rd(R/'previous_round_full_NAV_alias_verification.json');local=rd(R/'local_grid_comparisons.json');ex=rd(R/'export_verification.json');cache={};axes=set()
+for z in cat['rows']:
+ if z.get('scope')=='native':continue
+ path=z['report']
+ if path not in cache:cache[path]=rd(ROOT/path);assert sha(ROOT/path)==z['report_sha256']
+ axes.add(cache[path]['parent_axis']['union_axis_sha256'])
+assert axes=={r['parent_axis']['union_axis_sha256']};news=list(r['configs'].values());grid=list(r['all_current_grid'].values());centre=next(c for c in grid if c['W']==10 and c['K']==2);metric=['net_return_pct','max_drawdown_pct','sharpe_365','calmar'];ranges={k:{m:[min(c['scenes'][k][m] for c in news),max(c['scenes'][k][m] for c in news)] for m in metric} for k in ['1','2','3']};plateaux=[]
+for V in [8,10,12]:
+ a=next(c for c in grid if c['W']==V and c['K']==2);b=next(c for c in grid if c['W']==V and c['K']==3);same=all(a['scenes'][k]['NAV_sha256_f64le']==b['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']);assert same;plateaux.append({'V':V,'M2_M3_all_three_cost_full_path_equal':same})
+flags=Counter(z['scope'] for z in ex['cliffs_over_two_std']);passed=sum(c['status']=='passed' for c in news);rejected=len(news)-passed
+put(R/'current_catalog_event_axis_and_surface_verification.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'earlier_parent_axes_equal':cat['parent_rows'],'earlier_native_BTC_population':cat['native_BTC_rows'],'current_parent_axis':r['parent_axis'],'new_cost_ranges':ranges,'M2_M3_full_path_plateaux':plateaux,'old_alias_configs':nov['current_configurations_with_old_NAV_alias'],'new_effective_full_cost_paths':nov['new_effective_full_cost_NAV_paths_in_this_expanded_scope'],'allcost_nonself_improvements':local['allcost_nonself_improvements'],'sensitivity_flag_scope':dict(flags),'new_financial_or_account_or_GET_evaluations':0})
+text=f'''# 参数曲面与经济含义
+
+计算前固定BTC V8/10/12日×ETH成熟实际资金费M1/2/3条，BTC主ROC29/H.03/E.005/cap.0275/确认5Q.0025及ETH年龄48h固定。6新组合/18成本场景，3精确旧格只读；0新增原生回测。源BTC V12及ETH既有rejected状态保持，不把父组合通过当作源组件重新合格。原始银行乘数1,1与3750/15000本金、875/3500目标完全保留，不归一化、缩放原数量、转账、再平衡或采用到冻结账户。
+
+本轮历史通过{passed}、淘汰{rejected}；三倍净收益{ranges['3']['net_return_pct'][0]:.8f}%–{ranges['3']['net_return_pct'][1]:.8f}%，完整连续OOS最大回撤{ranges['3']['max_drawdown_pct'][0]:.8f}%–{ranges['3']['max_drawdown_pct'][1]:.8f}%。预定旧V10/M2为{centre['scenes']['3']['net_return_pct']:.8f}%、DD{centre['scenes']['3']['max_drawdown_pct']:.8f}%；同M的V10、同V的M2及匹配旧中心三档四指标同时改善={local['allcost_nonself_improvements']}。邻域通过与新增收益优势分开披露，不依据当前OOS择优更换代表。
+
+各BTC V下，ETH M2与M3在全部三档成本完整NAV哈希相同。全旧同资本/时间/目标范围含{cat['parent_rows']}父组合及{cat['native_BTC_rows']}同输入BTC银行，父组合完整事件轴均相同；{nov['current_configurations_with_old_NAV_alias']}项当前配置复现旧全路径，新增有效完整三档路径{nov['new_effective_full_cost_NAV_paths_in_this_expanded_scope']}条。此为有界路径比较，不等于独立alpha数量或DSR/PBO显著性。
+
+保留{len(ex['cliffs_over_two_std'])}条两倍标准差算法邻接敏感性标记，层级分布{dict(flags)}。全变体净收益、整体回撤、Sharpe、Calmar、逐折与负折见exports，六面曲面已经实际查看；没有结果后扩网格。391日均为反复开发历史，不是未触碰最终测试集，历史通过不证明稳定实盘盈利。
+'''
+(R/'parameter_surface_interpretation.md').write_text(text);assert sha(R/'report.json')==before;print(json.dumps({'passed':True,'new_passed':passed,'new_rejected':rejected,'cost3':ranges['3'],'old_aliases':nov['current_configurations_with_old_NAV_alias'],'new_paths':nov['new_effective_full_cost_NAV_paths_in_this_expanded_scope'],'local_improvements':local['allcost_nonself_improvements'],'flags':dict(flags),'new_evaluations':0}),flush=True)
