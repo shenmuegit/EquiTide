@@ -1,0 +1,9 @@
+"""Record real saved-only registry/check exits without replacing the failed archive receipt."""
+from pathlib import Path
+from datetime import datetime,timezone
+import os,json,subprocess,sys
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261214T102156Z';M=ROOT/'.git/automation_proofs/20261214T102156Z.json';PY='/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python';rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');now=lambda:datetime.now(timezone.utc).isoformat();choices={'archive_recovery':'verify_main_registry_append.py.txt','checks':'checks_with_main_registry_fallback.py.txt'}
+for phase in sys.argv[1:]:
+ d=rd(M);assert any('FLOCK' in l and str(d['broker_pid']) in l.split() for l in Path('/proc/locks').read_text().splitlines());dest=R/'command_receipts'/(phase+'.json');assert not dest.exists();cmd=[PY,'-B',str(R/choices[phase])];at=now();z=subprocess.run(cmd,cwd=ROOT,env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1','OPENBLAS_NUM_THREADS':'1'},capture_output=True,text=True);end=now();log=R/'command_receipts'/(phase+'_0.log');log.write_text(z.stdout+z.stderr);row={'command':cmd,'cwd':str(ROOT),'started_utc':at,'finished_utc':end,'exit_code':z.returncode,'log':str(log.relative_to(ROOT))};put(dest,{'phase':phase,'commands':[row],'passed':z.returncode==0,'original_failed_archive_receipt_preserved':True});d=rd(M);d['commands'].append({'stage':phase,'command':cmd,'cwd':str(ROOT),'started_utc':at,'finished_utc':end,'exit_code':z.returncode,'stdout':z.stdout,'stderr':z.stderr,'scope':'Saved-only verification; no models/accounts/marketGET'});put(M,d);print(z.stdout+z.stderr,flush=True)
+ if z.returncode:raise SystemExit(z.returncode)
+ print('PHASE_SUCCESS',phase,flush=True)
