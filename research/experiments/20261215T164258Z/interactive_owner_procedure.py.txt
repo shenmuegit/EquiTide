@@ -1,0 +1,23 @@
+"""Wait outside main FLOCK for peer work to become clean;hold one final owner through all research and publication."""
+import fcntl,json,os,sys,subprocess,time
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();assert str(ROOT)=='/home/desktop/Documents/Codex/EquiTide' and subprocess.check_output(['git','rev-parse','--show-toplevel'],text=True).strip()==str(ROOT);F=ROOT/'.git/automation_proofs';rid='20261215T164258Z';master=F/(rid+'.json');d=json.loads(master.read_text());assert not Path('/proc/'+str(d['broker_pid'])).exists() and not d['commands'] and not(ROOT/'research/experiments'/rid).exists();last=None
+with (ROOT/'research/automation/branch.lock').open('a+') as lock:
+ while True:
+  status=subprocess.check_output(['git','status','--porcelain=v1'],cwd=ROOT,text=True)
+  if status!=last:print(json.dumps({'waiting_for_peer_clean_main':True,'worktree_status_preserved':status,'pid':os.getpid()}),flush=True);last=status
+  if status.strip()=='?? data/normalized':
+   try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+   except BlockingIOError:pass
+   else:
+    again=subprocess.check_output(['git','status','--porcelain=v1'],cwd=ROOT,text=True)
+    if again.strip()=='?? data/normalized':break
+    fcntl.flock(lock,fcntl.LOCK_UN)
+  time.sleep(5)
+ assert subprocess.check_output(['git','branch','--show-current'],cwd=ROOT,text=True).strip()=='main';d=json.loads(master.read_text());d['prestart_previous_owner_pid']=d['broker_pid'];d.update(broker_pid=os.getpid(),broker_session_id=0,started_utc=datetime.now(timezone.utc).isoformat(),status='interactive_main_FLOCK_held',final_owner_waited_for_peer_clean_main=True);master.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n');print(json.dumps({'locked':True,'pid':os.getpid(),'root':str(ROOT),'round':rid,'peer_clean_main_confirmed_under_lock':True}),flush=True)
+ for line in sys.stdin:
+  if line.strip()=='release':
+   d=json.loads(master.read_text());assert d['native_publication_receipt']['exit_code']==0 and d['native_shared6_under_original_flock_receipt']['exit_code']==0;break
+ else:raise RuntimeError('Final ownership input closed before verified publication')
+ fcntl.flock(lock,fcntl.LOCK_UN);print('actual final interactive main FLOCK released',flush=True)

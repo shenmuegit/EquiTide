@@ -1,0 +1,13 @@
+from pathlib import Path
+import json,os
+lock=Path('research/automation/branch.lock');ino=lock.stat().st_ino;rows=[l for l in Path('/proc/locks').read_text().splitlines() if 'FLOCK' in l and l.split()[5].split(':')[-1]==str(ino)];print('EXCLUSIVE_LOCK_ROWS',rows)
+for row in rows:
+ pid=row.split()[4];p=Path('/proc')/pid/'cmdline'
+ if p.exists():
+  cmd=p.read_bytes().replace(b'\0',b' ').decode(errors='replace');print('LOCK_OWNER',{'pid':pid,'task_command':cmd if '/home/desktop/Documents/Codex/EquiTide' in cmd or 'paper10' in cmd else 'other owner;preserved'})
+print('CURRENT_MASTER_EXISTS',Path('.git/automation_proofs/20261215T164258Z.json').exists())
+P=Path('research/experiments/20261215T144230Z')
+for n in ['prepare.py','capture_LF_inputs.py','signal_units.py','collect.py']:
+ print('\nCALENDAR_GUARDS',n)
+ for i,l in enumerate((P/n).read_text().splitlines(),1):
+  if any(t in l for t in ['next_new_actual_funding_pending_by_own_window','expected_funding_records']==[])']):pass
