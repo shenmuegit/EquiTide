@@ -1,0 +1,22 @@
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib,collections
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T043657Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();r=rd(R/'report.json');p=rd(R/'plan.json');d=rd(ROOT/'.git/automation_proofs'/f'{R.name}.json');before=sha(R/'report.json');assert before==d['first_financial_report_sha256'];cfg=list(r['configs'].values());native=[c for c in cfg if c['scope']=='native'];parents=[c for c in cfg if c['scope']=='parent'];nov=rd(R/'previous_round_full_NAV_alias_verification.json');loc=rd(R/'local_grid_comparisons.json');ev=rd(R/'export_verification.json');cat=rd(R/'prior_applicable_parent_NAV_catalog.json');assert len(cfg)==p['expected_counts']['new_configs']==10 and len(native)==4 and len(parents)==6;assert p['axes']=={'BTC_ENTRY_VOL_WINDOWS':[6,8,10],'BTC_CONFIRM_LOOKBACKS':[4,5,6]} and p['representative_preset']=={'W':10,'K':5};assert all(c['status'] in ['passed','rejected'] and set(c['scenes'])=={'1','2','3'} for c in cfg)
+passed=sum(c['status']=='passed' for c in cfg);rejected=len(cfg)-passed;cliffs=dict(collections.Counter(x['scope'] for x in ev['cliffs_over_two_std']));ranges={scope:{m:[min(c['scenes']['3'][m] for c in cs),max(c['scenes']['3'][m] for c in cs)] for m in ['net_return_pct','max_drawdown_pct','sharpe_365','calmar']} for scope,cs in [('native',native),('parent',parents)]};assert passed==8 and rejected==2 and all(c['status']=='passed' for c in parents);assert all(c['positive_complete_30d_folds_1x']==9 and c['failed_criteria']==['ten_of_thirteen_positive_complete30d_1x_folds'] for c in cfg if c['status']=='rejected');assert all(v==0 for z in loc['allcost_nonself_improvements'].values() for v in z.values())
+text=f"""# 已保存确认信号联合曲面解释
+
+结果前固定BTC入场波动窗口V6/8/10日×确认J4/5/6日，固定cap.0275、主ROC29/H.03/E.005/Q.0025，ETH固定M2/最大年龄48h。旧V10/J5代表不换，W=波动窗口V，K=确认窗口J。本轮4新BTC组件与6新父组合共10配置30实际成本场景，均先成功reserve、再真实计算并finish；精确已有结果只读。
+
+新组件V8/J4和V8/J6及全部6新组合均10/13正完整30日折，通过预设历史门槛。V6/J4和V6/J6组件仅9/13，低于至少10/13，虽全段净收益为正仍拒绝；父组合通过不改变源组件的拒绝状态。所有逐成本、负收益折及拒绝记录完整保留。历史通过{passed}、拒绝{rejected}。
+
+新BTC组件3倍成本收益范围{ranges['native']['net_return_pct']}%，全OOS最大回撤{ranges['native']['max_drawdown_pct']}%；新组合为{ranges['parent']['net_return_pct']}%、回撤{ranges['parent']['max_drawdown_pct']}%。13×30日完整折+1日尾段、近期40日8×5、延伸21日5/5/5/6逐折保留，现金/数量跨折连续；整体回撤从完整净值计算。391日复用开发历史不是未触碰最终测试集；DSR/PBO和独立未来显著性未证明。
+
+在预先匹配同输入/完整事件轴/本金与订单目标的{cat['parent_rows']}旧父组合、{cat['native_BTC_rows']}旧BTC组件目录内，旧完整三档NAV匹配{nov['current_configurations_with_old_NAV_alias']}，有效新增完整路径{nov['new_effective_full_cost_NAV_paths_in_this_expanded_scope']}。这些路径共享ETH银行、历史和信号，不是独立alpha。
+
+全部相邻边中Sharpe差超过两倍样本标准差的标记{len(ev['cliffs_over_two_std'])}条，scope={cliffs}，均是BTC V6到V8的窗口敏感边，包含只读J5中心。父组合六面图显示局部平滑，不能据此忽略源组件的悬崖和9/13月折失败。相对同J的V10、同V的J5、匹配旧V10/J5，均无三档成本同时改善收益/整体DD/Sharpe/Calmar的升级，不换代表，不追网格；保留边界最优诊断和负折。
+
+whole-bank原始权重[1,1]不归一化；本金3750+15000=18750、目标875+3500=4375/初始23.3333%。变化BTC参数实际重算数量/成交/冲击/资金费/保证金代理，精确ETH银行完整美元NAV复用，无旧数量/NAV缩放、转账/再平衡/净额/交叉保证金。费用5bp估计+半价差1bp+滑点2bp+过去ADV/样本波动相关平方根冲击，参与率上限.001；资金费支出1/2/3倍，收入不放大。真实tick/lot/minnotional与独立抵押/小时不利mark代理保留；缺历史L2/TCA、完整档位/小时内路径及历史资金费首次可得证明，1h可得滞后仍是假设。历史正收益不证明稳定实盘盈利。
+
+本轮准备期一次归档路径访问失败已保留原源与真实退出；按实际存在的已发表归档校正后，才完成准入和首次reserve。42根源码绑定后不变，9数值核逐字节复用；81合成调用与3负例只是工程检查。没有重跑任何已完成金融配置或原账户窗口。
+"""
+(R/'parameter_surface_interpretation.md').write_text(text);out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'new_configs':len(cfg),'historical_passed':passed,'historical_rejected':rejected,'new_effective_complete_cost_paths':nov['new_effective_full_cost_NAV_paths_in_this_expanded_scope'],'old_aliases':nov['current_configurations_with_old_NAV_alias'],'old_catalogue_parent':cat['parent_rows'],'old_catalogue_BTC_native':cat['native_BTC_rows'],'three_cost_ranges':ranges,'cliffs_by_scope':cliffs,'cliff_count':len(ev['cliffs_over_two_std']),'allcost_nonself_improvements':loc['allcost_nonself_improvements'],'original_financial_report_sha256':before,'note_sha256':sha(R/'parameter_surface_interpretation.md'),'new_financial_account_or_GET_evaluations':0};assert sha(R/'report.json')==before;(R/'saved_surface_review_verification.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print(json.dumps(out,ensure_ascii=False),flush=True)
