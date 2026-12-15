@@ -1,0 +1,47 @@
+"""Prepare Q-axis validation and current C funding wrappers before reserve, preserving numeric kernels."""
+from pathlib import Path
+import ast,json,re
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T103929Z';P=ROOT/'research/experiments/20261215T083859Z';F=ROOT/'.git/automation_proofs';rot=lambda s:s.replace(P.name,'__CUR__').replace('20261215T064059Z',P.name).replace('__CUR__',R.name);fund={'SMA':0,'candidate':6,'l4h02':0,'fewm':0};ns08=1797235200004000000
+oldaxes="{'BTC_ENTRY_VOL_WINDOWS':[10,12,14],'BTC_CONFIRM_LOOKBACKS':[4,5,6]}";newaxes="{'BTC_ENTRY_VOL_WINDOWS':[8,10,12],'BTC_CONFIRM_HURDLES':[.00125,.0025,.005]}"
+def adapt(s):
+ s=rot(s).replace(oldaxes,newaxes).replace("{'BTC_ENTRY_VOL_WINDOWS': [10, 12, 14], 'BTC_CONFIRM_LOOKBACKS': [4, 5, 6]}","{'BTC_ENTRY_VOL_WINDOWS': [8, 10, 12], 'BTC_CONFIRM_HURDLES': [.00125,.0025,.005]}")
+ s=s.replace("p['representative_preset']=={'W':10,'K':5}","p['representative_preset']=={'W':10,'K':.0025}").replace("p['default_control_preset']=={'W':10,'K':5}","p['default_control_preset']=={'W':10,'K':.0025}")
+ old="{'SMA': 0, 'candidate': 0, 'l4h02': 6, 'fewm': 6}"
+ for pre in ["aw['current_funding_records_by_account']==","aw['current_funding_records_by_account'] == ","FUND="]:
+  s=s.replace(pre+old,pre+repr(fund))
+ s=re.sub(r"(\{a:w\[a\]\['expected_funding_records'\] for a in \[[^\]]+\]\}==)\{[^}]+\}",lambda m:m.group(1)+repr(fund),s)
+ s=s.replace("len(aw['current_own_funding_cashflows'])==12","len(aw['current_own_funding_cashflows'])==6").replace("len(aw['current_own_funding_cashflows']) == 12","len(aw['current_own_funding_cashflows']) == 6")
+ s=s.replace("rd(R/'prebound_LF_input_verification.json')['actual_funding_timestamps_ns']==[1797235200004000000]","rd(R/'prebound_LF_input_verification.json')['actual_funding_timestamps_ns']==[]")
+ return s
+
+def save(name,s):ast.parse(s);(F/(R.name+'_'+name+'.py')).write_text(s)
+for name in ['data_hashes','publish','shared6','postrelease','cleanup','monitor','final_integrity','seal','closure']:
+ s=adapt((P/('data_hashes_procedure.py.txt' if name=='data_hashes' else name+'_procedure.py.txt')).read_text())
+ if name=='publish':s=s.replace('research: test longer BTC volatility windows and settle original funding','research: test BTC confirmation thresholds and settle original C funding')
+ if name=='closure':
+  s=s.replace('2026-12-15T08:38:59.712+00:00','2026-12-15T10:39:29.881+00:00').replace("z['account'] in ['l4h02','fewm']","z['account']=='candidate'").replace("a['active_full_signal_calls']==81","a['active_full_signal_calls']==135").replace("'full_active_engine_pre_reserve_synthetic_calls':81","'full_active_engine_pre_reserve_synthetic_calls':135")
+ save(name,s)
+s=adapt((P/'active_domain_admission_procedure.py.txt').read_text());s=s.replace("q['entry_directional_confirmation_lookback_days']==c['K'] and q['entry_directional_confirmation_hurdle']==.0025","q['entry_directional_confirmation_lookback_days']==5 and q['entry_directional_confirmation_hurdle']==c['K']").replace("i-1-int(c['K'])","i-1-5").replace("filtered*recent<=F('.0025')","filtered*recent<=F(str(c['K']))")
+marker=';cases=[]';assert marker in s;s=s.replace(marker,";fixtures.update({'synthetic_near18bp':[D(100)*D('1.01')**min(j,27)*D('1.00036')**max(0,j-27) for j in range(50)],'synthetic_near30bp':[D(100)*D('1.01')**min(j,27)*D('1.0006')**max(0,j-27) for j in range(50)]});cases=[]",1);s=s.replace('assert len(cases)==81','assert len(cases)==135').replace("'active_full_signal_calls':81","'active_full_signal_calls':135").replace('PASS81 synthetic','PASS135 synthetic').replace('real96/exact95/63firstsources/all4 marks','real96/64sources/C funding6,LF0')
+s=s.replace("assert desired==expected and abs(a['observed_sample_logvol']-sigma)<1e-15", "assert F(a['confirmation_hurdle_fraction'])==F(str(c['K'])) and a['confirmation_lookback_days']==5\n   if name=='synthetic_near18bp' and actual==0:assert desired==(1 if c['K']==.00125 else 0)\n   if name=='synthetic_near30bp' and actual==0:assert desired==(0 if c['K']==.005 else 1)\n   assert desired==expected and abs(a['observed_sample_logvol']-sigma)<1e-15")
+save('admission',s)
+for name,src in [('catalog','private_helper_catalog.py.txt'),('backend_engineering','private_helper_backend_engineering.py.txt')]:save(name,adapt((P/src).read_text()))
+s=adapt((P/'private_helper_diagnostics.py.txt').read_text());s=s.replace('same_J_V10','same_Q_V10').replace('same_V_J5','same_V_Q0025').replace('matched_V10J5','matched_V10Q0025').replace("('same_V_Q0025',c['W'],5,","('same_V_Q0025',c['W'],.0025,").replace("('matched_V10Q0025',10,5,","('matched_V10Q0025',10,.0025,").replace("'entry_directional_confirmation_lookback_days'","'entry_directional_confirmation_hurdle'")
+old="a['entry_directional_confirmation_hurdle']==b['entry_directional_confirmation_hurdle']==.0025";assert old in s;s=s.replace(old,"a['entry_directional_confirmation_lookback_days']==b['entry_directional_confirmation_lookback_days']==5 and a['entry_directional_confirmation_hurdle'] in [.00125,.0025,.005] and b['entry_directional_confirmation_hurdle'] in [.00125,.0025,.005]",1);save('diagnostics',s)
+s=adapt((P/'documentation.py.txt').read_text());s=s.replace("cp['actual_funding_records']==0 and cp['actual_funding_timestamps_ns']==[]","cp['actual_funding_records']==6 and cp['actual_funding_timestamps_ns']==[1797235200004000000]").replace("lf['actual_funding_records_per_account']==6 and lf['actual_funding_timestamps_ns']==[1797235200004000000]","lf['actual_funding_records_per_account']==0 and lf['actual_funding_timestamps_ns']==[]")
+s=s.replace("'current_C_marks_only':True","'current_C_marks_only':False,'current_C_funding_only':True").replace("'current_LF_marks_only':False,'current_LF_funding_only':True","'current_LF_marks_only':True,'current_LF_funding_only':False").replace('L4_FEWM_actualDec14_08_booked_once=True,C_actualDec14_08_not_yet_booked=True,all3_perp_actualDec14_08_booked_once=False','L4_FEWM_actualDec14_08_booked_once=True,C_actualDec14_08_not_yet_booked=False,all3_perp_actualDec14_08_booked_once=True')
+s=s.replace('V10/12/14日×近期ROC方向确认J4/5/6日','V8/10/12日×近期ROC方向确认门槛Q.00125/.0025/.005（J5日固定）').replace('方向确认门槛Q.0025','方向确认窗口J5固定、门槛Q变量').replace('W=波动窗口V，K=确认窗口J','W=波动窗口V，K=确认门槛Q（小数），J固定5日').replace('同J的V10、同V的J5和匹配旧V10/J5','同Q的V10、同V的Q.0025和匹配旧V10Q.0025J5').replace('current BTC V10/12/14 x confirmation J4/5/6','current BTC V8/10/12 x confirmation Q.00125/.0025/.005,J5fixed')
+a=s.index("text+='四原账户");b=s.index("for a,z in aw['accounts'].items()",a);replacement="text+='四原账户按各自真实新窗口续接一次，不采用研究参数。当前C按实际Dec14_08的1797235200004000000ns、自己的旧数量/rate/mark与各成本场景结算6条资金费，支出压力放大、收入不放大；LF此前各6条保持且不重复支付，SMA/LF本窗只追加估值。没有新日线或成交，所有3永续的该时刻资金费现均各6条唯一；旧00/day不重记，原SMA65/对称1%/raw75:25/10bp及2027-03-31计划与Float核保持。真实96及95..full87..84前缀、自己的分钟/state/report/原核与64个最早来源先于ANYreserve绑定，不造97、不从现金重开或把延迟shadow当10真实报价。\\n\\n'\n";s=s[:a]+replacement+s[b:];s=s.replace('Current C/SMA marks and LF actual+4ms funding-only;','Current SMA/LF marks and C actual+4ms funding-only;').replace('Current C/SMA marks and LF funding-only;','Current SMA/LF marks and C funding-only;').replace('Current C/SMA own marks and LF funding-only;','Current SMA/LF own marks and C funding-only;').replace('81合成','135合成');save('documentation',s)
+for name,src in [('saved_surface_review','private_helper_saved_surface_review.py.txt'),('next_round_lessons','private_helper_next_round_lessons.py.txt'),('attach_saved_surface_note','private_helper_attach_saved_surface_note.py.txt')]:
+ s=adapt((P/src).read_text()).replace('V10/12/14日×确认J4/5/6日','V8/10/12日×确认门槛Q.00125/.0025/.005（J5固定）').replace('V10/12/14日×方向ROC确认J4/5/6日','V8/10/12日×方向ROC确认门槛Q.00125/.0025/.005（J5固定）').replace('BTC sample-logvol V10/12/14日×方向ROC确认J4/5/6日','BTC sample-logvol V8/10/12日×确认门槛Q.00125/.0025/.005（J5固定）').replace('Q.0025及ETH','J5固定、Q变量及ETH').replace('Q.0025、ETH','J5固定、Q变量、ETH').replace('W=V、K=J','W=V、K=Q（小数），J固定5日').replace('代表V10/J5','代表V10Q.0025J5').replace('基准V10/J5','基准V10Q.0025J5').replace('同J的V10、同V的J5和旧V10/J5','同Q的V10、同V的Q.0025和旧V10Q.0025J5').replace('135合成','135合成').replace('81合成','135合成')
+ s=s.replace('旧资格基准V10/J5','旧资格基准V10Q.0025J5').replace('继既有V7/8/9后预先扩展更长窗口','继既有波动/确认窗口后预先改查确认门槛').replace("'same_J_V10'","'same_Q_V10'")
+ save(name,s)
+for file in ['verify_saved_window_labels.py.txt','saved_handoff_metadata_review.py.txt']:
+ s=adapt((P/file).read_text()).replace("q['entry_directional_confirmation_lookback_days']==c['K']","q['entry_directional_confirmation_lookback_days']==5 and q['entry_directional_confirmation_hurdle']==c['K']")
+ if file.startswith('saved_handoff'):
+  s=s.replace("'all4_current_funding':{'SMA': 0, 'candidate': 0, 'l4h02': 6, 'fewm': 6}","'all4_current_funding':"+repr(fund))
+ ast.parse(s);(R/file).write_text(s)
+for p in F.glob(R.name+'_*.py'):
+ ast.parse(p.read_text())
+ if not any(q.read_bytes()==p.read_bytes() for q in R.glob('*.txt')):(R/('private_helper_'+p.stem[len(R.name)+1:]+'.py.txt')).write_bytes(p.read_bytes())
+(R/'source_and_helper_preparation.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared Q-axis helpers,135 targeted engineering cases,and current C6/LF0 funded-window audit guards;no financial calls',flush=True)
