@@ -1,0 +1,32 @@
+"""Rotate actual successful prior procedures; prebind new Q grid and marks-only guards."""
+from pathlib import Path
+import ast,re
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T124100Z';P=ROOT/'research/experiments/20261215T103929Z';F=ROOT/'.git/automation_proofs';rot=lambda s:s.replace(P.name,'__CUR__').replace('20261215T083859Z',P.name).replace('__CUR__',R.name)
+oldfund="{'SMA': 0, 'candidate': 6, 'l4h02': 0, 'fewm': 0}";zero="{'SMA': 0, 'candidate': 0, 'l4h02': 0, 'fewm': 0}"
+def adapt(s):
+ s=rot(s).replace(oldfund,zero).replace("{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}",zero)
+ s=s.replace('[.00125,.0025,.005]','[.0025,.0075,.01]').replace('[0.00125, 0.0025, 0.005]','[0.0025, 0.0075, 0.01]').replace('Q.00125/.0025/.005','Q.0025/.0075/.01')
+ s=s.replace("len(aw['current_own_funding_cashflows'])==6","len(aw['current_own_funding_cashflows'])==0").replace("len(aw['current_own_funding_cashflows']) == 6","len(aw['current_own_funding_cashflows']) == 0")
+ s=s.replace("cp['actual_funding_records']==6 and cp['actual_funding_timestamps_ns']==[1797235200004000000]","cp['actual_funding_records']==0 and cp['actual_funding_timestamps_ns']==[]")
+ s=s.replace("'current_C_marks_only':False,'current_C_funding_only':True","'current_C_marks_only':True,'current_C_funding_only':False").replace("'mode':'current_C_SMA_marks_and_LF_Dec14_08_funding_only'","'mode':'all4_current_marks_only_prior_Dec14_08_all3_paid_once'")
+ s=s.replace('current SMA/LF marks and C funding-only','current all4 own marks only').replace('Current SMA/LF marks and C actual+4ms funding-only;','Current all4 own marks only;priorDec14_08 all3 each6 retained;').replace('Current SMA/LF own marks and C funding-only;','Current all4 own marks only;').replace('real96/64sources/C funding6,LF0','real96/64sources/all4 marks only')
+ return s
+def save(name,s):ast.parse(s);(F/(R.name+'_'+name+'.py')).write_text(s)
+for n in ['data_hashes','publish','shared6','postrelease','cleanup','monitor','final_integrity','seal','closure']:
+ s=adapt((P/(n+'_procedure.py.txt')).read_text())
+ if n=='publish':s=s.replace('research: test BTC confirmation thresholds and settle original C funding','research: test stronger BTC confirmation thresholds and continue original marks')
+ if n=='closure':s=s.replace('2026-12-15T10:39:29.881+00:00','2026-12-15T12:41:00.065+00:00')
+ save(n,s)
+s=adapt((P/'active_domain_admission_procedure.py.txt').read_text()).replace('synthetic_near18bp','synthetic_near50bp').replace('synthetic_near30bp','synthetic_near90bp').replace("D('1.00036')","D('1.001')").replace("D('1.0006')","D('1.0018')")
+s=s.replace("desired==(1 if c['K']==.00125 else 0)","desired==(1 if c['K']==.0025 else 0)").replace("desired==(0 if c['K']==.005 else 1)","desired==(0 if c['K']==.01 else 1)").replace("'V':c['W'],'J':c['K']","'V':c['W'],'J':5,'Q':c['K']")
+save('admission',s)
+for n,src in [('catalog','private_helper_catalog.py.txt'),('backend_engineering','private_helper_backend_engineering.py.txt'),('diagnostics','private_helper_diagnostics.py.txt'),('saved_surface_review','private_helper_saved_surface_review.py.txt'),('next_round_lessons','private_helper_next_round_lessons.py.txt'),('attach_saved_surface_note','private_helper_attach_saved_surface_note.py.txt')]:save(n,adapt((P/src).read_text()))
+s=adapt((P/'documentation.py.txt').read_text());a=s.index("text+='四原账户");b=s.index("for a,z in aw['accounts'].items()",a)
+paragraph="四原账户按各自真实新窗口续接一次，不采用研究参数。本轮各窗只追加闭合分钟估值，实际资金费0、日线0、成交0；旧Dec14_08在实际1797235200004000000ns、旧数量/rate/mark和各成本场景下，三永续均已各6条唯一结算，本轮不重记。支出成本压力放大、资金费收入不放大；原现金/数量/desired/费用及SMA65/对称1%/raw75:25/10bp和2027-03-31计划与Float核保持。真实96及95..94..84前缀、自己的分钟/state/report/原核与64个最早来源先于ANYreserve绑定，不造97、不从现金重开或把延迟shadow当10真实报价。\\n\\n"
+s=s[:a]+"text+='"+paragraph+"'\n"+s[b:];save('documentation',s)
+for n in ['verify_saved_window_labels.py.txt','saved_handoff_metadata_review.py.txt']:
+ s=adapt((P/n).read_text()).replace('fixed cap.0275/ROC29H.03/E.005/Q.0025','fixed cap.0275/ROC29H.03/E.005/J5/Qvariable').replace('actual saved J/V definitions','actual saved Q/V definitions');ast.parse(s);(R/n).write_text(s)
+for p in F.glob(R.name+'_*.py'):
+ ast.parse(p.read_text())
+ if not any(q.read_bytes()==p.read_bytes() for q in R.glob('*.txt')):(R/('private_helper_'+p.stem[len(R.name)+1:]+'.py.txt')).write_bytes(p.read_bytes())
+(R/'source_and_helper_preparation.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared stronger Q-axis helpers and135 synthetic full-engine fixtures;all4 marks guards;no finance/account calls',flush=True)

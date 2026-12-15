@@ -1,0 +1,10 @@
+"""Correct a temporary readonly print that included the positive1day tail in full30day count."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T124100Z';p=R/'report.json';before=hashlib.sha256(p.read_bytes()).hexdigest();r=json.loads(p.read_text());rows=[]
+for c in r['configs'].values():
+ if c['status']!='rejected':continue
+ complete=[z for z in c['scenes']['1']['folds'] if z['duration_days']==30];positive=sum(z['net_return_pct']>0 for z in complete);assert len(complete)==13 and positive==c['positive_complete_30d_folds_1x']==9;rows.append({'fingerprint':c['fingerprint'],'V':c['W'],'Q':c['K'],'complete_30day_folds':13,'positive_complete_30day_folds':positive,'positive_one_day_tail_excluded':c['scenes']['1']['folds'][-1]['duration_days']==1,'status':c['status'],'failed_criteria':c['failed_criteria']})
+assert len(rows)==2 and hashlib.sha256(p.read_bytes()).hexdigest()==before
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'temporary_wrong_readonly_print_chunk_id':'5781ce','temporary_print_included_one_day_tail_due_to_wrong_days_key':True,'authoritative_report_and_independent_auditor_were_already_correct_and_unchanged':True,'actual_duration_key':'duration_days','corrected_counts':rows,'original_financial_report_sha256':before,'financial_account_or_GET_evaluations':0};(R/'readonly_fold_count_correction.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');(R/'readonly_fold_count_review_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'passed':True,'corrected_full30d_positive_counts':[z['positive_complete_30day_folds'] for z in rows],'financial_report_unchanged':True,'new_evaluations':0}),flush=True)

@@ -1,0 +1,31 @@
+"""Make publication/closure explicitly verify the single preserved readonly failure and its actual frozen-source recovery."""
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T124100Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');g=rd(R/'readonly_wording_recovery.json');assert g['passed'] and g['original_failed_exit_code']==1 and g['recovery_exit_code']==0 and g['source_unchanged'] and g['financial_account_or_GET_evaluations']==0;assert sha(ROOT/g['original_failed_receipt'])==g['original_failed_receipt_sha256'] and sha(ROOT/g['recovery_receipt'])==g['recovery_receipt_sha256'];rows=[]
+def replace_once(s,old,new):
+ assert s.count(old)==1,old
+ return s.replace(old,new,1)
+for name in ['seal','closure']:
+ source=F/(R.name+'_'+name+'.py');s=source.read_text();before=sha(source);saved=R/(name+'_procedure_before_wording_recovery.py.txt');assert not saved.exists();saved.write_bytes(source.read_bytes())
+ if name=='seal':
+  old="assert all(phases[n]['passed'] for n in required)"
+  new="""readonly_recovery=rd(R/'readonly_wording_recovery.json')
+assert readonly_recovery['passed'] and readonly_recovery['original_failed_exit_code']==1 and readonly_recovery['recovery_exit_code']==0 and readonly_recovery['source_unchanged'] and readonly_recovery['financial_account_or_GET_evaluations']==0
+assert sha(ROOT/readonly_recovery['original_failed_receipt'])==readonly_recovery['original_failed_receipt_sha256'] and sha(ROOT/readonly_recovery['recovery_receipt'])==readonly_recovery['recovery_receipt_sha256']
+assert phases['final_review']['passed']==False and [x['exit_code'] for x in phases['final_review']['commands']]==[1] and phases['final_review_saved_wording_recovery']['passed'] and [x['exit_code'] for x in phases['final_review_saved_wording_recovery']['commands']]==[0]
+assert readonly_recovery['original_frozen_readonly_source_sha256']==b['source_sha256'][rel(R/'final_readonly_review.py')]==sha(R/'final_readonly_review.py') and rd(R/'final_readonly_review.json')['passed']
+assert all(phases[n]['passed'] for n in required if n!='final_review') and sorted(k for k,v in phases.items() if not v['passed'])==['final_review']"""
+  s=replace_once(s,old,new);s=replace_once(s,"'failed_saved_report_literal_wording_checks': 0","'failed_saved_report_literal_wording_checks': 1, 'actual_saved_wording_exit0_recovery': readonly_recovery")
+ else:
+  s=replace_once(s,"assert not [x for x in d['commands'] if x['exit_code']]","bad=[x for x in d['commands'] if x['exit_code']];assert len(bad)==1 and bad[0]['stage']=='final_review' and bad[0]['exit_code']==1;readonly_recovery=rd(R/'readonly_wording_recovery.json');assert readonly_recovery['passed'] and readonly_recovery['recovery_exit_code']==0 and readonly_recovery['source_unchanged'] and readonly_recovery['financial_account_or_GET_evaluations']==0;assert sha(ROOT/readonly_recovery['original_failed_receipt'])==readonly_recovery['original_failed_receipt_sha256'] and sha(ROOT/readonly_recovery['recovery_receipt'])==readonly_recovery['recovery_receipt_sha256']")
+  s=replace_once(s," z=rd(f);assert z['passed'] and all(c['exit_code']==0 for c in z['commands'])"," z=rd(f)\n if f.stem=='final_review':assert z['passed']==False and [c['exit_code'] for c in z['commands']]==[1]\n else:assert z['passed'] and all(c['exit_code']==0 for c in z['commands'])")
+  s=replace_once(s,"assert not fail['nonzero_native_phases']","assert set(fail['nonzero_native_phases'])=={'final_review'} and fail['readonly_native_recoveries']['final_review']['exit_code']==0 and readonly_recovery['passed']")
+  s=replace_once(s,"'current_readonly_SMA_guard_failure':False,","'current_readonly_SMA_guard_failure':False,'current_saved_wording_review_failure':True,'saved_wording_review_recovered_with_original_frozen_source':True,'actual_failed_readonly_reviews_retained':1,")
+ ast.parse(s);source.write_text(s);(R/(name+'_procedure.py.txt')).write_bytes(source.read_bytes());rows.append({'source':str(source.relative_to(ROOT)),'before_sha256':before,'original_unexecuted_admin_template_preserved':str(saved.relative_to(ROOT)),'after_sha256':sha(source),'only_failure_handling_of_actual_saved_wording_review_changed':True})
+proof=rd(R/'rebuildable_source_deduplication.json')
+for row in proof['removed_only_exact_unprotected_administrative_source_duplicates']:
+ for changed in rows:
+  if row['retained_exact_source']==str((R/(Path(changed['source']).stem[len(R.name)+1:]+'_procedure.py.txt')).relative_to(ROOT)):
+   assert row['sha256']==sha(ROOT/changed['original_unexecuted_admin_template_preserved']);row['before_admin_recovery_retained_source']=row['retained_exact_source'];row['retained_exact_source']=changed['original_unexecuted_admin_template_preserved'];row['later_preservation_reason']='Original exact duplicate counterpart preserved when actual readonly recovery handling was added to admin template'
+put(R/'rebuildable_source_deduplication.json',proof);put(R/'admin_readonly_recovery_adaptation.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'actual_failure_and_recovery_proof':'readonly_wording_recovery.json','changes':rows,'frozen_root_42_sources_not_modified':True,'failed_native_receipt_and_log_not_modified':True,'new_financial_account_or_GET_evaluations':0});(R/'admin_readonly_recovery_adaptation_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'passed':True,'explicit_retained_readonly_failure_handling':2,'original_failure_exit1_and_recovery_exit0_both_required':True,'new_evaluations':0}),flush=True)

@@ -1,0 +1,15 @@
+"""Remove only exact duplicate temporary administrative source archives after successful checks."""
+from pathlib import Path
+from datetime import datetime,timezone
+import hashlib,json
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T124100Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();d=rd(F/(R.name+'.json'));b=rd(R/'code_binding_before_evaluation.json');protected=set(b['source_sha256'])|set(b['immutable_source_sha256'])|set(rd(R/'context.json')['account_hashes_before']);assert any('FLOCK' in l and str(d['broker_pid']) in l.split() for l in Path('/proc/locks').read_text().splitlines()) and rd(R/'validation_gate.json')['passed'];financial=sha(R/'report.json');forward=sha(R/'forward_report.json');removed=[]
+pairs={'helperprep':'source_and_helper_preparation.py.txt','admission':'active_domain_admission_procedure.py.txt','data_hashes':'data_hashes_procedure.py.txt',**{n:n+'_procedure.py.txt' for n in ['seal','publish','shared6','monitor','postrelease','final_integrity','cleanup','closure']}}
+for n,canonical in pairs.items():
+ source=F/(R.name+'_'+n+'.py');target=R/canonical;assert source.exists()
+ if target.exists():assert target.read_bytes()==source.read_bytes()
+ else:target.write_bytes(source.read_bytes())
+ duplicate=R/('private_helper_'+n+'.py.txt')
+ if not duplicate.exists():continue
+ rel=str(duplicate.relative_to(ROOT));assert rel not in protected and duplicate.read_bytes()==target.read_bytes();removed.append({'removed_rebuildable_duplicate':rel,'retained_exact_source':str(target.relative_to(ROOT)),'sha256':sha(target),'bytes':duplicate.stat().st_size});duplicate.unlink()
+assert sha(R/'report.json')==financial==d['first_financial_report_sha256'] and sha(R/'forward_report.json')==forward==d['first_actual_SMA_report_sha256'] and all(sha(ROOT/p)==h for p,h in b['source_sha256'].items())
+x={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'removed_only_exact_unprotected_administrative_source_duplicates':removed,'bytes_removed':sum(z['bytes'] for z in removed),'all_42_frozen_sources_reports_ledgers_rules_registry_and_next_state_retained':True,'financial_account_or_GET_evaluations':0};(R/'rebuildable_source_deduplication.json').write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');(R/'rebuildable_source_deduplication_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'passed':True,'exact_temporary_duplicates_removed':len(removed),'bytes':x['bytes_removed'],'financial_and_account_reports_unchanged':True}),flush=True)

@@ -1,0 +1,5 @@
+"""Correct only new saved handoff wording and inherited completed-settlement flag before reserve."""
+from pathlib import Path
+import ast
+R=Path('research/experiments/20261215T124100Z');F=Path('.git/automation_proofs');p=F/(R.name+'_documentation.py');s=p.read_text();old="h['rules']=f'Current SMA/LF marks and C funding-only;";assert s.count(old)==1;s=s.replace(old,"h['rules']=f'Current all4 original own windows marks only;prior actualDec14_08 all3 each6 paid once kept;",1)
+old='all3_perp_actualDec14_00_booked_once=True,original_SMA_Dec14_daily_completed_once=True)';assert s.count(old)==1;s=s.replace(old,'all3_perp_actualDec14_00_booked_once=True,C_actualDec14_00_not_yet_booked=False,original_SMA_Dec14_daily_completed_once=True)',1);ast.parse(s);p.write_text(s);(R/'documentation.py.txt').write_bytes(p.read_bytes());(R/'saved_handoff_label_adaptation_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('Current marks-only wording and completed Dec14_00 C flag corrected in new documentary source only;old saved state preserved by handoff review',flush=True)
