@@ -1,0 +1,17 @@
+from pathlib import Path
+import json
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T183855Z';rd=lambda p:json.loads(p.read_text());r=rd(R/'report.json');aw=rd(R/'account_window_verification.json');nf=rd(R/'next_funding_handoff_verification.json');nh=rd(R/'next_research_state.json');h=nh['UTC_midnight_handoff'];nov=rd(R/'previous_round_full_NAV_alias_verification.json');sv=rd(R/'saved_surface_review_verification.json');assert aw['passed'] and nf['passed'] and sv['passed'] is True
+s=f'''# 下轮实现与状态交接
+
+BTC V8/10/12日×持有退出缓冲E.005/.01/.015（L29/J5/Q.0025固定），cap.0275/ROC29/H.03/J5/Q.0025固定、退出E变量、ETH M2/年龄48h固定。W=V、K=E（小数），L29/J5/Q.0025固定；局部代表V10E.005L29Q.0025J5预定，旧资格基准V10E.005L29Q.0025J5保持。{len(r['configs'])}新配置/{3*len(r['configs'])}真实场景，历史通过{sv['historical_passed']}、拒绝{sv['historical_rejected']}，失败判据{sv['failure_reasons']}；全部负折/拒绝保留。旧路径匹配{nov['current_configurations_with_old_NAV_alias']}、新增有效路径{nov['new_effective_full_cost_NAV_paths_in_this_expanded_scope']}，悬崖/全成本改善见曲面解释，不等于独立alpha或未来盈利。
+
+初始16项已有真实结果；仍完整读主簿/sidecar/结论。精确已有结果或执行中配置不能重跑，无结果blocked/abandoned可恢复；新参数/权重/币种/周期允许，不按family排除。每实际变体先reserve后计算再finish，本轮{len(r['configs'])+12}ID/{2*(len(r['configs'])+12)}原始事件在首reserve前计划。raw whole-bank[1,1]不归一化，本金3750/15000、目标875/3500、总18750/4375(23.3333%)，新参数真实重算，旧ETH银行美元NAV复用，不缩放旧数量/NAV、不转账/再平衡/交叉保证金/净额。391日是复用开发历史，不是未触碰最终测试集。
+
+本轮原四账户fund{aw['current_funding_records_by_account']}、day{ {a:z['new_daily_events'] for a,z in aw['accounts'].items()} }、模拟成交{ {a:z['new_fills'] for a,z in aw['accounts'].items()} }，每窗只续接一次，原现金/数量/desired/费用、SMA65/对称1%/raw75:25/10bp与2027-03-31终止计划保持。真SPOT96复用并核对95及94..84，自己的闭合分钟/state/report/原Float估值核在ANYreserve前绑定，不造97、不重开现金、不重复首买或重跑已完成Dec14_00 funding/day。
+
+下一SMA/C{h['next_SMA_single_window_utc']}，下一LF{h['next_L4_FEWM_window_utc']}；原日事件{h['next_window_original_daily_events']}，完整实际GET待记fund{nf['actual_per_account_next_pending_counts']}。最早源{nf['prior_first_sources_preserved']}保留为{nf['retained_real_first_sources']}，新源{len(nf['new_first_sources'])}。按各自覆盖窗、真实资金费NS/rate/mark和旧数量结算，不推断固定8h、不提前记账、不套用别的账户现金流。原文档UTC/首次成功GET UTC/原响应SHA分开，空新源不覆盖旧源。下轮先读next_research_state与first_GET证据，再绑定新的闭合分钟/原核/state/report，不能重跑本轮窗口。
+
+42根源码绑定后不改，9数值核逐字节复用；243合成域/3负例只是工程。上轮真实监控失败与最后有效汇总恢复保留为历史，本轮准备期情况见auxiliary_precalculation_failures.json；完整30日折用duration_days字段，尾折不算完整折。下轮使用当前实际audit_forward.py的96/95/94守卫及next_SMA_mark_only_templates；只读collector指本轮实际collect.py，不引用不存在的旧collect_calendar_recovery归档，不把旧失败改成成功。
+
+main唯一分支，共用branch.lock；snapshot/check只汇总已有10账户/报告，不新回测/模拟成交，不改冻结规则/本金/持仓，旧延迟shadow不冒充真实报价。监控与全部真实证据同轮非forcepush，不重部署/重复建任务。保留完整账本/规则/登记和核验必要证据，核验后仅删精确可重建副本，保留同伴修改。
+''';(R/'next_round_implementation_lessons.md').write_text(s);print(json.dumps({'handoff_written':True,'configs':len(r['configs']),'next_pending':nf['actual_per_account_next_pending_counts'],'first_sources':nf['retained_real_first_sources'],'new_evaluations':0}),flush=True)
