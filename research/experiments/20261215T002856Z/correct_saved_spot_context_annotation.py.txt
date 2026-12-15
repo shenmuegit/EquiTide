@@ -1,0 +1,13 @@
+"""Correct only inherited SPOT context labels after verifying genuine saved95/exact94 data."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,gzip,hashlib,copy
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T002856Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');d=rd(ROOT/'.git/automation_proofs'/f'{R.name}.json');before={n:sha(R/n) for n in ['report.json','forward_report.json','plan.json']};f=rd(R/'SMA_full95_prebinding.json');data=json.loads(gzip.decompress((ROOT/f['authority']).read_bytes()));old94=json.loads(gzip.decompress((ROOT/f['full94_authority']).read_bytes()));assert f['passed'] and f['full95_exact_original94_prefix'] and all(len(data[a]['1d'])==95 and data[a]['1d'][:94]==old94[a]['1d'] for a in ['BTC','ETH']);folder=R/'saved_spot_annotation_originals';folder.mkdir();proof=[]
+for n in ['current_original_marks_verification.json','next_mark_only_handoff_verification.json']:
+ p=R/n;original=rd(p);raw=p.read_bytes();(folder/n).write_bytes(raw);x=copy.deepcopy(original)
+ if n.startswith('current'):
+  assert x['actual_SMA_real_SPOT_context']==94;x['actual_SMA_real_SPOT_context']=95;x['exact_prior94_and_all_older_prefixes']=x.pop('exact_prior93_and_all_older_prefixes');y=copy.deepcopy(x);y['actual_SMA_real_SPOT_context']=94;y['exact_prior93_and_all_older_prefixes']=y.pop('exact_prior94_and_all_older_prefixes');assert y==original
+ else:
+  old='full94_exact93_full92_full91_full90_full89_full88_full87_full86_full85_full84_verified';new='full95_exact94_full93_full92_full91_full90_full89_full88_full87_full86_full85_full84_verified';assert old in x;x[new]=x.pop(old);y=copy.deepcopy(x);y[old]=y.pop(new);assert y==original
+ put(p,x);proof.append({'path':n,'original_sha256':hashlib.sha256(raw).hexdigest(),'corrected_sha256':sha(p),'only_context_count_or_prefix_label_changed':True})
+assert all(sha(R/n)==h for n,h in before.items()) and sha(R/'report.json')==d['first_financial_report_sha256'];put(R/'saved_spot_annotation_correction.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'actual_daily_bars_per_asset':95,'exact_saved94_prefix_verified':True,'files':proof,'all_cashflow_rows_money_source_times_and_monetary_reports_unchanged':True,'no_real96_or_new_account_model_GET_execution':True});print('PASS saved SPOT annotations corrected94->actual95/exact94; original files kept; no monetary or source-time changes',flush=True)
