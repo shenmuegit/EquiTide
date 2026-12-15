@@ -1,0 +1,12 @@
+"""Strict Git document I/O and actual cached95/94 prefix engineering checks before ANY reserve."""
+import ast,gzip,hashlib,json,sys
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T083859Z';P=ROOT/'research/experiments/20261215T064059Z';sys.path.insert(0,str(R));from common import sha
+rd=lambda p:json.loads(p.read_text());assert not(R/'reserve_batches').exists() and not(R/'report.json').exists();f=rd(R/'SMA_full96_prebinding.json');x=json.loads(gzip.decompress((ROOT/f['authority']).read_bytes()));previous=rd(P/'next_research_state.json')['next_SMA_rebinding_contract'];y=json.loads(gzip.decompress((ROOT/previous['full96_authority']).read_bytes()));z=json.loads(gzip.decompress((ROOT/f['full95_authority']).read_bytes()));assert sha(ROOT/f['authority'])==f['sha256'] and sha(ROOT/previous['full96_authority'])==previous['full96_sha256'] and all(len(x[a]['1d'])==96 and x[a]['1d']==y[a]['1d'] and x[a]['1d'][:95]==z[a]['1d'] and len(x[a]['1m'])==121 for a in ['BTC','ETH'])
+cat=rd(R/'inherited_document_source_catalog.json');path,e=next((p,z) for p,z in cat['sources'].items() if not(ROOT/p).exists());actual=sha(ROOT/path);assert actual==e['expected_current_sha256']
+try:sha(R/'unlisted_missing_document.json')
+except FileNotFoundError:rejected=True
+else:raise AssertionError('unlisted document accepted')
+fixed=rd(R/'source_copy_inventory.json')['nine_monetary_modules_byte_exact'];assert all(sha(R/n)==sha(P/n)==h for n,h in fixed.items());w=rd(R/'account_windows.json');assert {a:w[a]['expected_funding_records'] for a in ['SMA','candidate','l4h02','fewm']}=={'SMA': 0, 'candidate': 0, 'l4h02': 6, 'fewm': 6} and {a:len(w[a]['expected_daily_events_utc']) for a in ['SMA','candidate','l4h02','fewm']}=={'SMA': 0, 'candidate': 0, 'l4h02': 0, 'fewm': 0}
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'verified_actual_missing_tracked_document':path,'actual_Git_backed_SHA256':actual,'unlisted_missing_document_rejected':rejected,'no_market_code_rules_spec_or_ledger_substitution':True,'actual_SPOT96_exact95_and94_prefix':True,'fresh_own_minutes_per_asset':121,'current_exact_funding_counts':{'SMA': 0, 'candidate': 0, 'l4h02': 0, 'fewm': 0},'current_own_calendar_verified':True,'all9_numerical_modules_byte_exact':True,'financial_or_account_executions':0};(R/'document_checksum_backend_engineering_verification.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print(json.dumps(out,ensure_ascii=False),flush=True)

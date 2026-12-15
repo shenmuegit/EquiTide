@@ -1,0 +1,13 @@
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib,gzip
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T083859Z';P=ROOT/'research/experiments/20261215T064059Z';rd=lambda p:json.loads(p.read_text());w=rd(R/'account_windows.json');aw=rd(R/'account_window_verification.json');p=rd(R/'plan.json');r=rd(R/'report.json');rows={}
+for a in ['SMA','candidate','l4h02','fewm']:
+ expected=[w[a]['start_utc'],w[a]['cutoff_utc']];assert aw['accounts'][a]['window']==expected and aw['accounts'][a]['new_daily_events']==len(w[a]['expected_daily_events_utc']) and aw['accounts'][a]['new_funding_settlements']==w[a]['expected_funding_records'];rows[a]={'actual_window':expected,'daily_events':len(w[a]['expected_daily_events_utc']),'funding_records':w[a]['expected_funding_records']}
+assert aw['current_funding_records_by_account']=={'SMA': 0, 'candidate': 0, 'l4h02': 6, 'fewm': 6} and len(aw['current_own_funding_cashflows'])==12
+nodes={z['fingerprint']:z for z in [*p['native_grid'],*p['read_only_references'].values(),*r['configs'].values()]}
+for c in r['configs'].values():
+ sp=rd(ROOT/c['spec']);q=sp['parameters']
+ if c['scope']=='parent':assert [z['weight'] for z in sp['components']]==[1,1];q=rd(ROOT/nodes[sp['components'][0]['fingerprint']]['spec'])['parameters'];eth=rd(ROOT/nodes[sp['components'][1]['fingerprint']]['spec'])['parameters'];assert eth['entry_funding_settlement_count']==2 and eth['entry_funding_max_age_hours']==48
+ assert q['lookback_days']==29 and q['entry_volatility_window_days']==c['W'] and q['entry_directional_confirmation_lookback_days']==c['K'] and q['entry_volatility_ceiling']==.0275
+f=rd(R/'SMA_full96_prebinding.json');x=json.loads(gzip.decompress((ROOT/f['authority']).read_bytes()));assert f['full96_exact_original95_prefix'] and all(len(x[a]['1d'])==96 for a in ['BTC','ETH']);out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'actual_saved_account_labels':rows,'financial_axes':'W=BTC entry volatility V days,K=BTC recent ROC confirmation J days,fixed cap.0275/ROC29H.03/E.005/Q.0025;ETH M2age48','actual_SPOT_daily_context':96,'exact_previous95_verified':True,'new_financial_account_or_GET_evaluations':0};(R/'current_window_label_verification.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print('PASS actual saved J/V definitions, original own calendars and real96/exact95 labels;no replay',flush=True)
