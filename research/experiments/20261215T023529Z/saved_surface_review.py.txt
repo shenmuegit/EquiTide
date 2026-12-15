@@ -1,0 +1,21 @@
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib,collections
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T023529Z';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();r=rd(R/'report.json');p=rd(R/'plan.json');d=rd(ROOT/'.git/automation_proofs'/f'{R.name}.json');before=sha(R/'report.json');assert before==d['first_financial_report_sha256'];cfg=list(r['configs'].values());native=[c for c in cfg if c['scope']=='native'];parents=[c for c in cfg if c['scope']=='parent'];nov=rd(R/'previous_round_full_NAV_alias_verification.json');loc=rd(R/'local_grid_comparisons.json');ev=rd(R/'export_verification.json');assert len(cfg)==10 and len(native)==4 and len(parents)==6 and sum(c['status']=='passed' for c in cfg)==2 and all(c['status']=='rejected' and c['positive_complete_30d_folds_1x']==9 and c['failed_criteria']==['ten_of_thirteen_positive_complete30d_1x_folds'] for c in cfg if c['status']=='rejected');assert nov['current_configurations_with_old_NAV_alias']==0 and nov['new_effective_full_cost_NAV_paths_in_this_expanded_scope']==10;assert loc['allcost_nonself_improvements']=={'same_J_V10':{'native':1,'parent':1},'same_V_J5':{'native':0,'parent':0},'matched_V10J5':{'native':0,'parent':0}};cliffs=dict(collections.Counter(x['scope'] for x in ev['cliffs_over_two_std']));ranges={scope:{m:[min(c['scenes']['3'][m] for c in cs),max(c['scenes']['3'][m] for c in cs)] for m in ['net_return_pct','max_drawdown_pct','sharpe_365','calmar']} for scope,cs in [('native',native),('parent',parents)]}
+text=f'''# 已保存确认信号联合曲面解释
+
+结果前固定V6/8/10日×确认J3/5/7日，固定cap.0275、主ROC29/H.03/E.005/Q.0025，ETH固定M2/年龄48h。预定旧V10/J5不换，W表示波动窗口V，K表示确认窗口J。本轮4新BTC组件及6新父组合，共10配置30实际成本场景，均先reserve后真实计算并finish；精确旧模型/格点只读。
+
+新V8/J3和V8/J7两个BTC组件正完整月折10/13，通过历史门槛；V6/J3、V6/J7与全部6新组合均仅9/13，低于预设至少10/13，即使全段净收益为正仍rejected。近期40日各场景6/8正5日折不足以覆盖全年月折失效，拒绝状态及全部负折保存，不按正总收益改判。
+
+新BTC组件三倍成本收益范围{ranges['native']['net_return_pct']}%，全OOS最大回撤{ranges['native']['max_drawdown_pct']}%；新组合为{ranges['parent']['net_return_pct']}%、回撤{ranges['parent']['max_drawdown_pct']}%。逐成本、完整13×30日折+1日尾段、近期8×5日及延伸5/5/5/6日都留档，现金/数量跨折连续，整体DD从完整净值计算。391日反复开发历史不能称未触碰最终测试集，无拟合标签故purge/embargo不适用；DSR/PBO及独立未来显著性未证明。
+
+在预先匹配同输入/完整事件轴/本金和订单目标的593旧父组合、102旧BTC组件目录中，本轮10项均无旧完整三档NAV匹配，有效新增路径10。它们不是10个独立alpha：共用ETH银行、相同历史和相关信号，且6个组合全部月折门槛失败。更改J确实影响交易路径；新颖性不等于合格或实盘盈利。
+
+全邻域相邻Sharpe变化超过两倍样本标准差的标记共{len(ev['cliffs_over_two_std'])}条，按scope为{cliffs}，完整边和净收益/DD/Sharpe/Calmar均保存。新V8/J3相对同J的V10在全部成本下四指标弱改善各1个组件/组合，但组合仍被9/13月折淘汰；同V相对J5及匹配旧V10/J5均无全成本四指标升级，不选新代表或追网格。
+
+原始whole-bank权重[1,1]不归一化，本金3750+15000=18750、目标875+3500=4375/初始23.3333%。新J/V组件实际重算数量/成交/冲击/资金费/保证金代理，ETH精确银行复用，以共同时间轴美元NAV求和；无旧数量或NAV缩放、转账/再平衡/净额/交叉保证金。费用5bp估计+半价差1bp+滑点2bp+过去ADV/样本波动相关平方根冲击，参与率上限.001；资金费支出1/2/3倍、收入不放大。真实tick/lot/minnotional与独立抵押/小时不利mark风险代理保留；缺历史L2/TCA、完整档位/小时内路径及历史资金费首次可得证明，1h可得滞后仍是假设。历史正收益不证明稳定实盘盈利。
+
+准备期源码形状检查、旧日历适配器与日历工程断言的失败均在实际计算前留档；校正严格对齐真实96/95前缀、C6资金费/SMA_C日线1、LF只估值，未修改金融策略公式。42根源码绑定后不改，9数值核逐字节复用，所有已完成模型或原账户窗未重跑。
+'''
+(R/'parameter_surface_interpretation.md').write_text(text);out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'new_configs':10,'passed':2,'rejected':8,'new_effective_complete_cost_paths':10,'old_aliases':0,'old_catalogue_parent':593,'old_catalogue_BTC_native':102,'three_cost_ranges':ranges,'cliffs_by_scope':cliffs,'cliff_count':len(ev['cliffs_over_two_std']),'allcost_nonself_improvements':loc['allcost_nonself_improvements'],'original_financial_report_sha256':before,'note_sha256':sha(R/'parameter_surface_interpretation.md'),'new_financial_account_or_GET_evaluations':0};assert sha(R/'report.json')==before;(R/'saved_surface_review_verification.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print(json.dumps(out,ensure_ascii=False),flush=True)

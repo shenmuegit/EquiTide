@@ -1,0 +1,24 @@
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib,ast,copy
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T023529Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');d=rd(F/(R.name+'.json'));assert not rd(R/'command_receipts/checks.json')['passed'];d['native_original_evidence_pipeline_receipt']={'exit_code':1,'actual_native_chunk_id':'3cac2f','reason':'Readonly check looked for marks-only prebinding filename instead of saved daily prebinding'};put(F/(R.name+'.json'),d)
+s=(R/'checks.py').read_text();old="assert expected==rd(R/'current_all_original_mark_input_binding.json')['current_own_funding_counts']";assert s.count(old)==1
+new="mid=rd(R/'current_C_SMA_midnight_input_binding.json');lf=rd(R/'prebound_LF_input_verification.json');assert mid['passed'] and mid['before_ANY_current_reserve'] and mid['SMA']['real_SPOT_daily_context']==96 and mid['SMA']['exact_original95_prefix'] and mid['C']['before_ANY_current_reserve'] and lf['before_any_current_reserve_or_account_execution'];assert expected=={'SMA':0,'candidate':mid['C']['actual_funding_records'],'l4h02':lf['actual_funding_records_per_account'],'fewm':lf['actual_funding_records_per_account']}"
+fixed=s.replace(old,new,1);assert fixed.replace(new,old,1)==s;ast.parse(fixed);q=R/'checks_daily_prebinding_recovery.py.txt';q.write_text(fixed);binding=rd(R/'original_accounts_binding.json')['sources_sha256'];paths=[R/'current_C_SMA_midnight_input_binding.json',R/'prebound_LF_input_verification.json'];assert all(binding[str(p.relative_to(ROOT))]==sha(p) for p in paths)
+# This is exactly evidence emitted and hashed before any current reserve, not a new backdated binding.
+ns={'R':R,'rd':rd,'expected':{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}};exec(new,ns)
+for bad in [{'SMA':0,'candidate':0,'l4h02':0,'fewm':0},{'SMA':0,'candidate':6,'l4h02':6,'fewm':6}]:
+ try:exec(new,{**ns,'expected':bad});raise RuntimeError('Wrong calendar accepted')
+ except AssertionError:pass
+put(R/'readonly_daily_check_recovery_plan.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'original_failed_receipt':'command_receipts/checks.json','original_failed_log':'command_receipts/checks_0.log','original_bound_check_source_sha256':sha(R/'checks.py'),'effective_source':q.name,'effective_source_sha256':sha(q),'old_nonexistent_lookup':old,'new_strict_pre_reserve_daily_evidence_guard':new,'one_exact_substitution_all_other_financial_and_protected_checks_unchanged':True,'actual_before_ANY_reserve_hash_bound_evidence':{str(p.relative_to(ROOT)):sha(p) for p in paths},'positive_and_two_corrupt_calendar_guard_tests_passed':True,'new_model_account_or_GET_evaluations':0})
+for name in ['monitor','seal','closure']:
+ p=F/(R.name+'_'+name+'.py');t=p.read_text();(R/('private_helper_'+name+'_before_daily_check_recovery.py.txt')).write_text(t)
+ if name=='monitor':t=t.replace("rd(R / 'command_receipts/checks.json')['passed']","rd(R / 'command_receipts/checks_recovery.json')['passed'] and rd(R / 'readonly_daily_check_recovery_verification.json')['passed']")
+ elif name=='seal':
+  t=t.replace("'native_evidence_pipeline_receipt'","'native_effective_evidence_pipeline_receipt'")
+  t=t.replace("for n in required if n!='signal_units'","for n in required if n not in ['signal_units','checks']").replace("and phases['signal_units_corrected']['passed']","and phases['signal_units_corrected']['passed'] and not phases['checks']['passed'] and phases['checks_recovery']['passed'] and rd(R/'readonly_daily_check_recovery_verification.json')['passed']")
+ elif name=='closure':
+  t=t.replace("'native_evidence_pipeline_receipt'","'native_effective_evidence_pipeline_receipt'").replace("==[('signal_units',1)]","==[('signal_units',1),('checks',1)]").replace("if f.stem=='signal_units'","if f.stem in ['signal_units','checks']").replace("=={'signal_units'}","=={'signal_units','checks'}")
+ ast.parse(t);p.write_text(t)
+ if name=='closure':(R/'private_helper_closure.py.txt').write_text(t)
+print('PASS original failure retained; only saved pre-reserve daily evidence lookup substituted, positive/two negative guards checked, no monetary replay',flush=True)
