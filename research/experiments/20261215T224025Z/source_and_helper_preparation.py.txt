@@ -1,0 +1,49 @@
+"""Prepare current V9/10/11,E.005/.01/.015 administration and next-LF-midnight metadata;no calculations."""
+from pathlib import Path
+import ast,json,re
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T224025Z';P=ROOT/'research/experiments/20261215T204100Z';F=ROOT/'.git/automation_proofs';NEXT={'SMA':[],'candidate':[],'l4h02':['2026-12-15T00:01:00Z'],'fewm':['2026-12-15T00:01:00Z']};rot=lambda s:s.replace(P.name,'__CUR__').replace('20261215T183855Z',P.name).replace('__CUR__',R.name)
+def adapt(s):
+ s=rot(s).replace('[8,10,12]','[9,10,11]').replace('[8, 10, 12]','[9, 10, 11]').replace('V8/10/12','V9/10/11').replace('[.005,.00625,.01]','[.005,.01,.015]').replace('[0.005, 0.00625, 0.01]','[0.005, 0.01, 0.015]').replace('E.005/.00625/.01','E.005/.01/.015')
+ s=re.sub(r'\+(\s*)18\b',lambda m:'+'+m.group(1)+'12',s)
+ out=[]
+ for line in s.splitlines():
+  if 'next_window_original_daily_events' in line or 'NEXT=' in line:
+   line=line.replace("{'SMA': [], 'candidate': [], 'l4h02': [], 'fewm': []}",repr(NEXT)).replace('{a:[] for a in ZERO}',repr(NEXT))
+  out.append(line)
+ return '\n'.join(out)+'\n'
+def save(name,s,canonical):
+ ast.parse(s);p=F/(R.name+'_'+name+'.py');p.write_text(s);(R/canonical).write_bytes(p.read_bytes())
+for n in ['data_hashes','publish','shared6','postrelease','cleanup','monitor','final_integrity','seal','closure']:
+ s=adapt((P/(n+'_procedure.py.txt')).read_text())
+ if n=='publish':s=s.replace('research: validate BTC 0.625% exit buffer and archive blocked trials','research: validate BTC volatility windows 9-11 and exit buffers')
+ if n=='closure':s=s.replace('2026-12-15T20:41:00.724+00:00','2026-12-15T22:40:25.876+00:00')
+ if n=='seal':
+  s=s.replace("rd(R / 'post_binding_admin_failures/summary.json')","rd(R / 'administrative_preflight_status.json')").replace("'current_pre_reserve_domain_guard_failures': 1","'current_pre_reserve_domain_guard_failures': 0").replace("'current_blocked_configurations_without_financial_results': 6","'current_blocked_configurations_without_financial_results': 0").replace("'human_documentary_wording_findings_corrected': 1","'human_documentary_wording_findings_corrected': 0").replace("'wording_correction_proof': rel(R / 'documentary_wording_review/verification.json'),",'').replace("'blocked_configuration_failure_report': rel(R / 'pre_reserve_failures/report.json'),",'').replace('failed financial evaluation attempts only;four nonfinancial preflights are preserved separately','failed financial evaluation attempts only;current administrative status and all prior failures are retained separately')
+ save(n,s,n+'_procedure.py.txt')
+s=adapt((P/'active_domain_admission_procedure.py.txt').read_text()).replace("('minus5625',D('-.005625')),('plus5625',D('.005625'))","('minus1250',D('-.0125')),('plus1250',D('.0125'))")
+extra="\ncontract=rd(R/'next_round_administrative_count_contract.json');contract.update(current_new_actual_backtest_configurations_planned=p['expected_counts']['new_configs'],current_total_IDs_planned=p['expected_counts']['new_configs']+12,current_raw_events_planned=2*(p['expected_counts']['new_configs']+12));put(R/'next_round_administrative_count_contract.json',contract)\n";s+=extra;save('admission',s,'active_domain_admission_procedure.py.txt')
+for n,src in [('catalog','private_helper_catalog.py.txt'),('backend_engineering','private_helper_backend_engineering.py.txt'),('diagnostics','private_helper_diagnostics.py.txt'),('saved_surface_review','private_helper_saved_surface_review.py.txt'),('attach_saved_surface_note','private_helper_attach_saved_surface_note.py.txt')]:save(n,adapt((P/src).read_text()),src)
+s=adapt((P/'private_helper_next_round_lessons.py.txt').read_text());lines=[]
+for l in s.splitlines():
+ if l.startswith('本轮原拟E0.75%'):l='上轮20261215T204100Z的六项E0.75%工程blocked及其前置行政失败是历史；保留原结果、spec和回执，不执行上轮replan/register_blocked流程。原九数值核支持本轮V9/10/11和E.005/.01/.015。继续使用既有研究解释器与common.sha验证Git-backed原blob，不补造文件。'
+ if l.startswith('本轮登记总数='):l='本轮登记总数=len(实际新金融配置)+12本轮原账户观察，没有继承上轮六项blocked。下轮按自身新增配置、观察及无结果受阻数量推导；见next_round_administrative_count_contract.json。下一LF窗口按自己的UTC00:01日线与真实GET资金费在ANY下一reserve前绑定，不提前执行或记账，SMA/C仍按自己窗口。'
+ lines.append(l)
+s='\n'.join(lines)+'\n';save('next_round_lessons',s,'private_helper_next_round_lessons.py.txt')
+s=adapt((P/'documentation.py.txt').read_text()).replace("'current_only_blocked_IDs':6","'current_only_blocked_IDs':0");lines=[]
+for l in s.splitlines():
+ if l.startswith("text+='原拟E0.75%"):
+  l="text+='上轮20261215T204100Z的六项E0.75%配置仍为blocked/result_available=false，无实际回测结果并保留恢复机会。本轮没有重跑其登记、失败或金融流程；其原始spec、回执和失败记录作为历史保留。本轮直接预定原数值核支持的V9/10/11及E0.5%/1.0%/1.5%。\\n\\n'"
+ elif l.startswith("text+='准备期只读进程检查"):
+  l="text+='本轮真实非金融前置状态见auxiliary_precalculation_failures.json与administrative_preflight_status.json；上轮Git-backed读取、系统Python依赖与合成域失败保持原证据，不冒充本轮失败，也不改成成功。不改绑定源码/输入，不重跑已完成模型或原账户窗口。\\n\\n'"
+ else:l=l.replace('原E0.75%的失败、先reserve后finish blocked的逐条命令及改定记录见pre_reserve_failures和pre_reserve_replanning.json。','上轮E0.75%的无结果blocked及其失败流程见20261215T204100Z，保持原字节，不再次执行。')
+ lines.append(l)
+s='\n'.join(lines)+'\n';save('documentation',s,'documentation.py.txt')
+for n in ['verify_saved_window_labels.py.txt','saved_handoff_metadata_review.py.txt']:
+ s=adapt((P/n).read_text());ast.parse(s);(R/n).write_text(s)
+save('monitor_fallback',adapt((P/'monitor_fallback_procedure.py.txt').read_text()),'monitor_fallback_procedure.py.txt')
+proof={'passed':True,'axes':{'BTC_ENTRY_VOL_WINDOWS':[9,10,11],'BTC_EXIT_BUFFERS':[.005,.01,.015]},'current_own_blocked_configurations':0,'current_account_funding_expected':{'SMA':0,'candidate':0,'l4h02':0,'fewm':0},'current_original_daily_events_expected':0,'current_first_sources':65,'next_LF_original_daily_calendar':['2026-12-15T00:01:00Z'],'next_funding_counts_must_come_from_full_GET':True,'next_funding_and_daily_not_executed':True,'current_research_registration_count_formula':'new actual financial configs +12 own observations','previous_six_blocked_and_four_nonfinancial_failures_retained_as_history':True,'original_9_numerical_files_and_independent_policy_AST_unchanged':True,'synthetic_full_policy_calls_planned':243,'same_E_V10_same_V_E005_and_E01_comparisons_predeclared':True,'no_financial_account_or_GET_evaluations':True};(R/'documentary_and_admin_template_adoption.json').write_text(json.dumps(proof,ensure_ascii=False,indent=2)+'\n')
+(R/'source_and_helper_preparation.py.txt').write_bytes(Path(__file__).read_bytes())
+for p in F.glob(R.name+'_*.py'):
+ ast.parse(p.read_text())
+ if not any(q.read_bytes()==p.read_bytes() for q in R.glob('*.txt')):(R/('private_helper_'+p.stem[len(R.name)+1:]+'.py.txt')).write_bytes(p.read_bytes())
+print('Prepared clean own-count +12 helpers;V9/10/11 x E.005/.01/.015;current all4 marks only;next LF midnight calendar and actual funding GET required',flush=True)

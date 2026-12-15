@@ -1,0 +1,16 @@
+"""Predeclare direct saved-result comparison with previous V10/E.01 before ANY reservation/outcome."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,ast,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T224025Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+assert not(R/'reserve_batches').exists() and not(R/'report.json').exists() and not(R/'code_binding_before_evaluation.json').exists()
+p=F/(R.name+'_diagnostics.py');s=p.read_text();needle="('matched_V10E005',10,.005,{'entry_volatility_window_days','exit_buffer_fraction'})";assert s.count(needle)==1;s=s.replace(needle,"('matched_V10E01',10,.01,{'entry_volatility_window_days','exit_buffer_fraction'}),"+needle,1);old="['same_E_V10','same_V_E005','same_V_E01','matched_V10E005']";assert s.count(old)==1;s=s.replace(old,"['same_E_V10','same_V_E005','same_V_E01','matched_V10E01','matched_V10E005']",1);ast.parse(s);p.write_text(s);(R/'private_helper_diagnostics.py.txt').write_bytes(p.read_bytes())
+p=R/'memory_vol_isolation_comparison_plan.json';d=rd(p);d['matched_previous_research_candidate']=[10,.01];d['previous_candidate_comparison_predeclared_before_ANY_current_reserve']=True;put(p,d)
+for name,canonical in [('documentation','documentation.py.txt'),('saved_surface_review','private_helper_saved_surface_review.py.txt')]:
+ p=F/(R.name+'_'+name+'.py');s=p.read_text()
+ if name=='documentation':
+  marker="text+='单边费用";assert s.count(marker)==1;s=s.replace(marker,"text+='除原资格基准外，结果前另固定与旧研究候选V10/E1.0%的逐档匹配对照matched_V10E01；全部比较使用完整参数、相同资金/输入/事件轴，不能只凭超过较弱旧基准就升级候选。\\n\\n'\n"+marker,1)
+ else:
+  marker="本轮{len(native)}新原生";assert s.count(marker)==1;s=s.replace(marker,"结果前另固定matched_V10E01，直接对照旧研究候选V10/E1.0%，其预声明见memory_vol_isolation_comparison_plan.json。\n\n"+marker,1)
+ ast.parse(s);p.write_text(s);(R/canonical).write_bytes(p.read_bytes())
+put(R/'previous_candidate_comparison_predeclaration.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'before_ANY_current_reserve_or_return':True,'control_V':10,'control_E':.01,'fixed_L':29,'fixed_J':5,'fixed_Q':.0025,'raw_whole_bank_weights':[1,1],'allcost_four_metric_comparison':True,'diagnostics_source_sha256':sha(F/(R.name+'_diagnostics.py')),'financial_or_account_or_GET_evaluations':0});(R/'previous_candidate_comparison_predeclaration_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('Predeclared matched_V10E01 before ANY reserve/returns;5 readonly comparison categories;0 financial calls',flush=True)
