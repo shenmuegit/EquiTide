@@ -1,0 +1,31 @@
+"""Read exact comparable actual historical parent paths before any current reserve/evaluation."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib,sys
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T144230Z';P=ROOT/'research/experiments/20261215T124100Z';sys.path.insert(0,str(ROOT/'research/automation'));import registry as reg
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');assert not(R/'reserve_batches').exists() and not(R/'report.json').exists()
+rs=reg.read_records(ROOT/'research/automation/registry.jsonl');reports={};rows=[];missing=[];axes=set()
+for fp,z in rs.items():
+ sp=z.get('spec',{});q=sp.get('parameters',{})
+ if not(z.get('result_available') and sp.get('kind')=='combination' and q.get('start_utc')=='2025-10-19T00:01:00Z' and q.get('end_utc')=='2026-11-14T00:01:00Z' and q.get('initial_capital_usdt')==18750):continue
+ children=sp.get('components',[])
+ if len(children)!=2 or any(x['weight']!=1 for x in children):continue
+ childqs=[rs[x['fingerprint']]['spec']['parameters'] for x in children]
+ if sorted((v.get('initial_capital_usdt'),v.get('fixed_entry_notional_usdt')) for v in childqs)!=[(3750,875),(15000,3500)]:continue
+ path=z['report']
+ if path not in reports:
+  report=rd(ROOT/path);assert sha(ROOT/path)==z['report_sha256'];reports[path]=report
+ report=reports[path];cs=[c for c in report['configs'].values() if c['fingerprint']==fp];assert len(cs)==1;c=cs[0]
+ if c['scope']!='parent' or set(c['scenes'])!={'1','2','3'}:missing.append(fp);continue
+ nav=[c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']];assert all(len(h)==64 for h in nav);axes.add(report['parent_axis']['union_axis_sha256']);rows.append({'fingerprint':fp,'report':path,'report_sha256':z['report_sha256'],'NAV_hashes':nav})
+assert not missing and len(rows)>=rd(P/'prior_applicable_parent_NAV_catalog.json')['parent_rows'] and len(axes)==1
+parent_rows=len(rows);seed=rs[rd(P/'plan.json')['baseline_BTC_native_fingerprint']]['spec'];native_rows=0
+for fp,z in rs.items():
+ sp=z.get('spec',{});q=sp.get('parameters',{})
+ if not(z.get('result_available') and sp.get('kind')=='strategy' and sp.get('universe')==seed['universe'] and q.get('initial_capital_usdt')==3750 and q.get('fixed_entry_notional_usdt')==875 and q.get('start_utc')=='2025-10-19T00:01:00Z' and q.get('end_utc')=='2026-11-14T00:01:00Z' and q.get('input_hashes')==seed['parameters'].get('input_hashes')):continue
+ path=z['report']
+ if path not in reports:reports[path]=rd(ROOT/path);assert sha(ROOT/path)==z['report_sha256']
+ c=next(c for c in reports[path]['configs'].values() if c['fingerprint']==fp);assert c['scope']=='native' and set(c['scenes'])=={'1','2','3'};rows.append({'fingerprint':fp,'scope':'native','asset':'BTC','report':path,'report_sha256':z['report_sha256'],'NAV_hashes':[c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']]});native_rows+=1
+put(R/'prior_applicable_parent_NAV_catalog.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'before_ANY_current_reserve':True,'scope':'Earlier same391d raw1,1 C18750 parents with3750/15000 banks and875/3500 targets plus BTC native3750/875 with identical complete input hashes;not global independent alpha count','rows':rows,'parent_rows':parent_rows,'native_BTC_rows':native_rows,'all_records_read':len(rs),'reports_read':len(reports),'missing_comparable_full_hash_records':missing,'new_financial_or_account_evaluations':0})
+put(R/'prior_parent_event_axis_comparability.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'before_ANY_current_reserve':True,'all_comparable_parents':parent_rows,'all_reports':len(reports),'unique_full_event_axis_hashes':sorted(axes),'no_financial_replays':True})
+print(json.dumps({'passed':True,'prior_actual_parent_paths':parent_rows,'prior_actual_BTC_native_paths':native_rows,'reports':len(reports),'event_axis_hashes':sorted(axes),'evaluations':0}),flush=True)

@@ -1,0 +1,56 @@
+"""Prepare clean L/V documentary/admin sources and full synthetic primary-lookback checks before reserve."""
+from pathlib import Path
+import ast,json,re,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T144230Z';P=ROOT/'research/experiments/20261215T124100Z';F=ROOT/'.git/automation_proofs';rot=lambda s:s.replace(P.name,'__CUR__').replace('20261215T103929Z',P.name).replace('__CUR__',R.name)
+def adapt(s):
+ s=rot(s).replace('BTC_CONFIRM_HURDLES','BTC_PRIMARY_ROC_LOOKBACKS').replace('[.0025,.0075,.01]','[28,29,30]').replace('[0.0025, 0.0075, 0.01]','[28, 29, 30]').replace("{'W':10,'K':.0025}","{'W':10,'K':29}")
+ s=s.replace('==135','==216').replace(':135',':216').replace('135合成','216合成').replace('135 synthetic','216 synthetic').replace('PASS135','PASS216')
+ s=s.replace('BTC确认窗口与波动窗口联合验证','BTC主ROC记忆与波动窗口联合验证').replace('相邻波动窗口与确认窗口的已保存曲面解释','相邻波动窗口与主ROC记忆的已保存曲面解释')
+ s=s.replace('近期ROC方向确认门槛Q.0025/.0075/.01（J5日固定）','主ROC记忆L28/29/30日（J5/Q.0025固定）').replace('方向ROC确认门槛Q.0025/.0075/.01（J5固定）','主ROC记忆L28/29/30日（J5/Q.0025固定）').replace('确认门槛Q.0025/.0075/.01（J5固定）','主ROC记忆L28/29/30日（J5/Q.0025固定）').replace('confirmation Q.0025/.0075/.01,J5fixed','primary ROC L28/29/30,J5Q.0025fixed')
+ s=s.replace('主ROC29/H.03/退出.005、方向确认窗口J5固定、门槛Q变量','主ROC L变量/H.03/退出.005、确认J5/Q.0025固定').replace('ROC29/H.03/E.005/J5固定、Q变量','主ROC L变量/H.03/E.005/J5/Q.0025固定').replace('W=波动窗口V，K=确认门槛Q（小数），J固定5日','W=波动窗口V，K=主ROC记忆L（日），J5/Q.0025固定').replace('W=V、K=Q（小数），J固定5日','W=V、K=L（日），J5/Q.0025固定')
+ s=s.replace('同Q的V10、同V的Q.0025和匹配旧V10Q.0025J5','同L的V10、同V的L29和匹配旧V10L29Q.0025J5').replace('同Q的V10、同V的Q.0025和旧V10Q.0025J5','同L的V10、同V的L29和旧V10L29Q.0025J5').replace('V10Q.0025J5','V10L29Q.0025J5').replace('V10/J5','V10L29Q.0025J5').replace('新J/V参数','新L/V参数')
+ s=s.replace('继既有波动/确认窗口后预先改查确认门槛','继既有确认门槛后预先改查主ROC记忆与波动窗口')
+ s=s.replace('上一轮报告生成器引号错误保留为历史，发生于任何reserve/实际收益计算之前。','上轮最终只读报告检查因full87标签遗漏失败，补齐真实前缀说明后仅恢复原检查；失败与恢复证据按原字节保留。本轮不重跑上轮金融或账户窗口。')
+ s=s.replace('上一轮生成器引号失败保留为历史，本轮准备期事实另见auxiliary_precalculation_failures.json。','上轮只读文字检查失败及恢复保留为历史，本轮准备期真实情况见auxiliary_precalculation_failures.json；完整30日折用duration_days字段，尾折不算完整折。')
+ return s
+def save(name,s,canonical=None):
+ ast.parse(s);p=F/(R.name+'_'+name+'.py');p.write_text(s)
+ if canonical:(R/canonical).write_bytes(p.read_bytes())
+for n in ['data_hashes','publish','shared6','postrelease','cleanup','monitor','final_integrity','seal','closure']:
+ src=(n+'_procedure_before_wording_recovery.py.txt') if n in ['seal','closure'] else (n+'_procedure.py.txt');s=adapt((P/src).read_text())
+ if n=='publish':s=s.replace('research: test stronger BTC confirmation thresholds and continue original marks','research: test BTC primary momentum and volatility windows')
+ if n=='closure':s=s.replace('2026-12-15T12:41:00.065+00:00','2026-12-15T14:42:30.218+00:00')
+ save(n,s,n+'_procedure.py.txt')
+s=adapt((P/'active_domain_admission_procedure.py.txt').read_text());a=s.index("fixtures={'synthetic_up'");b=s.index('assert len(cases)==216;negative=[]',a)
+body="""fixtures={'synthetic_up':[D(100)*D('1.005')**j for j in range(50)],'synthetic_down':[D(100)*D('.995')**j for j in range(50)],'synthetic_noisy':[D(100)*D('1.002')**j*(D('1.06') if j%2 else D('.94')) for j in range(50)]}
+fixtures.update({'synthetic_near50bp':[D(100)*D('1.01')**min(j,27)*D('1.001')**max(0,j-27) for j in range(50)],'synthetic_near90bp':[D(100)*D('1.01')**min(j,27)*D('1.0018')**max(0,j-27) for j in range(50)]})
+for L in [28,29,30]:
+ closes=[D(100) for _ in range(50)];closes[i-1-L]=D(95);closes[i-1-5]=D('99.6');fixtures['synthetic_primaryL'+str(L)]=closes
+cases=[]
+for c in native:
+ sp=rd(ROOT/c['spec']);q=sp['parameters'];audit_domain(q);assert q['lookback_days']==c['K'] and q['return_hurdle']==.03 and q['exit_buffer_fraction']==.005 and q['entry_volatility_window_days']==c['W'] and q['entry_volatility_ceiling']==.0275 and q['entry_directional_confirmation_lookback_days']==5 and q['entry_directional_confirmation_hurdle']==.0025 and q['initial_capital_usdt']==3750 and q['fixed_entry_notional_usdt']==875
+ for name,closes in fixtures.items():
+  sigma=statistics.stdev(math.log(float(closes[j])/float(closes[j-1])) for j in range(i-c['W'],i));recent=F(closes[i-1])/F(closes[i-1-5])-1;primary=F(closes[i-1])/F(closes[i-1-int(c['K'])])-1
+  for actual in [-1,0,1]:
+   desired,a=engine_extended.decide(sp,{'asset':'BTC','closes':closes},i,actual);raw=1 if primary>F('.03') else -1 if primary<F('-.03') else 1 if actual==1 and primary>F('-.005') else -1 if actual==-1 and primary<F('.005') else 0
+   assert a['raw_desired_before_entry_filter']==raw;filtered=0 if raw and raw!=actual and sigma>.0275 else raw;expected=0 if filtered and filtered!=actual and filtered*recent<=F('.0025') else filtered
+   assert F(a['confirmation_hurdle_fraction'])==F('.0025') and a['confirmation_lookback_days']==5
+   if name in ['synthetic_near50bp','synthetic_near90bp'] and actual==0:assert desired==1
+   if name.startswith('synthetic_primaryL') and actual==0:assert desired==(1 if c['K']==int(name.split('primaryL')[1]) else 0)
+   assert desired==expected and abs(a['observed_sample_logvol']-sigma)<1e-15 and a['volatility_window_days']==c['W'] and a['entry_volatility_ceiling']==.0275 and F(a['recent_confirmation_ROC_exact'])==recent
+   cases.append({'V':c['W'],'L':c['K'],'J':5,'Q':.0025,'fixture':name,'actual_direction_fixture':actual,'desired_direction':desired,'independent_primary_ROC_exact':str(primary),'engine_and_independent_domain_accepted':True,'no_real_market_or_performance_data_used':True})
+"""
+s=s[:a]+body+s[b:];save('admission',s,'active_domain_admission_procedure.py.txt')
+for n,src in [('catalog','private_helper_catalog.py.txt'),('backend_engineering','private_helper_backend_engineering.py.txt')]:save(n,adapt((P/src).read_text()),src)
+s=adapt((P/'private_helper_diagnostics.py.txt').read_text());s=s.replace('same_Q_V10','same_L_V10').replace('same_V_Q0025','same_V_L29').replace('matched_V10Q0025','matched_V10L29').replace("('same_V_L29',c['W'],.0025,","('same_V_L29',c['W'],29,").replace("('matched_V10L29',10,.0025,","('matched_V10L29',10,29,").replace("{'entry_directional_confirmation_hurdle'}","{'lookback_days'}").replace("{'entry_volatility_window_days','entry_directional_confirmation_hurdle'}","{'entry_volatility_window_days','lookback_days'}")
+s=s.replace("a['lookback_days']==b['lookback_days']==29","a['lookback_days'] in [28,29,30] and b['lookback_days'] in [28,29,30]").replace("a['entry_directional_confirmation_hurdle'] in [28,29,30] and b['entry_directional_confirmation_hurdle'] in [28,29,30]","a['entry_directional_confirmation_hurdle']==b['entry_directional_confirmation_hurdle']==.0025").replace('K=confirmation hurdle Q,J5 fixed;fixed cap.0275 primaryROC29H.03','K=primary ROC lookback L;J5/Q.0025 fixed;fixed cap.0275/H.03');save('diagnostics',s,'private_helper_diagnostics.py.txt')
+s=adapt((P/'documentation.py.txt').read_text()).replace("、Q={c['K']}（J固定5日）","、主ROC L={c['K']}日（J5/Q.0025固定）").replace('真实96及95..94..84前缀','真实96及95/full94/full93/full92/full91/full90/full89/full88/full87/full86/full85/full84前缀')
+s=s.replace("put(R/'next_research_state.json',nh)","nh['next_documentary_metadata_rebinding_contract']={'current_round':R.name,'read_before_copying_current_documentary_sources':rel(R/'documentary_and_admin_template_adoption.json'),'previous_failed_wording_review_and_recovery':rel(ROOT/'research/experiments/20261215T124100Z/readonly_wording_recovery.json'),'current_auxiliary_failure_count':rd(R/'auxiliary_precalculation_failures.json')['actual_failed_count'],'current_axes':'W=V days,K=primaryL days;J5/Q.0025 fixed','full87_true_prefix_statement_required':True,'no_bound_numerical_source_edits_or_completed_window_replays':True};put(R/'next_research_state.json',nh)",1);save('documentation',s,'documentation.py.txt')
+for n,src in [('saved_surface_review','private_helper_saved_surface_review.py.txt'),('next_round_lessons','private_helper_next_round_lessons.py.txt'),('attach_saved_surface_note','private_helper_attach_saved_surface_note.py.txt')]:save(n,adapt((P/src).read_text()),src)
+for n in ['verify_saved_window_labels.py.txt','saved_handoff_metadata_review.py.txt']:
+ s=adapt((P/n).read_text()).replace("q['lookback_days']==29","q['lookback_days']==c['K']").replace("q['entry_directional_confirmation_hurdle']==c['K']","q['entry_directional_confirmation_hurdle']==.0025").replace('K=BTC confirmation hurdle Q fraction with J5 fixed,fixed cap.0275/ROC29H.03/E.005/J5/Qvariable','K=BTC primary ROC lookback L days;J5/Q.0025/cap.0275/H.03/E.005 fixed').replace('actual saved Q/V definitions','actual saved L/V definitions');ast.parse(s);(R/n).write_text(s)
+(R/'source_and_helper_preparation.py.txt').write_bytes(Path(__file__).read_bytes())
+for p in F.glob(R.name+'_*.py'):
+ ast.parse(p.read_text())
+ if not any(q.read_bytes()==p.read_bytes() for q in R.glob('*.txt')):(R/('private_helper_'+p.stem[len(R.name)+1:]+'.py.txt')).write_bytes(p.read_bytes())
+x={'passed':True,'current_clean_admin_templates_use_previous_pre_wording_recovery_versions':True,'previous_round_actual_failure_and_recovery_remain_unchanged':str(P/'readonly_wording_recovery.json'),'current_root_final_readonly_review_unmodified_and_requires_true_full87_label':True,'current_documentary_sources_include_true_full87_prefix_statement_before_execution':True,'old_Q_axis_and_administrative_history_wording_corrected_before_current_execution':True,'all_current_funding_guards_zero_next_actual_funding_from_fresh_GET_not_fixed8h':True,'source_count_current64_next_derived_from_actual_GET':True,'active_synthetic_calls_planned':216,'no_financial_account_or_GET_executions':True};(R/'documentary_and_admin_template_adoption.json').write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');print('Prepared primaryL/V helpers,216 independent full-engine synthetic fixtures,and clean current admin gates;no financial calls',flush=True)
