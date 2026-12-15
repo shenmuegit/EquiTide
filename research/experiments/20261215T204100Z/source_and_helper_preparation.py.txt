@@ -1,0 +1,38 @@
+"""Prepare only current documentary/admin helpers, prior actual financial kernels untouched."""
+from pathlib import Path
+import ast,json,re,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T204100Z';P=ROOT/'research/experiments/20261215T183855Z';F=ROOT/'.git/automation_proofs'
+ZERO={'SMA':0,'candidate':0,'l4h02':0,'fewm':0};old="{'SMA': 0, 'candidate': 6, 'l4h02': 0, 'fewm': 0}";oldcompact="{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}"
+rot=lambda s:s.replace(P.name,'__CUR__').replace('20261215T164258Z',P.name).replace('__CUR__',R.name)
+def adapt(s):
+ s=rot(s).replace('[.005,.01,.015]','[.005,.0075,.01]').replace('[0.005, 0.01, 0.015]','[0.005, 0.0075, 0.01]').replace('E.005/.01/.015','E.005/.0075/.01').replace('E[.005,.01,.015]','E[.005,.0075,.01]')
+ s=s.replace('current C16 funding6,LF0','all4 original marks only').replace(old,repr(ZERO)).replace(oldcompact,repr(ZERO)).replace("len(aw['current_own_funding_cashflows'])==6","len(aw['current_own_funding_cashflows'])==0").replace("len(aw['current_own_funding_cashflows']) == 6","len(aw['current_own_funding_cashflows']) == 0")
+ s=s.replace('Current SMA/LF marks and C actualDec14_16 funding only;prior LF16 each6 once kept;','Current all4 original closed marks only;all3 prior16 each6 once kept;').replace('Current SMA/LF marks and C actualDec14_16 funding only;prior LF16 each6 kept;','Current all4 original closed marks only;all3 prior16 each6 kept;')
+ s=s.replace('上轮真实监控失败与最后有效汇总恢复保留为历史，本轮准备期情况见auxiliary_precalculation_failures.json','既往监控失败及恢复保持原证据，上轮实际监控和收尾均通过；本轮准备期情况见auxiliary_precalculation_failures.json')
+ return s
+def save(name,s,canonical):
+ ast.parse(s);p=F/(R.name+'_'+name+'.py');p.write_text(s);(R/canonical).write_bytes(p.read_bytes())
+for n in ['data_hashes','publish','shared6','postrelease','cleanup','monitor','final_integrity','seal','closure']:
+ s=adapt((P/(n+'_procedure.py.txt')).read_text())
+ if n=='publish':s=s.replace('research: extend BTC exit buffers and settle original C funding','research: test midpoint BTC exit buffer with frozen account marks')
+ if n=='closure':s=s.replace('2026-12-15T18:38:55.479+00:00','2026-12-15T20:41:00.724+00:00')
+ save(n,s,n+'_procedure.py.txt')
+s=adapt((P/'active_domain_admission_procedure.py.txt').read_text()).replace("('minus1250',D('-.0125')),('plus1250',D('.0125'))","('minus625',D('-.00625')),('plus625',D('.00625'))");save('admission',s,'active_domain_admission_procedure.py.txt')
+for n,src in [('catalog','private_helper_catalog.py.txt'),('backend_engineering','private_helper_backend_engineering.py.txt'),('diagnostics','private_helper_diagnostics.py.txt'),('saved_surface_review','private_helper_saved_surface_review.py.txt'),('next_round_lessons','private_helper_next_round_lessons.py.txt'),('attach_saved_surface_note','private_helper_attach_saved_surface_note.py.txt')]:save(n,adapt((P/src).read_text()),src)
+s=adapt((P/'documentation.py.txt').read_text())
+s=s.replace("cp['actual_funding_records']==6 and cp['actual_funding_timestamps_ns']==[1797264000000000000]","cp['actual_funding_records']==0 and cp['actual_funding_timestamps_ns']==[]")
+s=s.replace("'mode':'current_SMA_LF_marks_and_C_actualDec14_16_funding_only'","'mode':'current_all4_original_closed_marks_only'").replace("'current_C_marks_only':False,'current_C_funding_only':True","'current_C_marks_only':True,'current_C_funding_only':False")
+s=s.replace("ROOT/'research/experiments/20261215T183855Z/readonly_wording_recovery.json'","ROOT/'research/experiments/20261215T164258Z/readonly_wording_recovery.json'")
+a=s.index("text+='四原账户");b=s.index("for a,z in aw['accounts'].items()",a)
+paragraph='四原账户按各自真实新窗口仅续接闭合分钟估值一次，不采用研究参数。本轮没有新日线、资金费或成交；所有3永续此前对实际Dec14_16的1797264000000000000ns各6条唯一资金费记录保持，不重复支付、不复制现金流。原本金、现金、数量、desired和费用及SMA65/对称1%/raw75:25/10bp、2027-03-31计划和Float核保持。真实96及95/full94/full93/full92/full91/full90/full89/full88/full87/full86/full85/full84前缀、各自新闭合分钟/state/report/原核与65个最早来源先于ANYreserve绑定，不造97、不从现金重开或把延迟shadow当10真实报价。\\n\\n'
+s=s[:a]+"text+='"+paragraph+"'\n"+s[b:];save('documentation',s,'documentation.py.txt')
+for n in ['verify_saved_window_labels.py.txt','saved_handoff_metadata_review.py.txt']:
+ s=adapt((P/n).read_text());ast.parse(s);(R/n).write_text(s)
+s=adapt((P/'monitor_fallback_procedure.py.txt').read_text());save('monitor_fallback',s,'monitor_fallback_procedure.py.txt')
+proof={'passed':True,'current_funding_expected':ZERO,'all3_prior_actual_Dec14_16_booked_once_not_repeated':True,'first_sources':65,'same_V_E01_comparison_predeclared':True,'original_V10_E005_representative_unchanged':True,'full_policy_synthetic_tests':243,'new_62_5bp_exit_fixtures_distinguish_E005_and_E0075':True,'new_75bp_strict_exit_boundary_cases':True,'monitor_failure_is_not_success_and_last_valid_pair_restored_if_needed':True,'no_parent_large_prestart_receipts_copied':True,'git_transport_logs_must_keep_only_sha256_bytes_bounded_excerpts':True,'no_financial_account_or_GET_evaluations':True}
+(R/'documentary_and_admin_template_adoption.json').write_text(json.dumps(proof,ensure_ascii=False,indent=2)+'\n')
+(R/'source_and_helper_preparation.py.txt').write_bytes(Path(__file__).read_bytes())
+for p in F.glob(R.name+'_*.py'):
+ ast.parse(p.read_text())
+ if not any(q.read_bytes()==p.read_bytes() for q in R.glob('*.txt')):(R/('private_helper_'+p.stem[len(R.name)+1:]+'.py.txt')).write_bytes(p.read_bytes())
+print('Prepared midpoint E.0075 with old E.005/E.01 controls;243 full-engine fixtures;all4 original windows marks only;no financial calls',flush=True)

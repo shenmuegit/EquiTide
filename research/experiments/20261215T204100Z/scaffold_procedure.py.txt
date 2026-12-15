@@ -1,0 +1,52 @@
+"""Predeclare midpoint exit E.0075 with old E.005/.01 controls, V8/10/12; all original windows marks only."""
+from pathlib import Path
+from datetime import datetime, timezone
+import ast, json, hashlib
+ROOT=Path.cwd(); R=ROOT/'research/experiments/20261215T204100Z'; P=ROOT/'research/experiments/20261215T183855Z'; F=ROOT/'.git/automation_proofs'
+rd=lambda p:json.loads(p.read_text()); sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest(); rel=lambda p:str(p.relative_to(ROOT)); put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+now=lambda:datetime.now(timezone.utc).isoformat()
+rot=lambda s:s.replace(P.name,'__CUR__').replace('20261215T164258Z',P.name).replace('__CUR__',R.name)
+fixed=rd(P/'source_copy_inventory.json')['nine_monetary_modules_byte_exact']; ZERO={'SMA':0,'candidate':0,'l4h02':0,'fewm':0}
+assert rd(R/'command_receipts/bootstrap.json')['passed'] and not(R/'reserve_batches').exists()
+for p in P.glob('*.py'):
+ if p.name not in ['bootstrap.py','commands.py']:(R/p.name).write_bytes(p.read_bytes() if p.name in fixed else rot(p.read_text()).encode())
+for p in P.glob('*.json'):
+ if p.name.startswith(('prior_','current_Dec7_','current_Dec8_')) and not(R/p.name).exists():(R/p.name).write_bytes(p.read_bytes())
+for n in ['previous_same_H_both_sides_controls.json','previous_ETH_reference_controls.json','official_browser_source.json','inherited_document_source_catalog.json','inherited_admin_note_version_adoption.json']:(R/n).write_bytes((P/n).read_bytes())
+old="{'SMA': 0, 'candidate': 6, 'l4h02': 0, 'fewm': 0}"; oldcompact="{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}"
+for n in ['prepare.py','capture_LF_inputs.py','signal_units.py','collect.py']:
+ p=R/n;s=p.read_text()
+ if n in ['prepare.py','signal_units.py']:s=s.replace(old,repr(ZERO)).replace(oldcompact,repr(ZERO))
+ if n=='prepare.py':s=s.replace('Current SMA/LF closed marks;C settles actualDec14_16 at1797264000000000000ns once using own old quantity/rate/mark/cost;LF prior16 already paid,never repeat.64 earliest sources','Current all4 original closed marks only;all3 actualDec14_16 already paid once,never repeat.65 earliest sources')
+ if n=='capture_LF_inputs.py':
+  assert "cw['expected_funding_records']==6" in s and 'cft==expected_cft==[1797264000000000000]' in s
+  s=s.replace("cw['expected_funding_records']==6","cw['expected_funding_records']==0").replace('cft==expected_cft==[1797264000000000000]','cft==expected_cft==[]').replace('PASS SMA/LF own marks and C actualDec14_16 funding only;','PASS all4 own closed marks only;all3 actualDec14_16 already booked once;')
+ if n=='signal_units.py':s=s.replace("rd(R/'prebound_candidate_input_verification.json')['actual_funding_timestamps_ns']==[1797264000000000000]","rd(R/'prebound_candidate_input_verification.json')['actual_funding_timestamps_ns']==[]").replace('current SMA/LF marks and C16 funding','current all4 original marks only')
+ if n=='collect.py':
+  assert 'counts=='+old+' and len(flows)==6' in s
+  s=s.replace('counts=='+old+' and len(flows)==6','counts=='+repr(ZERO)+' and len(flows)==0',1)
+  a=s.index('ns1416=1797264000000000000;');b=s.index("put(R/'account_window_verification.json',aw);",a)
+  s=s[:a]+"""ns1416=1797264000000000000;count1416={a:{str(ns1416):fullcounts[a]['funding'].get(str(ns1416),0)} for a in fullcounts};own1416=[z for z in flows if z['actual_settlement_ns']==ns1416];assert {a:sum(v.values()) for a,v in count1416.items()}=={'candidate':6,'l4h02':6,'fewm':6} and len(own1416)==len(flows)==0;aw.update(actualDec14_16_unique_counts_by_timestamp=count1416,own_actualDec14_16_cashflows=own1416,L4_FEWM_actualDec14_16_booked_once=True,C_actualDec14_16_not_yet_booked=False,all3_perp_actualDec14_16_booked_once=True);put(R/'current_Dec14_16_funding_book_verification.json',{'passed':True,'actual_NS':ns1416,'full_chain_unique_counts':count1416,'own_current_cashflows':own1416,'each_own_old_quantity_rate_mark_cost_and_cash_delta_verified':True,'all3_prior16_each6_not_repeated_current_all4_marks_only':True,'no_rounded8h_or_copied_cashflow':True})
+"""+s[b:]
+  s=s.replace('Current SMA/LF own marks and C actualDec14_16 funding only;prior LF16 paid once kept;','Current all4 own closed marks only;all3 prior16 paid once kept;')
+ p.write_text(s)
+for n in ['signal_inventory.py','freeze_signal.py','signal_units.py','run.py','audit.py','exports.py']:
+ p=R/n;s=p.read_text().replace('[0.005, 0.01, 0.015]','[0.005, 0.0075, 0.01]').replace('[.005,.01,.015]','[.005,.0075,.01]');p.write_text(s)
+def policy(p):return ast.dump(next(n for n in ast.parse(p.read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='policy'),include_attributes=False)
+def markloop(p):
+ f=next(n for n in ast.parse(p.read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='main');return ast.dump(next(n for n in f.body if isinstance(n,ast.For) and ast.unparse(n.iter)=='batch[:2]'),include_attributes=False)
+assert policy(R/'audit.py')==policy(P/'audit.py') and markloop(R/'forward.py')==markloop(P/'forward.py')
+put(R/'SMA_original_Float_mark_source_adaptation.json',{'passed':True,'before_ANY_current_reserve':True,'original_floating_cash_units_cost_trade_NAV_loop_AST_exact':True,'actual_reference':rel(P/'forward.py'),'current_marks_only_after_original_Dec14_day_already_completed':True,'real96_exact95_and_earlier_prefixes':True})
+folder=R/'next_SMA_mark_only_templates';folder.mkdir(exist_ok=True)
+for n in ['forward.py','audit_forward.py','forward_registry.py']:(folder/(n+'.txt')).write_bytes((R/n).read_bytes())
+for a in ['candidate','l4h02','fewm']:
+ x=rd(P/(a+'_completed_fold_audit_plan.json'));x.update(round=R.name,recorded_utc=now(),planned_source_sha256=sha(R/('audit_'+a+'_30day_recovery.py')),unchanged_original_auditor_sha256=sha(R/'audit_incremental.py'));put(R/(a+'_completed_fold_audit_plan.json'),x)
+put(R/'memory_vol_isolation_comparison_plan.json',{'predeclared_before_current_outcomes':True,'same_E_control_V':10,'same_V_control_E':.005,'additional_same_V_previous_candidate_E':.01,'matched_default':[10,.005],'fixed_L':29,'fixed_J':5,'fixed_Q':.0025,'raw_weights':[1,1],'fixed_BTC_cap':.0275,'no_NAV_or_quantity_scaling':True})
+put(R/'source_copy_inventory.json',{'passed':True,'copied_python_sources':42,'nine_monetary_modules_byte_exact':{n:sha(R/n) for n in fixed},'independent_numeric_policy_AST_exact':True,'new_native_parameters_require_actual_backtests_after_reserve':True})
+put(R/'round_work_plan.json',{'recorded_utc':now(),'axes':{'BTC_ENTRY_VOL_WINDOWS':[8,10,12],'BTC_EXIT_BUFFERS':[.005,.0075,.01]},'preset':{'W':10,'K':.005},'hypothesis':'Predeclared midpoint E0.75% between actual E0.5% and E1.0% tests holding-exit stability;E1.5% prior parent underperformed E1%;no current optimum claim or account adoption.','fixed_L':29,'fixed_J':5,'fixed_Q':.0025,'fixed_cap':.0275,'ETH_M2_age48':True,'raw_weights':[1,1],'current_funding_expected':ZERO,'current_daily_expected':ZERO,'first_sources':65,'real96_reused_exact95_and_all_older':True,'active_synthetic_cases_planned':243,'no_account_or_model_execution_yet':True,'transport_stdout_retention':'Only SHA256/bytes/bounded excerpts;never duplicate full git-show registry in research evidence'})
+failure=F/(R.name+'_readonly_process_inspection_failure.json')
+put(R/'auxiliary_precalculation_failures.json',rd(failure) if failure.exists() else {'actual_failed_count':0,'facts':[],'no_financial_or_account_executions':True})
+if failure.exists():(R/'readonly_process_inspection_failure.json').write_bytes(failure.read_bytes())
+for p in R.glob('*.py'):ast.parse(p.read_text())
+assert len(list(R.glob('*.py')))==42 and all(sha(R/n)==sha(P/n)==h for n,h in fixed.items())
+(R/'scaffold_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared42 roots,V8/10/12 x exitE.005/.0075/.01;all4 original marks only;65sources;9 numeric kernels and policy unchanged',flush=True)

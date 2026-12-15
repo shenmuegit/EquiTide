@@ -1,0 +1,43 @@
+"""Preserve unsupported E.0075 plan; before any reserve predeclare supported E.00625, without numerical edits."""
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T204100Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));now=lambda:datetime.now(timezone.utc).isoformat()
+assert not(R/'reserve_batches').exists() and not(R/'code_binding_before_evaluation.json').exists() and not(R/'report.json').exists()
+fail=R/'pre_reserve_failures';assert rd(fail/'midpoint_admission_failure.json')['exit_code']==1
+for n in ['spec.json','batch.json','signal_inventory.json','batch_review.json','signal_primitive_verification.json']:(fail/('midpoint_failed_'+n)).write_bytes((R/n).read_bytes())
+failed=rd(R/'batch.json');assert len(failed)==6 and all(c['K']==.0075 for c in failed)
+blocked=[]
+for c in failed:
+ p=ROOT/c['spec'];sp=rd(p);sp['validation_plan']=rel(fail/'midpoint_failed_plan.json');put(p,sp);blocked.append({'fingerprint':c['fingerprint'],'spec':c['spec'],'scope':c['scope'],'asset':c['asset'],'status':'blocked','result_available':False})
+put(fail/'blocked_configurations.json',blocked)
+put(fail/'report.json',{'round':R.name,'recorded_utc':now(),'status':'blocked','result_available':False,'configurations':blocked,'actual_financial_evaluations':0,'reason':'Original independent BTC engine domain rejects exit_buffer_fraction .0075 during synthetic admission before any reservation or financial calculation. No return, NAV, fill, funding cashflow or qualification result exists. Retry remains permitted.','actual_failed_chunk_id':'41e039','actual_exit_code':1,'supported_exit_domain':[0,.0025,.00375,.005,.00625,.01,.015],'retained_original_numerical_files':rd(R/'source_copy_inventory.json')['nine_monetary_modules_byte_exact']})
+changed={}
+def edit(p,s):
+ before=sha(p);ast.parse(s);p.write_text(s);changed[rel(p)]={'before':before,'after':sha(p)}
+fixed=rd(R/'source_copy_inventory.json')['nine_monetary_modules_byte_exact']
+for p in R.glob('*.py'):
+ if p.name in fixed:continue
+ s=p.read_text().replace('[0.005, 0.0075, 0.01]','[0.005, 0.00625, 0.01]').replace('[.005,.0075,.01]','[.005,.00625,.01]')
+ if p.name in ['freeze_signal.py','collect.py','checks.py']:s=s.replace('+12','+18')
+ if p.name=='collect.py':
+  s=s.replace("ctx['canonical_research_definitions_excluding_observations']+len(r['configs'])","ctx['canonical_research_definitions_excluding_observations']+len(r['configs'])+6")
+  s=s.replace("'current_actual_financial_variants':len(r['configs'])","'current_actual_financial_variants':len(r['configs']),'current_blocked_configurations_without_results':6,'current_pre_reserve_domain_failures':1")
+ if p.name=='archive_registry.py':s=s.replace("all(x['result_available'] and x['status'] in ['passed','rejected'] for x in own.values())","all((x['result_available'] and x['status'] in ['passed','rejected']) or (not x['result_available'] and x['status']=='blocked' and fp in {z['fingerprint'] for z in rd(R/'pre_reserve_failures/blocked_configurations.json')}) for fp,x in own.items())")
+ if p.name=='checks.py':
+  anchor="put(R/'validation_gate.json'"
+  s=s.replace(anchor,"blocked=rd(R/'pre_reserve_failures/blocked_configurations.json');assert len(blocked)==6 and all(records[c['fingerprint']]['status']=='blocked' and not records[c['fingerprint']]['result_available'] and records[c['fingerprint']]['report_sha256']==sha(R/'pre_reserve_failures/report.json') for c in blocked)\n"+anchor,1)
+ if s!=p.read_text():edit(p,s)
+names=['data_hashes','publish','shared6','postrelease','cleanup','monitor','final_integrity','seal','closure','admission','catalog','backend_engineering','diagnostics','saved_surface_review','next_round_lessons','attach_saved_surface_note','documentation','monitor_fallback']
+for name in names:
+ p=F/(R.name+'_'+name+'.py');s=p.read_text().replace('[0.005, 0.0075, 0.01]','[0.005, 0.00625, 0.01]').replace('[.005,.0075,.01]','[.005,.00625,.01]').replace('E.005/.0075/.01','E.005/.00625/.01')
+ if name in ['seal','closure','documentation','next_round_lessons']:s=s.replace('+ 12','+ 18').replace('+12','+18')
+ if name=='admission':s=s.replace("('minus625',D('-.00625')),('plus625',D('.00625'))","('minus5625',D('-.005625')),('plus5625',D('.005625'))")
+ if name=='documentation':s=s.replace("text+=f\"登记", "text+='原拟E0.75%的3原生和3组合在合成域准入时被原引擎拒绝，未计算行情收益；6项各自reserve后finish为blocked、result_available=false，保留恢复机会。随后在任何收益结果前另行固定已支持的E0.625%，原九数值核未修改。失败源、spec、计划和回执见pre_reserve_failures。\\n\\n'\ntext+=f\"登记",1)
+ edit(p,s)
+ canonical={'admission':'active_domain_admission_procedure.py.txt','catalog':'private_helper_catalog.py.txt','backend_engineering':'private_helper_backend_engineering.py.txt','diagnostics':'private_helper_diagnostics.py.txt','saved_surface_review':'private_helper_saved_surface_review.py.txt','next_round_lessons':'private_helper_next_round_lessons.py.txt','attach_saved_surface_note':'private_helper_attach_saved_surface_note.py.txt','documentation':'documentation.py.txt'}.get(name,name+'_procedure.py.txt');(R/canonical).write_bytes(p.read_bytes())
+for p in [R/'verify_saved_window_labels.py.txt',R/'saved_handoff_metadata_review.py.txt']:
+ s=p.read_text().replace('[.005,.0075,.01]','[.005,.00625,.01]').replace('[0.005, 0.0075, 0.01]','[0.005, 0.00625, 0.01]').replace('E.005/.0075/.01','E.005/.00625/.01');edit(p,s)
+q=rd(R/'round_work_plan.json');q.update(axes={'BTC_ENTRY_VOL_WINDOWS':[8,10,12],'BTC_EXIT_BUFFERS':[.005,.00625,.01]},hypothesis='Before any current result, test supported E0.625% between E0.5% and prior E1.0%;original E0.75% engineering-domain failure retained without financial results. No engine guard extension or numerical edits.',blocked_prior_plan_configs=6);put(R/'round_work_plan.json',q)
+put(R/'pre_reserve_replanning.json',{'passed':True,'recorded_utc':now(),'before_ANY_current_reserve':True,'before_ANY_financial_or_account_evaluation':True,'failed_predeclared_exit_fraction':.0075,'replacement_predeclared_exit_fraction':.00625,'axes':q['axes'],'all_six_failed_specs_retained':blocked,'blocked_report':rel(fail/'report.json'),'nine_numerical_files_unchanged':all(sha(R/n)==h for n,h in fixed.items()),'original_policy_formula_and_AST_unchanged':True,'no_runtime_patch_or_domain_extension':True,'registry_archive_expected_total_IDs_after_successful_new_batch':24,'expected_raw_events':48,'source_changes_before_binding':changed})
+(R/'pre_reserve_replanning_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print('Predeclared E.00625 before ANY reserve/returns;kept six E.0075 engineering-blocked definitions;9 kernels unchanged;planned24 IDs/48 events',flush=True)

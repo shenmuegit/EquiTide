@@ -1,0 +1,19 @@
+"""Correct only an inherited monitor-history sentence;retain original wording and all actual financial bytes."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib,ast
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261215T204100Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');rel=lambda p:str(p.relative_to(ROOT))
+old='上轮监控checker因真实degraded状态失败，已按原SHA保留最后有效汇总，失败与恢复记录按原字节保留。本轮不重跑历史金融或账户窗口。'
+new='更早的20261215T164258Z轮监控checker因真实degraded状态失败，已按原SHA保留最后有效汇总，其失败与恢复记录保持原字节；直接上轮20261215T183855Z的监控生成、检查及收尾均已通过。本轮不重跑历史金融或账户窗口。'
+prev=ROOT/'research/experiments/20261215T183855Z';early=ROOT/'research/experiments/20261215T164258Z';assert rd(prev/'command_receipts/monitor.json')['passed'] and rd(prev/'monitor_verification.json')['passed'];assert not rd(early/'command_receipts/monitor.json')['passed']
+d=rd(F/(R.name+'.json'));assert sha(R/'report.json')==d['first_actual_financial_report_sha256'] and sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256']
+folder=R/'documentary_wording_review';folder.mkdir(exist_ok=True);assert not(folder/'verification.json').exists();before={}
+for name in ['result.md','parameter_surface_interpretation.md','saved_surface_review_verification.json','final_documentation_verification.json','saved_surface_attachment_verification.json']:
+ p=R/name;before[name]=sha(p);(folder/('before_'+name)).write_bytes(p.read_bytes())
+for p in [R/'result.md',R/'parameter_surface_interpretation.md']:
+ s=p.read_text();assert s.count(old)==1;p.write_text(s.replace(old,new,1))
+p=F/(R.name+'_saved_surface_review.py');s=p.read_text();assert s.count(old)==1;s=s.replace(old,new,1);ast.parse(s);p.write_text(s);(R/'private_helper_saved_surface_review.py.txt').write_bytes(p.read_bytes())
+v=rd(R/'saved_surface_review_verification.json');v['note_sha256']=sha(R/'parameter_surface_interpretation.md');v['inherited_monitor_wording_corrected_by_actual_receipts']=True;put(R/'saved_surface_review_verification.json',v)
+v=rd(R/'final_documentation_verification.json');v.update(Chinese_report_sha256=sha(R/'result.md'),saved_surface_interpretation_sha256=sha(R/'parameter_surface_interpretation.md'),inherited_monitor_history_only_corrected=True);put(R/'final_documentation_verification.json',v)
+v=rd(R/'saved_surface_attachment_verification.json');v.update(final_Chinese_report_sha256=sha(R/'result.md'),inherited_monitor_history_only_corrected=True,prior_actual_attachment_verification_preserved=rel(folder/'before_saved_surface_attachment_verification.json'));put(R/'saved_surface_attachment_verification.json',v)
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'human_review_finding':'Inherited monitor paragraph wrongly called earlier20261215T164258Z failure the immediately previous round.','before_sha256':before,'after_sha256':{n:sha(R/n) for n in before},'old_literal':old,'corrected_literal':new,'actual_previous_monitor_native_receipt':rel(prev/'command_receipts/monitor.json'),'actual_earlier_failure_native_receipt':rel(early/'command_receipts/monitor.json'),'financial_report_unchanged':sha(R/'report.json')==d['first_actual_financial_report_sha256'],'SMA_report_unchanged':sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256'],'new_financial_account_or_GET_evaluations':0};assert out['financial_report_unchanged'] and out['SMA_report_unchanged'];put(folder/'verification.json',out);(R/'documentary_wording_correction_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps(out,ensure_ascii=False),flush=True)
