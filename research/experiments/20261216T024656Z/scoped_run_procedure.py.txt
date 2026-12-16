@@ -1,0 +1,9 @@
+"""Record native commands for scoped recovery; preserve the original failed prepare receipt."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,subprocess,sys,os
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261216T024656Z';F=ROOT/'.git/automation_proofs';master=F/(R.name+'.json');PY='/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python'
+rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');now=lambda:datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
+for stage in sys.argv[1:]:
+ d=rd(master);assert any('FLOCK' in l and str(d['broker_pid']) in l.split() for l in Path('/proc/locks').read_text().splitlines());script={'block_perp':'block_perp','collect_scoped':'scoped_collect','checks':'scoped_checks'}[stage];argv=[PY,'-B',str(F/(R.name+'_'+script+'.py'))];receipt=R/'command_receipts'/(stage+'.json');assert not receipt.exists();a=now();z=subprocess.run(argv,cwd=ROOT,capture_output=True,text=True,env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1','OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'});log=R/'command_receipts'/(stage+'_0.log');log.write_text(z.stdout+z.stderr);entry={'command':argv,'cwd':str(ROOT),'started_utc':a,'finished_utc':now(),'exit_code':z.returncode,'log':str(log.relative_to(ROOT))};put(receipt,{'phase':stage,'commands':[entry],'passed':z.returncode==0,'replaces_unexecuted_full_account_template':True});d=rd(master);d['commands'].append({'stage':stage,**entry,'stdout':z.stdout,'stderr':z.stderr});put(master,d);print(z.stdout+z.stderr,flush=True)
+ if z.returncode:raise SystemExit(z.returncode)

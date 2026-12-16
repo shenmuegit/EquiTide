@@ -1,0 +1,13 @@
+"""Read-only recovery of post-compression verification using the scientific interpreter; no recompression or replay."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,gzip,hashlib,sys
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261216T024656Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda b:hashlib.sha256(b).hexdigest();d=rd(F/(R.name+'.json'));assert any('FLOCK' in l and str(d['broker_pid']) in l.split() for l in Path('/proc/locks').read_text().splitlines());assert rd(R/'validation_gate.json')['passed'] and rd(R/'command_receipts/checks.json')['passed'];proof=rd(R/'lightweight_archive_verification.json');assert proof['passed'];archives={z['original_path']:z for z in proof['rows']}
+for path,z in archives.items():
+ assert not (ROOT/path).exists();blob=(ROOT/z['archive']).read_bytes();assert sha(blob)==z['archive_sha256'];raw=gzip.decompress(blob);assert len(raw)==z['original_bytes'] and sha(raw)==z['original_sha256']
+sys.path.insert(0,str(R));from common import sha as source_sha
+b=rd(R/'code_binding_before_evaluation.json')
+for path,h in {**b['source_sha256'],**b['immutable_source_sha256']}.items():
+ if path in archives:assert sha(gzip.decompress((ROOT/archives[path]['archive']).read_bytes()))==h
+ else:assert source_sha(ROOT/path)==h,path
+assert source_sha(R/'report.json')==d['first_financial_report_sha256'] and source_sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256'];put(R/'validation_after_compaction.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'all42_sources_and_all_immutable_inputs_equal_originals':True,'lost_original_source_bytes':0,'research_report_sha256':source_sha(R/'report.json'),'original_SMA_report_sha256':source_sha(R/'forward_report.json'),'actual_validation_completed_before_lossless_compaction':True,'archive_verification_sha256':source_sha(R/'lightweight_archive_verification.json'),'recovery':'Scientific interpreter supplies existing numpy/polars; only saved-byte verification executed, no recompression or financial/account calls','original_failed_system_interpreter_receipt_preserved':True});(R/'compact_failed_procedure.py.txt').write_bytes((F/(R.name+'_compact.py')).read_bytes());(R/'compact_verification_recovery.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'passed':True,'saved_bytes':proof['uncompressed_original_bytes_removed']-proof['compressed_bytes_kept'],'archive_original_bytes_verified':proof['uncompressed_original_bytes_removed'],'all_bound_hashes_unchanged':True,'financial_or_account_or_GET_executions':0}),flush=True)

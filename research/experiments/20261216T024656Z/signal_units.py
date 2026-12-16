@@ -1,0 +1,8 @@
+"""Exact new/old definitions and actual own calendar/input checks;engineering only."""
+from common import *
+rd=lambda p:json.loads(p.read_text());p=rd(R/'plan.json');b=rd(R/'batch.json');w=rd(R/'account_windows.json');assert p['axes']=={'BTC_ENTRY_VOL_WINDOWS': [5, 10, 15], 'BTC_EXIT_BUFFERS': [0.005, 0.01, 0.015]} and p['representative_preset']=={'W':10,'K':.005};rows={z['fingerprint']:z for z in [*b,*p['read_only_references'].values()]}
+for c in b:
+ sp=rd(ROOT/c['spec']);q=sp['parameters'];assert reg.fingerprint(sp)==c['fingerprint']
+ if c['scope']=='native':assert c['asset']=='BTC' and q['initial_capital_usdt']==3750 and q['fixed_entry_notional_usdt']==875 and q['lookback_days']==29 and q['entry_volatility_window_days']==c['W'] and q['entry_volatility_ceiling']==.0275 and q['entry_directional_confirmation_lookback_days']==5 and q['entry_directional_confirmation_hurdle']==.0025
+ else:assert [z['weight'] for z in sp['components']]==[1,1] and q['initial_capital_usdt']==18750 and all(z['fingerprint'] in rows for z in sp['components'])
+assert rd(R/'historical_scope_exception.json')['before_any_current_reservation'] and not rd(R/'original_accounts_binding.json')['fresh_current_account_packets_available'];put(R/'signal_primitive_verification.json',{'passed':True,'recorded_utc':now(),'complete_native_parent_definitions_and_raw_weights':True,'engineering_only_no_backtest_results':True,'new_financial_or_account_executions':0,'three_perp_account_observations_blocked':True,'SMA_real97_ready':True,'historical_scope_only':True});print('PASS complete historical definitions and raw1,1; accounts blocked independently;0 evaluations')

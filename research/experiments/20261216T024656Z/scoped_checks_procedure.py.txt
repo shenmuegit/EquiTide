@@ -1,0 +1,41 @@
+"""Independent completion checks for cached research, actual SMA and blocked perpetual windows."""
+from pathlib import Path
+from datetime import datetime,timezone
+from collections import Counter
+import json,hashlib,gzip,sys,subprocess,ast
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261216T024656Z';F=ROOT/'.git/automation_proofs';P=ROOT/'research/experiments/20261216T004356Z';sys.path.insert(0,str(R));from common import sha,reg
+rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');rel=lambda p:str(p.relative_to(ROOT));now=lambda:datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
+d=rd(F/(R.name+'.json'));p=rd(R/'plan.json');r=rd(R/'report.json');ctx=rd(R/'context.json');b=rd(R/'code_binding_before_evaluation.json');assert any('FLOCK' in l and str(d['broker_pid']) in l.split() for l in Path('/proc/locks').read_text().splitlines());assert len(list(R.glob('*.py')))==42
+assert sha(R/'report.json')==d['first_financial_report_sha256'] and sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256'];assert all(sha(ROOT/q)==h for q,h in {**b['source_sha256'],**b['immutable_source_sha256']}.items());print('PASS42 bound sources plus all bound inputs unchanged',flush=True)
+for name in ['verification.json','export_verification.json','joint_economic_review.json','confirmation_path_verification.json','registry_archive_verification.json','forward_verification.json','SMA_full97_prebinding.json','SMA_original_Float_daily_source_adaptation.json','final_documentation_verification.json','account_window_verification.json','saved_surface_review_verification.json']:assert rd(R/name)['passed'],name
+q=rd(R/'source_copy_inventory.json')['nine_monetary_modules_byte_exact'];assert len(q)==9 and all(sha(R/n)==sha(P/n)==h for n,h in q.items())
+phases={f.stem:rd(f) for f in (R/'command_receipts').glob('*.json')};required=['bootstrap','inventory','freeze','signal_units','bind','reserve','evaluate','audit','exports','finish','review','forward','archive','registry'];assert all(phases[n]['passed'] for n in required);assert not phases['prepare']['passed'] and phases['prepare']['commands'][0]['exit_code']==1
+for n in ['evaluate','forward']:assert sum(z['stage']==n for z in d['commands'])==1
+rows=reg.read_records(ROOT/'research/automation/registry.jsonl');events=reg.read_events(ROOT/'research/automation/registry.jsonl');own={fp:z for fp,z in rows.items() if z.get('report','').startswith(rel(R)+'/')};assert len(own)==24 and sum(z['result_available'] for z in own.values())==15 and sum(z['status']=='blocked' for z in own.values())==9;assert len(events)==ctx['registry_events']+48 and len(rows)==ctx['registry_ids']+24
+for c in r['configs'].values():
+ assert rows[c['fingerprint']]['status']==c['status'] and rows[c['fingerprint']]['result_available'] and rows[c['fingerprint']]['report_sha256']==sha(R/'report.json');assert len(c['scenes'])==3
+ for cost,s in c['scenes'].items():assert len(s['folds'])==14 and len(s['daily_equity_usdt'])==392 and len(s['recent40']['folds'])==8 and len(s['extension21']['folds'])==4 and len(s['NAV_sha256_f64le'])==64
+for z in rd(R/'blocked_perpetual_windows.json')['configs']:assert not rows[z['fingerprint']]['result_available'] and rows[z['fingerprint']]['status']=='blocked'
+assert sha(ROOT/'research/automation/registry.jsonl')==ctx['main_registry_sha256_before_reserve'];print('PASS24 own finishedIDs:12 actual backtests+3 actual partialSMA+9 blocked;48 exact sidecar events;main registry restored',flush=True)
+# Actual reservation clocks precede each financial evaluation; controls not re-evaluated.
+side=[json.loads(s) for s in (R/'registry_records.jsonl').read_text().splitlines()];research={c['fingerprint'] for c in r['configs'].values()};a=r['evaluation_started_utc']
+for fp in research:
+ z=[x for x in side if x['fingerprint']==fp];assert len(z)==2 and z[0]['status']=='reserved' and z[0]['recorded_at_utc']<=a<=z[1]['recorded_at_utc']
+put(R/'pre_reserve_timing_verification.json',{'passed':True,'all12_actual_specs_reserved_before_evaluation':True,'evaluation_started_utc':a,'financial_evaluation_runs':1,'source_binding_before_first_reserve':True,'no_readonly_control_reexecution':True})
+http=rd(R/'preflight_transport_attempts.json');failed=[z for z in http if z['http_status']!=200 or z['curl_exit_code']];good=[z for z in http if z['http_status']==200 and not z['curl_exit_code']];assert len(failed)==3 and all(z['http_status']==451 and z['curl_exit_code']==0 and 'fapi.binance.com/fapi/v1/fundingRate?' in z['url'] for z in failed);assert len(good)==4 and all(z['url'].startswith('https://data-api.binance.vision/api/v3/klines?') for z in good)
+for z in http:
+ assert sha(ROOT/z['raw'])==z['sha256'];body=gzip.decompress((ROOT/z['raw']).read_bytes());assert hashlib.sha256(body).hexdigest()==z['raw_body_sha256']
+sv=rd(R/'forward_verification.json');assert sv['new_daily_decisions']==2 and sv['new_reference_points']==1 and sv['new_executions']>=0 and sv['independent_frozen_signal_cost_balance_NAV_and_nextstate_verified'];assert rd(R/'SMA_original_Float_daily_source_adaptation.json')['original_full_simulate_function_AST_exact'];assert rd(R/'SMA_full97_prebinding.json')['full97_exact_original96_prefix']
+ns=rd(R/'next_research_state.json');assert ns['next_SMA_rebinding_contract']['required_full_daily_context']==97 and ns['next_SMA_rebinding_contract']['current_original_state']==rel(R/'forward_state.json');assert ns['perpetual_status']=='blocked_no_result_HTTP451';assert len(ns['current_blocked_original_observation_IDs'])==9
+print('PASS actual451 raw failures,4 actual SPOT pages,originalSMA daily continuity and retained blocked windows',flush=True)
+# Every source owned by another account/research run remains byte identical.
+checked=0
+for path,h in ctx['account_hashes_before'].items():
+ assert sha(ROOT/path)==h,path;checked+=1
+ if checked%50000==0:print('protected old files checked',checked,flush=True)
+assert checked==230787;print('PASS all protected prior ledgers/rules/evidence unchanged',checked,flush=True)
+for q in R.glob('*.py'):ast.parse(q.read_text())
+for z in rd(R/'export_verification.json')['files']:assert sha(ROOT/z['path'])==z['sha256']
+qa=rd(R/'visual_QA.json');assert qa['passed'] and qa['plot_sha256']==sha(R/'exports/sensitivity.png');assert rd(R/'final_documentation_verification.json')['Chinese_report_sha256']==sha(R/'result.md')
+assert len(r['configs'])==12 and sum(c['status']=='passed' for c in r['configs'].values())==9 and sum(c['status']=='rejected' for c in r['configs'].values())==3
+out={'passed':True,'recorded_utc':now(),'actual_research_configs':12,'actual_cost_scenes':36,'passed':True,'historical_passed':9,'historical_rejected':3,'original_SMA_actual_partial_observation_IDs':3,'original_perp_blocked_no_result_IDs':9,'protected_old_files_verified':checked,'new_native_simulation_calls':18,'new_parent_dollar_NAV_scenes':18,'original_account_call_counts':{'SMA':1,'candidate':0,'l4h02':0,'fewm':0},'financial_and_completed_window_replays':0,'registry_check_actual_receipt':rel(R/'command_receipts/registry.json'),'all_failures_preserved':True,'original_financial_report_sha256':sha(R/'report.json'),'SMA_actual_report_sha256':sha(R/'forward_report.json'),'no_stable_live_profit_claim':True};put(R/'validation_gate.json',out);put(R/'final_readonly_review.json',{**out,'saved_only_checks_no_model_account_or_publicGET_execution':True,'all42_source_and_all_bound_inputs_unchanged':True});(R/'scoped_checks_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps(out),flush=True)

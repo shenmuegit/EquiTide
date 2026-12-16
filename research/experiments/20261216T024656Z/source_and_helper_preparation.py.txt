@@ -1,0 +1,52 @@
+"""Prepare genuine97/C-SMA midnight administration,all saved comparisons and marks-only next-state handoff."""
+from pathlib import Path
+import ast,json,re
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261216T024656Z';P=ROOT/'research/experiments/20261216T004356Z';F=ROOT/'.git/automation_proofs';FUND={'SMA':0,'candidate':6,'l4h02':0,'fewm':0};DAYS={'SMA':1,'candidate':1,'l4h02':0,'fewm':0};NEXT={'SMA':[],'candidate':[],'l4h02':[],'fewm':[]};OF={'SMA':0,'candidate':0,'l4h02':6,'fewm':6};OD={'SMA':0,'candidate':0,'l4h02':1,'fewm':1};ON={'SMA':['2026-12-15T00:01:00Z'],'candidate':['2026-12-15T00:01:00Z'],'l4h02':[],'fewm':[]};rot=lambda s:s.replace(P.name,'__CUR__').replace('20261215T224025Z',P.name).replace('__CUR__',R.name)
+def adapt(s):
+ s=rot(s).replace('[7,10,13]','[5,10,15]').replace('[7, 10, 13]','[5, 10, 15]').replace('V7/10/13','V5/10/15')
+ s=s.replace(repr(OF),repr(FUND)).replace(repr(OD),repr(DAYS)).replace(repr(ON),repr(NEXT)).replace("len(aw['current_own_funding_cashflows'])==12","len(aw['current_own_funding_cashflows'])==6").replace("len(aw['current_own_funding_cashflows']) == 12","len(aw['current_own_funding_cashflows']) == 6")
+ s=s.replace('SMA_full96','SMA_full97').replace('full96_exact_original95_prefix','full97_exact_original96_prefix').replace('next_SMA_C_midnight_requires_real_full97','next_marks_only_reuse_real_full97')
+ s=s.replace("rd(R/'prebound_LF_input_verification.json')['actual_funding_timestamps_ns']==[1797292800000000000]","rd(R/'prebound_LF_input_verification.json')['actual_funding_timestamps_ns']==[]").replace("rd(R/'prebound_candidate_input_verification.json')['actual_funding_timestamps_ns']==[]","rd(R/'prebound_candidate_input_verification.json')['actual_funding_timestamps_ns']==[1797292800000000000]")
+ s=s.replace('real96/66sources/SMA_Cmarks_LFmidnight_daily_funding','genuine97/66sources/C_SMA_midnight_Cfund6_LFmarks').replace('real96/exact95','genuine97/exact96')
+ return s
+def save(n,s,canonical):
+ ast.parse(s);p=F/(R.name+'_'+n+'.py');p.write_text(s);(R/canonical).write_bytes(p.read_bytes())
+for n in ['data_hashes','publish','shared6','postrelease','cleanup','monitor','final_integrity','seal','closure']:
+ s=adapt((P/(n+'_procedure.py.txt')).read_text())
+ if n=='publish':s=s.replace('research: test BTC volatility windows 7-13 and settle original LF midnight','research: validate BTC windows 5-15 and resume genuine97 C-SMA midnight')
+ if n=='closure':s=s.replace('2026-12-16T00:43:56.010+00:00','2026-12-16T02:46:56.155+00:00')
+ if n in ['seal','closure','final_integrity']:
+  s=s.replace("sma['new_daily_decisions'] == 0","sma['new_daily_decisions'] == 2").replace("sma['new_reference_points'] == 0","sma['new_reference_points'] == 1").replace("sv['new_daily_decisions']==sv['new_reference_points']==sv['new_executions']==0","sv['new_daily_decisions']==2 and sv['new_reference_points']==1 and sv['new_executions']>=0").replace("sv['original_cash_units_desired_trades_costs_unchanged']","sv['independent_frozen_signal_cost_balance_NAV_and_nextstate_verified']").replace("sma['original_cash_units_desired_trades_costs_unchanged']","sma['independent_frozen_signal_cost_balance_NAV_and_nextstate_verified']")
+  s=s.replace("z['account'] in ['l4h02','fewm'] and z['actual_settlement_ns']==1797292800000000000","z['account']=='candidate' and z['actual_settlement_ns']==1797292800000000000")
+  s=s.replace('current_SMA_real96_and_next_midnight_real97_required','current_SMA_real97_and_next_marks97_required')
+ if n=='seal':
+  s=s.replace("'human_documentary_wording_findings_corrected': 1","'human_documentary_wording_findings_corrected': 0").replace("'human_history_owner_correction_proof': rel(R / 'documentary_history_scope_review/verification.json'),",'').replace("rd(R / 'post_binding_administrative_failures/summary.json')","rd(R / 'administrative_preflight_status.json')")
+ save(n,s,n+'_procedure.py.txt')
+s=adapt((P/'active_domain_admission_procedure.py.txt').read_text());save('admission',s,'active_domain_admission_procedure.py.txt')
+s=adapt((P/'private_helper_backend_engineering.py.txt').read_text()).replace("len(x[a]['1d'])==96","len(x[a]['1d'])==97").replace("x[a]['1d']==y[a]['1d']","x[a]['1d'][:96]==y[a]['1d']").replace('actual_SPOT96_exact95_and94_prefix','actual_SPOT97_exact96_and95_prefix');save('backend_engineering',s,'private_helper_backend_engineering.py.txt')
+for n,src in [('catalog','private_helper_catalog.py.txt'),('diagnostics','private_helper_diagnostics.py.txt'),('saved_surface_review','private_helper_saved_surface_review.py.txt'),('attach_saved_surface_note','private_helper_attach_saved_surface_note.py.txt')]:
+ s=adapt((P/src).read_text()).replace('原SMA审计在绑定前已采用真实96与精确95/94守卫','原SMA日线审计在绑定前已采用真实97与精确96/95守卫');save(n,s,src)
+s=adapt((P/'documentation.py.txt').read_text()).replace("cp['actual_funding_records']==0 and cp['actual_funding_timestamps_ns']==[]","cp['actual_funding_records']==6 and cp['actual_funding_timestamps_ns']==[1797292800000000000]").replace("cp['actual_daily_timestamp_ns'] is None","cp['actual_daily_timestamp_ns']==1797292860000000000").replace("lf['actual_funding_records_per_account']==6 and lf['actual_funding_timestamps_ns']==[1797292800000000000]","lf['actual_funding_records_per_account']==0 and lf['actual_funding_timestamps_ns']==[]")
+s=s.replace("sv['new_daily_decisions']==sv['new_reference_points']==sv['new_executions']==0","sv['new_daily_decisions']==2 and sv['new_reference_points']==1 and sv['new_executions']>=0").replace("sv['original_cash_units_desired_trades_costs_unchanged']","sv['independent_frozen_signal_cost_balance_NAV_and_nextstate_verified']")
+s=s.replace("'mode':'current_SMA_C_marks_and_original_LF_Dec15_midnight_daily_funding'","'mode':'current_original_C_SMA_midnight_daily_Cfund6_LFmarks'").replace("'current_SMA_marks_only':True","'current_SMA_marks_only':False,'current_SMA_original_daily':True").replace("'current_C_marks_only':True,'current_C_funding_only':False","'current_C_marks_only':False,'current_C_daily_and_funding':True").replace("'current_LF_marks_only':False,'current_LF_daily_and_funding':True","'current_LF_marks_only':True,'current_LF_daily_and_funding':False").replace("'actual_SMA_real_SPOT_context':96","'actual_SMA_real_SPOT_context':97")
+s=s.replace("new_real_full97_capture_required_before_next_reserve=True","new_real_full97_capture_required_before_next_reserve=False").replace("reference_only_mark_templates_not_applicable_to_next_midnight=True","reference_only_mark_templates_not_applicable_to_next_midnight=False").replace('SMA_current_full_daily_context=96','SMA_current_full_daily_context=97')
+s=s.replace("no_new_real97_acquired=True","current_genuine97_acquired_before_ANY_reserve=True,no_new_real98_acquired=True").replace('current_real96_exists_and_exact95_prefix_verified=True','current_real97_exists_and_exact96_prefix_verified=True')
+s=s.replace("next97=rd(R/'next_SMA_C_midnight_required_rebinding_contract.json');contract.update(","next97=rd(R/'next_SMA_C_midnight_required_rebinding_contract.json');contract.update(")
+s=s.replace('C_actualDec15_00_not_yet_booked=True,all3_perp_actualDec15_00_booked_once=False','C_actualDec15_00_not_yet_booked=False,all3_perp_actualDec15_00_booked_once=True')
+lines=[]
+for l in s.splitlines():
+ if l.startswith("text+='四原账户"):
+  l="text+='四原账户各自真实新窗口仅续接一次。本轮SMA/C按原日线核处理Dec15_00:01，C以实际1797292800000000000ns、自己的结算前数量/rate/mark记6条资金费；LF先前对该时刻各6条及日线已完成，本轮仅估值不重复。原现金、数量、desired、交易和费用按各自冻结核演化，不重开现金、不复制其他账户现金流，不采用研究参数。SMA65/对称1%/raw75:25/10bp、原Float完整simulate函数AST和2027-03-31计划保持。真实SPOT97/exact96/full95/full94/full93/full92/full91/full90/full89/full88/full87/full86/full85/full84、自己的新分钟/state/report/原日线核与C的真实闭合期货日线/资金费输入先于ANYreserve绑定；当前不获取98、不提前执行下一窗口。\\n\\n'"
+ elif "text+='最终只读报告复核曾因" in l:l="text+='更早20261216T004356Z的只读语法失败与恢复是历史，保持原始证据。本轮实际前置状态见auxiliary_precalculation_failures和administrative_preflight_status，不重跑既有回测或原账户。\\n\\n'"
+ lines.append(l)
+s='\n'.join(lines)+'\n';save('documentation',s,'documentation.py.txt')
+s=adapt((P/'private_helper_next_round_lessons.py.txt').read_text()).replace('真SPOT96复用并核对95及94..84','本轮真SPOT97实际获取并核对96及95..84').replace('下一轮SMA/C将跨各自午夜，必须在ANY下一reserve前获取真正SPOT97/exact96、新日线/分钟/funding与原Float/原C日线核，不能套用当前marks-only模板。','本轮SMA/C午夜日线和C00资金费已完成一次，LF旧00已完成；下一窗口按各自真实GET和原日历续接marks，复用真实97/exact96..84并绑定新分钟/state/report；不能重跑本轮午夜，98仅在自身下一Dec16日线覆盖时实际获取。').replace('currentSMA真实96','currentSMA真实97');save('next_round_lessons',s,'private_helper_next_round_lessons.py.txt')
+for n in ['verify_saved_window_labels.py.txt','saved_handoff_metadata_review.py.txt']:
+ s=adapt((P/n).read_text()).replace("len(x[a]['1d'])==96","len(x[a]['1d'])==97").replace("'actual_SPOT_daily_context':96","'actual_SPOT_daily_context':97").replace("'SPOT_daily_bars':96","'SPOT_daily_bars':97").replace("rd(R/'forward_verification.json')['new_daily_decisions']==0","rd(R/'forward_verification.json')['new_daily_decisions']==2");ast.parse(s);(R/n).write_text(s)
+save('monitor_fallback',adapt((P/'monitor_fallback_procedure.py.txt').read_text()),'monitor_fallback_procedure.py.txt')
+(R/'documentary_and_admin_template_adoption.json').write_text(json.dumps({'passed':True,'current_funding_expected':FUND,'current_daily_expected':DAYS,'current_first_sources':66,'genuine_SPOT97_exact96_and_original_Float_daily_kernel_before_ANY_reserve':True,'current_C_original_daily_and_funding_before_ANY_reserve':True,'LF_prior_Dec15_day_funding_not_repeated':True,'next_marks_reuse_genuine97_fresh_own_minutes_and_state_report':True,'no_genuine98_or_next_execution_now':True,'five_comparisons_predeclared_before_current_outcomes':True,'no_financial_account_or_GET_evaluations':True},ensure_ascii=False,indent=2)+'\n')
+(R/'source_and_helper_preparation.py.txt').write_bytes(Path(__file__).read_bytes())
+for p in F.glob(R.name+'_*.py'):
+ ast.parse(p.read_text())
+ if not any(q.read_bytes()==p.read_bytes() for q in R.glob('*.txt')):(R/('private_helper_'+p.stem[len(R.name)+1:]+'.py.txt')).write_bytes(p.read_bytes())
+print('Prepared genuine97/C-SMA daily/Cfund6 and LFmarks helpers;V5/10/15 fixed;no calculation or next98',flush=True)

@@ -1,0 +1,40 @@
+"""Separate cached historical research from unavailable fresh account inputs; no model execution."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib,ast
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261216T024656Z';F=ROOT/'.git/automation_proofs';P=ROOT/'research/experiments/20261216T004356Z'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');now=lambda:datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
+assert not (R/'plan.json').exists() and not (R/'reserve_batches').exists();d=rd(F/(R.name+'.json'));assert any('FLOCK' in l and str(d['broker_pid']) in l.split() for l in Path('/proc/locks').read_text().splitlines())
+d['native_inventory_receipt']['chunk_id']='e3ee37';d['native_prepare_receipt']={'exit_code':1,'session_id':26959,'chunk_id':'63ecaa','error':'three actual HTTP451 before any reservation'};d['administrative_read_failures']=[{'chunk_id':'37b2ea','exit_code':1,'reason':'readonly diagnostic requested absent finish.py; no mutations or calculations'},{'chunk_id':'30ae21','exit_code':1,'reason':'readonly diagnostic requested absent sizing_units.py; no mutations or calculations'}];put(F/(R.name+'.json'),d)
+# Only initial read-only declarations; do not run the failed funding request again.
+text=(R/'prepare.py').read_text();lines=text.splitlines();env={'__file__':str(R/'prepare.py')};exec('\n'.join(lines[:23]),env)
+windows=env['windows'];h=env['h'];sources=env['sources'];accounts=['SMA','candidate','l4h02','fewm']
+for a in accounts:
+ windows[a].update(expected_funding_records=h['next_new_actual_funding_pending_by_own_window'][a],fresh_funding_verified_this_round=False,account_status='blocked',result_available=False)
+windows.update(recorded_utc=now(),rules='Expected original windows from immutable prior state/handoff only. HTTP451 fresh perp preflight failed. No original account calls, trades, marks or cashflow bookings this round; preserve all states and retry the same unadvanced windows.')
+put(R/'account_windows.json',windows)
+# Independent SPOT check is a different public market-data service, never a futures restriction bypass.
+getlines='\n'.join(lines[23:32]).replace("if z.returncode==0 and int(code)==200:return body,item","if z.returncode==0 and int(code)==200:return body,item\n  if int(code)==451:break")
+exec(getlines,env)
+try:
+ exec('\n'.join(lines[68:82]),env)
+ spot={'status':'verified_inputs_only','result_available':False,'real_daily_context':97,'exact96_prefix':True,'source':str((R/'sma65_prebinding_inputs.json.gz').relative_to(ROOT)),'account_executions':0}
+except Exception as exc:
+ spot={'status':'blocked','result_available':False,'error_type':type(exc).__name__,'error':str(exc),'account_executions':0,'no_missing_bars_filled_or_synthetic_quotes':True}
+put(R/'independent_SPOT_preflight_status.json',{'recorded_utc':now(),**spot})
+put(R/'historical_scope_exception.json',{'recorded_utc':now(),'reason':'Fresh futures HTTP451 blocks original account capture, while all historical model inputs through2026-11-14 are real local immutable cache and independent. User task.md explicitly requires continuing independent work after data blockers.','before_any_current_reservation':True,'all4_original_accounts_advanced':False,'all4_original_accounts_status':'blocked_no_result_keep_same_windows_and_frozen_states','fresh_account_input_prebinding_gate_not_satisfied':True,'historical_research_can_proceed_after_exact_source_hash_and_spec_binding':True,'no_economic_rule_cost_accounting_parameter_or_success_gate_relaxed':True,'HTTP451_retried_via_alternative_futures_host_or_location':False,'independent_SPOT_status':spot,'prior_all_account_binding_administrative_contract_replaced_for_historical_research_only':True})
+# Prior account files are bound to prevent writes, never claimed as fresh inputs.
+for a in ['candidate','l4h02','fewm']:
+ pt=ROOT/'research/automation'/f'{a}_forward_latest.json';sources[str(pt.relative_to(ROOT))]=sha(pt)
+for n in ['next_research_state.json','account_window_verification.json']:
+ sources[str((P/n).relative_to(ROOT))]=sha(P/n)
+put(R/'original_accounts_binding.json',{'recorded_utc':now(),'mode':'prior_states_protected_only_all_original_account_observations_blocked','sources_sha256':sources,'source_pointers_before':{a:rd(ROOT/'research/automation'/f'{a}_forward_latest.json') for a in ['candidate','l4h02','fewm']},'all4windows_predeclared_before_reserve':True,'fresh_current_account_packets_available':False,'no_financial_or_account_calculation_yet':True})
+for n in ['signal_units.py','definitions.py']:
+ (R/('deferred_full_account_'+n+'.txt')).write_bytes((R/n).read_bytes())
+s=(R/'signal_units.py').read_text();s=s[:s.index("assert {a:w[a]")]+"assert rd(R/'historical_scope_exception.json')['before_any_current_reservation'] and not rd(R/'original_accounts_binding.json')['fresh_current_account_packets_available'];put(R/'signal_primitive_verification.json',{'passed':True,'recorded_utc':now(),'complete_native_parent_definitions_and_raw_weights':True,'engineering_only_no_backtest_results':True,'new_financial_or_account_executions':0,'original_account_observations_blocked':True,'historical_scope_only':True});print('PASS complete historical definitions and raw1,1; accounts blocked independently;0 evaluations')\n";(R/'signal_units.py').write_text(s)
+s=(R/'definitions.py').read_text();s=s.replace("'bound_first_actual_source_count':rd(R/'all_actual_funding_prebinding.json')['source_count'],'SMA_actual94_and_fresh_own_minute_packet_bound_before_all_reservations':True","'prior_original_states_protected':True,'fresh_account_inputs_bound':False,'all_original_account_observations_blocked':True,'historical_scope_exception_sha256':sha(R/'historical_scope_exception.json')")
+s=s.replace("print('PASS all42 sources/spec/data/real95/current frozen accounts bound before reserve')","print('PASS all42 historical sources/spec/data and prior protected account states bound before reserve; current account inputs explicitly unavailable')")
+(R/'definitions.py').write_text(s)
+ad=F/(R.name+'_admission.py');(R/'deferred_full_account_admission.py.txt').write_bytes(ad.read_bytes());s=ad.read_text();lo=s.index("w=rd(R/'account_windows.json');");hi=s.index('\nbase=',lo);s=s[:lo]+"assert rd(R/'historical_scope_exception.json')['all4_original_accounts_status']=='blocked_no_result_keep_same_windows_and_frozen_states'\n"+s[hi:];s=s.replace('genuine97/66sources/C_SMA_midnight_Cfund6_LFmarks','historical cached scope;all original accounts blocked');ad.write_text(s)
+for p in R.glob('*.py'):ast.parse(p.read_text())
+(R/'cached_scope_setup_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'cached_scope_ready':True,'SPOT':spot,'root_sources':len(list(R.glob('*.py'))),'model_or_account_executions':0}),flush=True)
