@@ -1,0 +1,10 @@
+"""Restore verified original bytes only inside an explicitly supplied isolated reproduction checkout."""
+import argparse,gzip,hashlib,json
+from pathlib import Path
+p=argparse.ArgumentParser();p.add_argument('isolated_checkout',type=Path);args=p.parse_args();root=args.isolated_checkout.resolve();assert root!=Path('/home/desktop/Documents/Codex/EquiTide'),'Use an isolated reproduction checkout';folder=root/'research/experiments/20261216T084726Z';proof=json.loads((folder/'lightweight_archive_verification.json').read_text());assert proof['passed'];restored=[]
+for item in proof['rows']:
+ src=(root/item['archive']).resolve();dest=(root/item['original_path']).resolve();assert src.is_relative_to(root) and dest.is_relative_to(root);body=src.read_bytes();assert hashlib.sha256(body).hexdigest()==item['archive_sha256'];raw=gzip.decompress(body);assert hashlib.sha256(raw).hexdigest()==item['original_sha256']
+ if dest.exists():assert dest.read_bytes()==raw
+ else:dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(raw)
+ restored.append(item['original_path'])
+print(json.dumps({'restored_exact_original_bytes':restored,'financial_or_account_executions':0}))
