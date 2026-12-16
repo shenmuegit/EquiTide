@@ -1,0 +1,36 @@
+"""Verify published artifacts after lock release and clean only exact published helper duplicates."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,gzip,hashlib,subprocess,sys,os
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261216T225026Z';F=ROOT/'.git/automation_proofs';master=F/(R.name+'.json');rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();d=rd(master);m=rd(R/'data_manifest.json');assert d['push_status']=='success' and d['native_publication_receipt']['exit_code']==0 and d['native_shared6_receipt']['exit_code']==0 and d['native_flock_release']['exit_code']==0 and not Path('/proc/'+str(d['broker_pid'])).exists()
+for p,h in m['artifacts'].items():assert sha(ROOT/p)==h,p
+assert sha(R/'data_manifest.json')==d['manifest_sha256'];assert set(str(p.relative_to(ROOT)) for p in R.rglob('*') if p.is_file())==set(m['artifacts'])|{str((R/'data_manifest.json').relative_to(ROOT))};assert sha(R/'report.json')==d['first_financial_report_sha256'] and sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256']
+archive={x['original_path']:x for x in rd(R/'lightweight_archive_verification.json')['rows']};sys.path.insert(0,str(R));from common import sha as source_sha
+b=rd(R/'code_binding_before_evaluation.json')
+for p,h in {**b['source_sha256'],**b['immutable_source_sha256']}.items():
+ if p in archive:assert hashlib.sha256(gzip.decompress((ROOT/archive[p]['archive']).read_bytes())).hexdigest()==h
+ else:assert source_sha(ROOT/p)==h,p
+commands=[]
+def run(argv):
+ z=subprocess.run(argv,cwd=ROOT,capture_output=True,text=True,timeout=90);commands.append({'command':argv,'exit_code':z.returncode,'stdout':z.stdout,'stderr':z.stderr});put(F/(R.name+'_postrelease_commands.json'),commands);assert z.returncode==0,(argv,z.returncode);return z.stdout.strip()
+assert run(['git','branch','--show-current'])=='main';assert run(['git','for-each-ref','--format=%(refname)','refs/heads'])=='refs/heads/main';head=run(['git','rev-parse','HEAD']);run(['git','merge-base','--is-ancestor',d['commit'],head]);remote=run(['git','ls-remote','--heads','git@github.com:shenmuegit/EquiTide.git']).splitlines();assert len(remote)==1 and remote[0].split('\t')[1]=='refs/heads/main';remote_sha=remote[0].split('\t')[0]
+# A peer may advance main after release. Only own artifacts are immutable now; do not rewrite shared state.
+if remote_sha!=d['commit']:
+ run(['git','fetch','origin','main']);run(['git','merge-base','--is-ancestor',d['commit'],remote_sha])
+assert not run(['git','diff','--name-only','HEAD','--',str(R.relative_to(ROOT))]);assert not any(x.startswith(str(R.relative_to(ROOT))+'/') for x in run(['git','diff','--cached','--name-only']).splitlines());status=run(['git','status','--short']);assert '?? data/normalized' in status.splitlines();assert not any(p.name=='__pycache__' or p.suffix in ['.pyc','.tmp','.npy'] for p in R.rglob('*'))
+removed=[];sources=rd(R/'executed_or_required_procedure_sources.json')['procedures']
+for z in sources.values():
+ private=ROOT/z['private_source'];public=ROOT/z['published']
+ if private.exists():
+  assert sha(private)==sha(public)==z['sha256'];size=private.stat().st_size;private.unlink();removed.append({'path':z['private_source'],'bytes':size,'exact_published_duplicate_sha256':z['sha256']})
+# These own private administrative seeds were superseded by the published scoped procedures and can be rebuilt from helperprep plus the unchanged prior templates.
+for suffix in ['data_hashes','seal','postrelease','cleanup','closure','final_integrity','monitor_fallback','backend_engineering','catalog','saved_surface_review','attach_saved_surface_note','documentation','next_round_lessons']:
+ private=F/(R.name+'_'+suffix+'.py')
+ if private.exists():
+  h=sha(private);size=private.stat().st_size;private.unlink();removed.append({'path':str(private.relative_to(ROOT)),'bytes':size,'original_sha256':h,'rebuildable_superseded_administrative_seed':True,'required_actual_procedure_sources_and_all_financial_evidence_retained':True})
+# Old monitor backup pairs are reproducible from the verified base commit; do not retain redundant megabytes.
+for z in d['monitor_previous_valid_files']:
+ private=ROOT/z['backup']
+ if private.exists():
+  blob=subprocess.check_output(['git','show',d['base_sha']+':'+z['source']],cwd=ROOT);assert hashlib.sha256(blob).hexdigest()==sha(private)==z['sha256'];size=private.stat().st_size;private.unlink();removed.append({'path':z['backup'],'bytes':size,'exact_base_git_blob_SHA256':z['sha256']})
+proof={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'commit':d['commit'],'remote_main':remote_sha,'main_only':True,'all_published_own_files_verified':len(m['artifacts'])+1,'all42_frozen_source_and_all_bound_input_hashes_preserved':True,'lightweight_gzip_original_bytes_preserved':True,'native_financial_runs':1,'completed_window_replays':0,'cleanup_removed_files':removed,'cleanup_removed_bytes':sum(z['bytes'] for z in removed),'peer_shared_files_not_rechecked_or_mutated_after_release':True,'preexisting_normalized_path_preserved':True,'financial_account_or_publicGET_evaluations':0};put(F/(R.name+'_closure.json'),proof);d.update(status='completed_published_verified_no_financial_or_account_replay',closure=proof);put(master,d);print(json.dumps(proof,ensure_ascii=False),flush=True)

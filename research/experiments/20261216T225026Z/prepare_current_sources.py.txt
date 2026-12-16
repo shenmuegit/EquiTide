@@ -1,0 +1,16 @@
+"""Prepare predeclared wider-memory existing-bank graphs and strictly new original-account windows."""
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,hashlib
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261216T204725Z';R=ROOT/'research/experiments/20261216T225026Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+def adapt(s):return s.replace(P.name,R.name).replace('20261216T184825Z',P.name)
+for f in P.glob('*.py'):
+ if f.name=='bootstrap.py':continue
+ s=adapt(f.read_text());ast.parse(s);(R/f.name).write_text(s)
+for n in ['phase_progress.py.txt','full_admin.py.txt','review_current.py.txt','restore_lightweight_archives.py.txt']:(R/n).write_text(adapt((P/n).read_text()))
+for n in ['source_copy_inventory.json','inherited_document_source_catalog.json','SMA_original_Float_mark_source_adaptation.json']:(R/n).write_bytes((P/n).read_bytes())
+fixed=rd(R/'source_copy_inventory.json')['nine_monetary_modules_byte_exact'];assert len(fixed)==9 and all(sha(R/n)==h for n,h in fixed.items());assert len(list(R.glob('*.py')))==42
+plan=rd(P/'round_work_plan.json');plan.update(primary_axes={'BTC_ENTRY_VOL_WINDOWS':[8,10,12],'ETH_TREND_WINDOWS':[11,16,21]},novelty_only_fallback_ETH_windows=[[13,16,22],[12,16,23],[9,16,20]],predeclared_utc=datetime.now(timezone.utc).isoformat(),account_scope='Strictly new own marks-only windows;fresh funding lookup and full original packets plus normalizers required before reserve;all67 first sources already booked once in each original perpetual account;do not replay the prior recovery or any completed economic window.',prior_path_equivalences_not_independent_alpha=True);put(R/'round_work_plan.json',plan)
+s=adapt((P/'complete_perp_sources_current_authority.py.txt').read_text()).replace("P=ROOT/'research/experiments/20261216T144855Z'","P=ROOT/'research/experiments/20261216T204725Z'").replace("{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}","{'SMA':0,'candidate':0,'l4h02':0,'fewm':0}").replace('C covers08:00:00.001 funding;L4/FEWM already booked and are marks-only;all daily events0;no old settlement replay,capital reset or frozen-rule changes.','All four current windows are marks only after fresh complete funding lookup;all67 sources already booked exactly once;no repeated daily/funding events,cash reset or frozen-rule changes.').replace('C new funding6,L4/FEWM0','all current new funding0;source67 already booked in all3 accounts');ast.parse(s);(R/'complete_perp_sources_current_authority.py.txt').write_text(s)
+p=R/'capture_LF_inputs.py';s=p.read_text().replace("P=ROOT/'research/experiments/20261216T144855Z'","P=ROOT/'research/experiments/20261216T204725Z'").replace("cw['expected_funding_records']==6","cw['expected_funding_records']==0").replace('cft==expected_cft==[1797321600001000000]','cft==expected_cft==[]');ast.parse(s);p.write_text(s)
+assert rd(R/'service_availability_probe.json')['service_available'];print('Prepared42 sources;all9 monetary modules exact;wider-memory batches fixed before results;all original-account new windows need complete fresh zero-funding proof;0 finance',flush=True)

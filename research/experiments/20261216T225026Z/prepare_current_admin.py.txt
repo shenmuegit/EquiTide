@@ -1,0 +1,25 @@
+"""Adapt saved-only reconciliation to new marks-only windows and preserve the already completed prior recovery."""
+from pathlib import Path
+import ast
+P=Path('research/experiments/20261216T204725Z');R=Path('research/experiments/20261216T225026Z');F=Path('.git/automation_proofs')
+def adapt(s):return s.replace(P.name,R.name).replace('20261216T184825Z',P.name)
+s=adapt((P/'collect_full_current.py.txt').read_text()).replace("P=ROOT/'research/experiments/20261216T144855Z'","P=ROOT/'research/experiments/20261216T204725Z'").replace("counts=={'candidate':6,'l4h02':0,'fewm':0,'SMA':0} and len(flows)==6","counts=={'candidate':0,'l4h02':0,'fewm':0,'SMA':0} and len(flows)==0")
+a=s.index('resolutions=[];oldblocked=');b=s.index("h['next_SMA_single_window_utc']",a)
+s=s[:a]+"""resolutions=[];prior_recovery=rd(P/'prior_blocked_window_recovery.json');assert prior_recovery['passed'] and len(prior_recovery['rows'])==9;put(R/'prior_blocked_window_recovery.json',{'passed':True,'recovered_actual_observations':0,'rows':[],'prior_completed_recovery_authority':rel(P/'prior_blocked_window_recovery.json'),'prior_completed_recovery_authority_sha256':sha(P/'prior_blocked_window_recovery.json'),'nine_previous_metadata_only_blockers_already_recovered':True,'strictly_new_original_economic_windows_only_this_round':True,'completed_window_replays':0,'old_false_records_remain_history_not_missing_initial16':True})
+"""+s[b:]
+s=s.replace("'previous_metadata_only_blocked_windows_recovered':9","'previous_metadata_only_blocked_windows_recovered':0")
+s=s.replace("'transport_recovery':'TLS_transport_recovery.json','pre_reserve_metadata_recovery':rd(R/'pre_reserve_failures/metadata_pre_reserve_recovery.json')","'transport_recovery':rd(R/'TLS_transport_recovery.json'),'pre_reserve_administrative_read_failure':rd(R/'pre_reserve_admin_read_failure.json')")
+s=s.replace('S15/16/17天','S11/16/21天').replace('S17三组与旧S18完整三档路径相同，不能算新增独立alpha；详见complete_path_equivalences.json。','完整旧路径等价数量{eco["old_complete_path_aliases"]}，不计新增独立alpha；逐配置来源见complete_path_equivalences.json。')
+a=s.index("'原域名永续服务本轮实际HTTP200");b=s.index("']\nfor a in ['SMA'",a)+1
+para='本轮四账户只推进各自新的2小时窗口。原域名服务返回真实完整资金费、分钟、小时mark和交易规格数据，原normalizer核验后才分别reserve并执行。67份首见来源保留准确NS/rate/mark/SHA与原捕获UTC，四账户本轮新增资金费均0；上轮C补记的08:00:00.001和L4/FEWM早已计入的该笔均不重复。原9个metadata-only blocked已在上轮真实恢复，本轮只保留原记录和恢复链，不再次计算那些已完成窗口。'
+s=s[:a]+repr(para)+s[b:]
+s=s.replace('预登记前恢复材料见pre_reserve_failures和TLS_transport_recovery.json','本轮网络恢复见TLS_transport_recovery.json，只读检查语法错误见pre_reserve_admin_read_failure.json').replace('新6组合全先reserve','所有新组合均先reserve')
+ast.parse(s);(R/'collect_full_current.py.txt').write_text(s)
+s=adapt((P/'checks_full_current.py.txt').read_text());a=s.index("assert rd(R/'TLS_transport_recovery.json')");b=s.index('\n',a);s=s[:a]+"assert rd(R/'TLS_transport_recovery.json')['passed'] and not rd(R/'command_receipts/prepare.json')['passed']"+s[b:]
+s=s.replace("'signal_units_corrected'","'signal_units'").replace("{'candidate':6,'l4h02':0,'fewm':0,'SMA':0}","{'candidate':0,'l4h02':0,'fewm':0,'SMA':0}").replace("len(aw['current_own_funding_cashflows'])==6","len(aw['current_own_funding_cashflows'])==0").replace("len(rd(R/'prior_blocked_window_recovery.json')['rows'])==9","len(rd(R/'prior_blocked_window_recovery.json')['rows'])==0").replace('nine preserved metadata-only blockers linked to actual recovery;no duplicate source67 booking','prior nine-blocker recovery retained;new windows only;no duplicate source67 booking');ast.parse(s);(R/'checks_full_current.py.txt').write_text(s)
+s=adapt((P/'next_funding.py.txt').read_text());ast.parse(s);(R/'next_funding.py.txt').write_text(s)
+for k,n in {'monitor':'monitor_procedure.py.txt','compact':'compact_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','seal':'seal_procedure.py.txt','closure':'closure_procedure.py.txt'}.items():
+ s=adapt((P/n).read_text())
+ if k=='seal':s=s.replace("'signal_units_corrected'","'signal_units'").replace('original_perpetual_pending_windows_completed_once_after_service_recovery','strictly_new_original_perpetual_windows_completed_once')
+ ast.parse(s);(F/(R.name+'_'+k+'.py')).write_text(s)
+print('Prepared saved-only current marks-only reconciliation,zero current recoveries,all actual/failed evidence and native main publication;0 finance',flush=True)
