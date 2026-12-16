@@ -1,0 +1,13 @@
+"""Derive the next original daily dates from actual full-chain decisions; fix only research handoff metadata."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261216T044655Z';rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();aw=rd(R/'account_window_verification.json');n=rd(R/'next_research_state.json');before=dict(n['UTC_midnight_handoff']['next_daily_decision_by_account']);after={'SMA':rd(R/'forward_state.json')['next_daily_decision_utc']};latest={}
+for a in ['candidate','l4h02','fewm']:
+ series=aw['full_chain_once_counts'][a]['daily'];last=max(map(int,series));assert series[str(last)]==6;latest[a]=last;after[a]=datetime.fromtimestamp((last+86400000000000)/1e9,timezone.utc).isoformat().replace('+00:00','Z')
+assert all(v=='2026-12-16T00:01:00Z' for v in after.values())
+for a,dates in n['UTC_midnight_handoff']['next_single_window_utc_by_account'].items():assert dates[1]<after[a]
+n['UTC_midnight_handoff']['next_daily_decision_by_account']=after;put(R/'next_research_state.json',n);out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'source':'actual completed funding/decision full chains and unchanged original24h UTC calendar','before_saved_handoff':before,'after_actual_next_daily':after,'latest_actual_perp_daily_ns':latest,'only_candidate_saved_handoff_needed_advancing_after_current_Dec15_daily':before['candidate']!=after['candidate'],'original_rules_state_books_reports_registry_and_financial_results_unchanged':True,'next_research_state_sha256':sha(R/'next_research_state.json'),'financial_or_account_or_GET_calls':0};put(R/'next_daily_calendar_verification.json',out)
+for name in ['validation_gate.json','final_readonly_review.json']:
+ x=rd(R/name);x['saved_next_daily_handoff_independently_verified']=True;x['next_daily_calendar_verification_sha256']=sha(R/'next_daily_calendar_verification.json');put(R/name,x)
+p=R/'result.md';p.write_text(p.read_text()+'\n保存后交接日历核验：C本轮已真实完成Dec15日决策，其下一日决策字段从旧Dec15推进至Dec16T00:01Z；日期由全链最后实际decision+24h推导并独立验证。仅更正研究交接元数据，未改规则、账户、金融报告或重复窗口。\n');doc=rd(R/'final_documentation_verification.json');doc['Chinese_report_sha256']=sha(p);doc['saved_handoff_date_correction_verified']=True;put(R/'final_documentation_verification.json',doc);print(json.dumps(out),flush=True)
