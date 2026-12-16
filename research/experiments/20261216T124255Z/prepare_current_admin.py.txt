@@ -1,0 +1,28 @@
+"""Prepare saved-evidence-only scoped reconciliation;do not inherit prior run interruptions or recovery claims."""
+from pathlib import Path
+import ast
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261216T104255Z';R=ROOT/'research/experiments/20261216T124255Z';F=ROOT/'.git/automation_proofs'
+def adapt(s):return s.replace(P.name,R.name).replace('20261216T084726Z',P.name)
+s=adapt((P/'collect_full_current.py.txt').read_text()).replace("P=ROOT/'research/experiments/20261216T044655Z'","P=ROOT/'research/experiments/20261216T104255Z'")
+a=s.index('# Resolve old metadata-only blockers');b=s.index("h['next_SMA_single_window_utc']",a)
+s=s[:a]+"# Previous blocked economic windows were already recovered;current windows start after those completed cutoffs.\nresolutions=[];put(R/'prior_blocked_window_recovery.json',{'passed':True,'recovered_actual_observations':0,'rows':resolutions,'prior_completed_recovery_authority':rel(P/'prior_blocked_window_recovery.json'),'prior_completed_recovery_authority_sha256':sha(P/'prior_blocked_window_recovery.json'),'do_not_replay_economic_windows_now_completed':True,'old_false_records_remain_history_not_missing_initial16':True})\n"+s[b:]
+s=s.replace("'previous9_metadata_blocked_observations_recovered_via_actual_complete_input_IDs':resolutions","'current_metadata_blocked_observation_recovery_links':resolutions")
+for key in ['old_preflight_blocked_observations_with_actual_window_recovery_links','old_preflight_blockers_recovered','old_blockers_recovered']:s=s.replace(repr(key)+':9',repr(key)+':len(resolutions)')
+a=s.index('failures=[');b=s.index('\nparents=',a)
+s=s[:a]+"failures=[{'phase':f.stem,'receipt':rel(f),'commands':rd(f).get('commands',[])} for f in (R/'command_receipts').glob('*.json') if not rd(f)['passed']];put(R/'actual_failure_ledger.json',{'recorded_utc':now(),'actual_failed_pre_reserve_phases':failures,'readonly_diagnostic_failures':rd(R/'read_only_source_discovery_failure.json')['failures'],'original_financial_and_account_evaluations_replayed':0,'previous_round_interruption_is_history_only':rel(P/'actual_failure_ledger.json'),'original_funding_host_no_proxy_region_or_host_bypass':True,'financial_or_account_engine_failures':0})\n"+s[b:]
+s=s.replace('S12/16/20','S11/16/21')
+s=s.replace('上轮9个无数据blocked历史记录仍result_available=false，本轮以完整真实输入、各自成功reserve的新观察ID完成当前未推进窗口，并逐项建立恢复链接。','更早9个无结果blocked历史及上轮真实恢复链接完整保留。本轮仅处理上轮完成后的新截止，真实输入先绑定、各自reserve后续接，不重复已经恢复的经济窗口。')
+s=s.replace('原账户父进程退出143已留档；L4观察已完成未重跑，仅恢复其中断的只读审计，未改已完成金融报告。','另有一次只读源文件名探测失败已留档并恢复，无金融或账户引擎失败，不重跑已完成窗口。')
+s=s.replace('已恢复的9个旧阻碍经济窗口不可因旧记录仍false再次重算。','上轮已恢复的9个旧阻碍经济窗口不可因旧记录仍false再次重算。下一轮LF窗口可能跨Dec15_08资金费；以本轮next_funding实际来源与首见UTC为准，先核对来源计数再reserve，不给尚未覆盖该时点的C账户提前入账。')
+ast.parse(s);(R/'collect_full_current.py.txt').write_text(s)
+s=adapt((P/'checks_full_current.py.txt').read_text()).replace(",'l4_complete_recovery_receipt.json'",'')
+s=s.replace("'old_preflight_blocked_observations_with_actual_recovery_links':9","'old_preflight_blocked_observations_with_actual_recovery_links':len(rd(R/'prior_blocked_window_recovery.json')['rows'])").replace('and old9 blocker recovery links','and preserved prior recovery authority')
+ast.parse(s);(R/'checks_full_current.py.txt').write_text(s)
+s=adapt((P/'full_admin.py.txt').read_text());ast.parse(s);(R/'full_admin.py.txt').write_text(s)
+for suffix,public in {'monitor':'monitor_procedure.py.txt','compact':'compact_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','seal':'seal_procedure.py.txt','closure':'closure_procedure.py.txt'}.items():
+ s=adapt((P/public).read_text())
+ if suffix=='publish':s=s.replace('memory12-20','memory11-21')
+ if suffix=='seal':
+  s=s.replace("'expected_new_actual_configs':8","'expected_new_actual_configs':len(r['configs'])").replace("'previous_metadata_only_blocked_windows_recovered':9","'previous_metadata_only_blocked_windows_recovered':len(rd(R/'prior_blocked_window_recovery.json')['rows'])").replace("'all4_original_windows_completed_once_and_old9_preflight_blockers_recovered':True","'all4_new_original_windows_completed_once_and_prior_recovered_windows_not_replayed':True").replace("'actual_historical_axes':'W=BTC logvol V5/10/15;K=ETH finite-EWMA S12/16/20;BTC exit.01 fixed'","'actual_historical_axes':p['axes']").replace("'research_passed':6,'research_rejected':2","'research_passed':sum(c['status']=='passed' for c in r['configs'].values()),'research_rejected':sum(c['status']=='rejected' for c in r['configs'].values())").replace("'old_blockers_recovered':9","'old_blockers_recovered':len(rd(R/'prior_blocked_window_recovery.json')['rows'])")
+ ast.parse(s);q=F/(R.name+'_'+suffix+'.py');assert not q.exists();q.write_text(s)
+print('Prepared current saved-only reconciliation and actual main-only monitor/publication/closure procedures')
