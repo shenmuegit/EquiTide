@@ -1,0 +1,30 @@
+"""Prepare exact missing-result retries and current-account bindings;no historical return calculations."""
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,hashlib,copy
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261216T124255Z';T=ROOT/'research/experiments/20261216T024656Z';R=ROOT/'research/experiments/20261216T144855Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();now=lambda:datetime.now(timezone.utc).isoformat();d=rd(F/(R.name+'.json'));assert any('FLOCK' in l and str(d['broker_pid']) in l.split()for l in Path('/proc/locks').read_text().splitlines());assert not(R/'reserve_batches').exists()
+def adapt(s):return s.replace(P.name,R.name).replace('20261216T104255Z',P.name)
+for p in P.glob('*.py'):
+ if p.name=='bootstrap.py':continue
+ s=adapt(p.read_text());ast.parse(s);(R/p.name).write_text(s)
+for name in ['signal_inventory.py','freeze_signal.py','run.py','audit.py','exports.py']:
+ s=(T/name).read_text().replace("P=ROOT/'research/experiments/20261216T004356Z'","P=ROOT/'research/experiments/20261216T024656Z'")
+ s=s.replace('[5, 10, 15]', '[8, 10, 12]').replace('[0.005, 0.01, 0.015]', '[0.005, 0.0075, 0.01]').replace('V[5,10,15]','V[8,10,12]').replace('E[.005,.01,.015]','E[.005,.0075,.01]')
+ ast.parse(s);(R/name).write_text(s)
+# Keep the exact six blocked definitions;relocating validation_plan does not change economic fingerprints.
+p=R/'freeze_signal.py';s=p.read_text();anchor="for req in inv['native_requests']:";assert s.count(anchor)==1
+helper="blocked=rd(R/'no_result_recovery_candidates.json')['rows'];assert len(blocked)==6 and all(not z.get('result_available',False) and z['status'] in ['blocked','abandoned'] for z in blocked)\ndef restore_original_spec(kind,w,k,proposed):\n if k!=.0075:return proposed\n match=[z for z in blocked if z['spec']['kind']==kind and z['spec']['parameters'].get('entry_volatility_window_days' if kind=='strategy' else 'BTC_entry_volatility_window_days')==w];assert len(match)==1;old=match[0];sp=copy.deepcopy(old['spec']);sp['validation_plan']=rel(R/'plan.json');assert reg.fingerprint(sp)==old['fingerprint'];return sp\n"
+s=s.replace(anchor,helper+anchor)
+a="path=R/'specs'/(name+'.json');put(path,sp);fp=reg.fingerprint(sp);";assert s.count(a)==2
+s=s.replace(a,"sp=restore_original_spec('strategy' if sp['kind']=='strategy' else 'combination',w,k,sp);"+a)
+s=s.replace("put(R/'registry_archive_plan.json'","put(R/'restored_six_blocked_spec_verification.json',{'passed':True,'fingerprints':[z['fingerprint'] for z in batch],'original_blocked_fingerprints':[z['fingerprint'] for z in blocked],'all_exact_original_fingerprints_restored':set(z['fingerprint'] for z in batch)==set(z['fingerprint'] for z in blocked),'validation_plan_relocated_only_top_level_metadata':True,'original_economic_parameters_and_original_provenance_fields_preserved':True,'financial_calls':0});assert set(z['fingerprint'] for z in batch)==set(z['fingerprint'] for z in blocked)\nput(R/'registry_archive_plan.json'")
+ast.parse(s);p.write_text(s)
+assert len(list(R.glob('*.py')))==42
+for name in ['inherited_document_source_catalog.json','source_copy_inventory.json']:(R/name).write_bytes((P/name).read_bytes())
+fixed=rd(P/'source_copy_inventory.json')['nine_monetary_modules_byte_exact'];eight={n:h for n,h in fixed.items() if n!='engine_extended.py'};assert len(eight)==8 and all(sha(R/n)==h for n,h in eight.items());put(R/'source_copy_inventory.json',{'passed':True,'copied_python_sources':42,'eight_numerical_modules_byte_exact':eight,'original_engine_extended_sha256':sha(R/'engine_extended.py'),'engine_domain_admission_change_must_be_proven_AST_only_before_reserve':True})
+for name in ['complete_perp_sources.py.txt','full_admin.py.txt','next_funding.py.txt','run_original_phase_once.py.txt','restore_lightweight_archives.py.txt']:(R/name).write_text(adapt((P/name).read_text()))
+# Predeclare this recovery without seeing any actual missing-result outcome.
+plan={'direction':'Recover exact six BTC E0.75% definitions;two-axis BTC V/E neighborhood with fixed ETH S16','axes':{'BTC_ENTRY_VOL_WINDOWS':[8,10,12],'BTC_EXIT_BUFFERS':[.005,.0075,.01]},'preset_before_results':{'W':10,'K':.005},'weights':[1,1],'weight_semantics':'Actual3750/15000 dollar banks,20:80 capital;targets875/3500,total4375/18750=23.3333%;never normalize,scale NAV or transfer/rebalance/net/crossmargin','old_false_results_to_restore':6,'initial16_priority_pending_context_read':True,'predeclared_utc':now(),'time_boundaries':rd(P/'round_work_plan.json')['time_boundaries'],'validation_and_failure_criteria':rd(P/'round_work_plan.json')['validation_and_failure_criteria'],'account_scope':'New own closed-minute windows;L4/FEWM cover actual08:00:00.001 funding,C does not;actual lookups and earliest provenance bound before reserve','predeclared_saved_comparisons':['preset_V10_E005','same_V_E005','same_E_V10'],'complete_prior_NAV_catalog_scope':rd(P/'round_work_plan.json')['complete_prior_NAV_catalog_scope']};put(R/'round_work_plan.json',plan)
+assert ast.dump(next(n for n in ast.parse((R/'audit.py').read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='policy'),include_attributes=False)==ast.dump(next(n for n in ast.parse((P/'audit.py').read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='policy'),include_attributes=False)
+assert (R/'forward.py').read_bytes()==(P/'forward.py').read_bytes();put(R/'SMA_original_Float_mark_source_adaptation.json',{'passed':True,'all_actual_Float_money_loops_AST_exact':True,'whole_source_byte_exact':True,'previous_source':str((P/'forward.py').relative_to(ROOT)),'previous_sha256':sha(P/'forward.py'),'current_sha256':sha(R/'forward.py'),'no_account_or_signal_calls':True})
+print('Prepared recovery grid and exact old specs;8 numerical modules and independent policy unchanged;no return calculations',flush=True)

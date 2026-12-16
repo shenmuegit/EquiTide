@@ -1,0 +1,19 @@
+"""Saved-only regression for cross-round source-copy path duplication;preserve original first-capture identity."""
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,hashlib,copy
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261216T144855Z';P=ROOT/'research/experiments/20261216T124255Z';rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();original=rd(P/'next_research_state.json')['UTC_midnight_handoff']['next_window_known_actual_funding_sources'];proofs=[rd(ROOT/z['path'])for z in rd(R/'all_actual_funding_prebinding.json')['sources']];key=lambda fields:tuple(sorted({int(x['fundingTime'])*1000000 for xs in fields.values()for x in xs}));old_by_ns={key(z['actual_public_fields']):z for z in original};all_by_ns={key(z['actual_public_fields']):z for z in proofs};assert len(original)==len(old_by_ns)==66 and len(proofs)==len(all_by_ns)==67;path_count=len({z['path']for z in original}|{z['source']for z in proofs});assert path_count>67
+for k,z in old_by_ns.items():assert z['actual_public_fields']==all_by_ns[k]['actual_public_fields'] and z['original_capture_utc']==all_by_ns[k]['first_capture_utc']
+put(R/'source_identity_dedup_regression.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'failed_original_collection_receipt':'command_receipts/collect_current.json','old_path_identity_count':path_count,'correct_settlement_identity_count':len(all_by_ns),'old_exact_field_and_first_capture_identity_pairs':len(old_by_ns),'new_actual_settlement_ns':1797321600001000000,'all_original_fields_and_first_capture_UTC_preserved':True,'original_financial_report_sha256':sha(R/'report.json'),'original_SMA_report_sha256':sha(R/'forward_report.json'),'new_financial_or_account_calls':0})
+p=R/'collect_full_current.py.txt';s=p.read_text();a=s.index("known=h['next_window_known_actual_funding_sources'];");b=s.index('for entry in known:',a);replacement="""known=h['next_window_known_actual_funding_sources'];identity=lambda fields:tuple(sorted({int(x['fundingTime'])*1000000 for xs in fields.values()for x in xs}));known_by_ns={identity(z['actual_public_fields']):z for z in known};assert len(known_by_ns)==len(known)==66
+for proof in firsts.values():
+ k=identity(proof['actual_public_fields'])
+ if k in known_by_ns:
+  previous=known_by_ns[k];assert previous['actual_public_fields']==proof['actual_public_fields'] and previous['original_capture_utc']==proof['first_capture_utc']
+ else:
+  doc=rd(ROOT/proof['source']);entry={'path':proof['source'],'sha256':proof['sha256'],'original_capture_utc':doc['recorded_utc'],'actual_public_fields':proof['actual_public_fields'],'current_own_booked_counts':{}};known.append(entry);known_by_ns[k]=entry
+""";s=s[:a]+replacement+s[b:];ast.parse(s);dest=R/'collect_full_current_retry.py.txt';assert not dest.exists();dest.write_text(s)
+p=R/'full_admin.py.txt';s=p.read_text().replace("'collect_current':'collect_full_current.py.txt'","'collect_current':'collect_full_current.py.txt','collect_resume':'collect_full_current_retry.py.txt'");ast.parse(s);p.write_text(s)
+for p in [R/'checks_full_current.py.txt',ROOT/'.git/automation_proofs'/f'{R.name}_seal.py']:
+ s=p.read_text();old="'registry','collect_current','next_funding'";assert s.count(old)==1;s=s.replace(old,"'registry','collect_resume','next_funding'");ast.parse(s);p.write_text(s)
+print('PASS reproduced path count'+str(path_count)+' vs67 exact source identities;66 old field/capture pairs preserved;original failed source/receipts untouched',flush=True)

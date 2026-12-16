@@ -1,0 +1,22 @@
+"""Admit only E=.0075 after recording the original synthetic rejection;prove every arithmetic AST unchanged."""
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,hashlib,importlib,sys
+import numpy as np
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261216T144855Z';sys.path.insert(0,str(R));from common import module
+rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();old=module(R/'engine_extended.py','old_pre_admission_engine');sp=next(z['spec'] for z in rd(R/'no_result_recovery_candidates.json')['rows'] if z['spec']['kind']=='strategy');m={'asset':'BTC','closes':np.full(100,100.)};red=False
+try:old.base_decide(sp,m,60,1)
+except AssertionError:red=True
+assert red;put(R/'exit0075_admission_red.json',{'passed':True,'original_rejection_observed':True,'engine_source_sha256':sha(R/'engine_extended.py'),'fixture':'Synthetic constant completed prices;no actual market/backtest/account calls','actual_backtests':0});before=(R/'engine_extended.py').read_text();(R/'engine_extended_before_admission.py.txt').write_text(before);needle="p['exit_buffer_fraction'] in [0.,.0025,.00375,.005,.00625,.01,.015]";assert before.count(needle)==1;after=before.replace(needle,"p['exit_buffer_fraction'] in [0.,.0025,.00375,.005,.00625,.0075,.01,.015]");a,b=ast.parse(before),ast.parse(after);count=0
+for n in ast.walk(b):
+ if isinstance(n,ast.Compare) and isinstance(n.left,ast.Subscript) and isinstance(n.left.slice,ast.Constant) and n.left.slice.value=='exit_buffer_fraction' and len(n.comparators)==1 and isinstance(n.comparators[0],ast.List):
+  xs=n.comparators[0].elts;hits=[x for x in xs if isinstance(x,ast.Constant) and x.value==.0075]
+  if hits:assert len(hits)==1;xs.remove(hits[0]);count+=1
+assert count==1 and ast.dump(a,include_attributes=False)==ast.dump(b,include_attributes=False);(R/'engine_extended.py').write_text(after);new=module(R/'engine_extended.py','admitted_exit0075_engine');cases=[]
+for price in [99.2499,99.25,99.2501,100.7499,100.75,100.7501]:
+ for state in [-1,0,1]:
+  mm={'asset':'BTC','closes':np.full(100,100.)};mm['closes'][59]=price;wanted,_=new.base_decide(sp,mm,60,state);expected=1 if state==1 and price>99.25 else -1 if state==-1 and price<100.75 else 0;assert wanted==expected,(price,state,wanted,expected);cases.append({'price':price,'previous_direction':state,'actual':wanted,'independent_strict_exit_expected':expected})
+for e in [0,.0025,.00375,.005,.00625,.01,.015]:
+ ss=json.loads(json.dumps(sp));ss['parameters']['exit_buffer_fraction']=e
+ for state in [-1,0,1]:assert old.base_decide(ss,m,60,state)==new.base_decide(ss,m,60,state)
+put(R/'exit0075_admission_green.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'only_added_guard_literal':.0075,'whole_other_AST_exactly_unchanged':True,'unchanged_old_domain_cases':21,'new_strict_exit_boundary_cases':cases,'before_sha256':hashlib.sha256(before.encode()).hexdigest(),'after_sha256':sha(R/'engine_extended.py'),'actual_market_backtest_or_account_calls':0});print('PASS red original rejection,18 strict synthetic exit cases,21 unchanged old-domain cases;only one allowed-value literal added',flush=True)
