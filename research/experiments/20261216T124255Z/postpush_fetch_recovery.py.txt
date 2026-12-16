@@ -1,0 +1,35 @@
+"""Verify the already pushed result,retain actual timeout evidence,and fast-forward one metadata-only follow-up."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib,subprocess,os
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261216T124255Z';F=ROOT/'.git/automation_proofs';master=F/(R.name+'.json');rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));now=lambda:datetime.now(timezone.utc).isoformat();d=rd(master);old=d['commit'];commands=[];env={**os.environ,'GIT_SSH_COMMAND':'ssh -o BatchMode=yes -o ConnectTimeout=15'}
+assert d['push_status']=='success' and d['native_initial_publication_failure']['exit_code']==1 and any('FLOCK' in l and str(d['broker_pid']) in l.split()for l in Path('/proc/locks').read_text().splitlines())
+def run(args,network=False):
+ for attempt in range(1,(4 if network else 2)):
+  a=now();print('Actual post-push verification '+args[1]+' attempt'+str(attempt),flush=True)
+  try:
+   z=subprocess.run(args,cwd=ROOT,env=env,capture_output=True,text=True,timeout=35 if network else 90);code,out,err=z.returncode,z.stdout,z.stderr
+  except subprocess.TimeoutExpired as e:
+   code=124;out=e.stdout or '';err=e.stderr or '';out=out.decode(errors='replace') if isinstance(out,bytes) else out;err=err.decode(errors='replace') if isinstance(err,bytes) else err
+  row={'command':args,'cwd':str(ROOT),'attempt':attempt,'started_utc':a,'finished_utc':now(),'exit_code':code,'stdout':out,'stderr':err};commands.append(row);d['postpush_commands']=commands;put(master,d)
+  if code==0:return out.strip()
+ raise RuntimeError((args,code,err))
+assert run(['git','branch','--show-current'])=='main';assert run(['git','rev-parse','HEAD'])==old
+run(['git','fetch','--no-tags','git@github.com:shenmuegit/EquiTide.git','refs/heads/main:refs/remotes/origin/main'],True)
+assert run(['git','rev-parse','origin/main'])==old;assert run(['git','ls-remote','--heads','git@github.com:shenmuegit/EquiTide.git'],True)==old+'\trefs/heads/main';m=rd(R/'data_manifest.json');old_manifest=sha(R/'data_manifest.json')
+for p,h in m['artifacts'].items():assert sha(ROOT/p)==h,p
+assert sha(R/'report.json')==d['first_financial_report_sha256'] and sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256'];assert not run(['git','diff','--cached','--name-only'])
+proof={'recorded_utc':now(),'actual_initial_native_publication_failure':d['native_initial_publication_failure'],'initial_successful_push_commands':[x for x in d['publish_commands'] if x['requested_command'][:2]==['git','push']],'initial_commit':old,'research_and_account_results_already_pushed':True,'failed_initial_source':{'path':rel(R/'publish_procedure.py.txt'),'sha256':sha(R/'publish_procedure.py.txt')},'no_financial_or_account_replays':True};assert all(x['exit_code']==0 for x in proof['initial_successful_push_commands']);put(R/'postpush_fetch_timeout.json',proof)
+put(R/'postpush_transport_recovery.json',{'passed':True,'recorded_utc':now(),'scope':'Actual successful recovery fetch and remote-main confirmation after initial push;follow-up publication is next,not preclaimed','initial_commit':old,'original_manifest_sha256':old_manifest,'original_own_artifacts_checked':len(m['artifacts'])+1,'actual_commands':commands,'original_report_sha256':sha(R/'report.json'),'original_SMA_report_sha256':sha(R/'forward_report.json'),'financial_account_or_quote_evaluations':0})
+ledger=rd(R/'actual_failure_ledger.json');ledger['post_initial_push_fetch_timeout']={'failure_evidence':rel(R/'postpush_fetch_timeout.json'),'recovery_evidence':rel(R/'postpush_transport_recovery.json'),'initial_push_successful':True,'financial_or_account_replays':0};put(R/'actual_failure_ledger.json',ledger)
+notes=rd(R/'runtime_note.json');notes['post_initial_push_fetch_timeout']=ledger['post_initial_push_fetch_timeout'];put(R/'runtime_note.json',notes)
+public=R/'postpush_fetch_recovery.py.txt';private=F/(R.name+'_postpush_fetch_recovery.py');assert sha(public)==sha(private);sources=rd(R/'executed_or_required_procedure_sources.json');sources['procedures']['postpush_fetch_recovery']={'private_source':rel(private),'published':rel(public),'sha256':sha(public)};sources['initial_publish_source_preserved_exactly_after_actual_timeout']=True;put(R/'executed_or_required_procedure_sources.json',sources)
+m['artifacts']={rel(p):sha(p) for p in sorted(R.rglob('*')) if p.is_file() and p.name!='data_manifest.json'};m['sealed_utc']=now();m['metadata_only_followup_for_actual_post_initial_push_transport_failure']={'initial_commit':old,'initial_manifest_sha256':old_manifest,'research_and_account_report_bytes_unchanged':True};put(R/'data_manifest.json',m);d['initial_research_commit']=old;d['initial_published_tree']=d.get('published_tree',d['precommit_tree']);d['manifest_sha256']=sha(R/'data_manifest.json');put(master,d)
+run(['git','add','--',rel(R)]);staged=run(['git','diff','--cached','--name-only']).splitlines();assert staged and all(x.startswith(rel(R)+'/') for x in staged);run(['git','-c','core.whitespace=blank-at-eol,space-before-tab,cr-at-eol','diff','--cached','--check']);tree=run(['git','write-tree']);run(['git','commit','-m','research: retain post-push fetch timeout and recovery']);commit=run(['git','rev-parse','HEAD']);d['commit']=commit;d['precommit_tree']=tree;d['staged_files_followup']=staged;put(master,d)
+run(['git','-c','remote.origin.url=git@github.com:shenmuegit/EquiTide.git','push','origin','HEAD:main'],True);assert run(['git','ls-remote','--heads','git@github.com:shenmuegit/EquiTide.git'],True)==commit+'\trefs/heads/main'
+if run(['git','rev-parse','origin/main'])!=commit:run(['git','fetch','--no-tags','git@github.com:shenmuegit/EquiTide.git','refs/heads/main:refs/remotes/origin/main'],True)
+assert run(['git','rev-parse','HEAD','origin/main']).splitlines()==[commit,commit];assert run(['git','rev-parse','HEAD^{tree}','origin/main^{tree}']).splitlines()==[tree,tree]
+for p,h in {**m['artifacts'],rel(R/'data_manifest.json'):d['manifest_sha256']}.items():
+ blob=subprocess.check_output(['git','show','origin/main:'+p],cwd=ROOT);assert hashlib.sha256(blob).hexdigest()==h,p
+assert sha(R/'report.json')==d['first_financial_report_sha256'] and sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256'];assert not run(['git','diff','--name-only','HEAD','--',rel(R)])
+d.update(status='published_verified_lock_held',push_status='success',push_confirmed_utc=now(),publication_verified_utc=now(),remote_main_verified=commit,published_tree=tree,published_own_artifacts_verified=len(m['artifacts'])+1,post_initial_timeout_recovery_successful=True);put(master,d);print(json.dumps({'published':True,'initial_research_commit':old,'final_commit':commit,'tree':tree,'own_artifacts':len(m['artifacts'])+1,'actual_initial_timeout_preserved_and_pushed':True,'main_only':True,'financial_or_account_replays':0}),flush=True)
