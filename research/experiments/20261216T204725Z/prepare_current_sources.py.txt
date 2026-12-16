@@ -1,0 +1,20 @@
+"""Reuse exact numerical kernels;predeclare new graphs and prepare complete recovered original-host inputs."""
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,hashlib
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261216T184825Z';R=ROOT/'research/experiments/20261216T204725Z';A=ROOT/'research/experiments/20261216T144855Z';T=ROOT/'research/experiments/20261216T165226Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+def adapt(s):return s.replace(P.name,R.name).replace(T.name,P.name)
+for f in P.glob('*.py'):
+ if f.name=='bootstrap.py':continue
+ s=adapt(f.read_text());ast.parse(s);(R/f.name).write_text(s)
+for n in ['phase_progress.py.txt','full_admin.py.txt','review_current.py.txt','restore_lightweight_archives.py.txt']:(R/n).write_text(adapt((P/n).read_text()))
+for n in ['source_copy_inventory.json','inherited_document_source_catalog.json','SMA_original_Float_mark_source_adaptation.json']:(R/n).write_bytes((P/n).read_bytes())
+fixed=rd(R/'source_copy_inventory.json')['nine_monetary_modules_byte_exact'];assert len(fixed)==9 and all(sha(R/n)==h for n,h in fixed.items());assert len(list(R.glob('*.py')))==42
+plan=rd(P/'round_work_plan.json');plan.update(primary_axes={'BTC_ENTRY_VOL_WINDOWS':[8,10,12],'ETH_TREND_WINDOWS':[15,16,17]},novelty_only_fallback_ETH_windows=[[13,16,17],[12,16,22]],predeclared_utc=datetime.now(timezone.utc).isoformat(),account_scope='Recovered original host with actual200 probe;complete fresh market/funding packets and own original normalizers required before reserve;C pending08:00:00.001 must be booked once while L4/FEWM already booked it.')
+put(R/'round_work_plan.json',plan)
+s=(A/'prepare.py').read_text().replace('20261216T124255Z',P.name).replace(A.name,R.name).replace("'--tls-max','1.2',",'');ast.parse(s);(R/'prepare.py').write_text(s)
+s=(T/'complete_perp_sources_current_authority.py.txt').read_text().replace(T.name,R.name);ast.parse(s);(R/'complete_perp_sources_current_authority.py.txt').write_text(s)
+p=R/'capture_LF_inputs.py';s=p.read_text().replace("P=ROOT/'research/experiments/20261216T184825Z'","P=ROOT/'research/experiments/20261216T144855Z'");ast.parse(s);p.write_text(s)
+p=R/'definitions.py';s=p.read_text().replace("rd(R/'perpetual_metadata_restriction.json')['all_three_original_states_and_latest_pointers_preserved']","rd(R/'prebound_LF_input_verification.json')['passed'] and rd(R/'prebound_candidate_input_verification.json')['passed']").replace("'All historical actual bank inputs and fresh SPOT window bound;perpetual observations blocked without market packets'","'All historical bank inputs and complete freshly captured original SPOT/perpetual packets bound before reserves'").replace("'all_perpetual_accounts_have_current_results':False","'all_original_perpetual_inputs_prevalidated':True").replace('and all original prior states bound;perpetual current windows blocked','and all original prior states and fresh packets bound');ast.parse(s);p.write_text(s)
+p=R/'freeze_signal.py';s=p.read_text().replace("'own_finished_IDs':len(batch)+3,'own_raw_reserve_finish_events':2*(len(batch)+3)","'own_finished_IDs':len(batch)+12,'own_raw_reserve_finish_events':2*(len(batch)+12)").replace('3 actual SMA snapshot IDs and9 original perpetual observations/recoverable blocked retries','3 actual SMA and9 actual original derivative snapshot IDs;retain prior metadata-only blocked records with recovery links');ast.parse(s);p.write_text(s)
+assert rd(R/'service_availability_probe.json')['service_available'];print('Prepared42 sources;9 numerical kernels byte-identical;two-axis graph batches and complete real recovered-service input requirements;0 calculations',flush=True)
