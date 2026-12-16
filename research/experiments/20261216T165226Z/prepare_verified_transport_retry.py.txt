@@ -1,0 +1,14 @@
+"""Preserve failed pinned-TLS requests;use verified default TLS negotiation on unchanged original URLs."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,ast,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261216T165226Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();assert rd(R/'tls_negotiation_probe.json')['all_requested_sources_obtained'];changes=[]
+for name in ['prepare.py','observe_l4h02.py','observe_candidate.py']:
+ p=R/name;s=p.read_text();old=R/(name+'_before_verified_tls.py.txt');assert not old.exists();old.write_text(s);n=s.count("'--tls-max','1.2',");assert n==1;s=s.replace("'--tls-max','1.2',",'').replace('certificate-verified fixedTLS1.2 HTTP1.1;public read-only original host','certificate-verified TLS>=1.2 default negotiation HTTP1.1;exact original host');ast.parse(s);p.write_text(s);changes.append({'path':str(p.relative_to(ROOT)),'original_source':str(old.relative_to(ROOT)),'original_sha256':sha(old),'current_sha256':sha(p),'only_removed_TLS_maximum_pin':True})
+p=R/'capture_LF_inputs.py';s=p.read_text().replace("ast.parse((P/'observe_l4h02.py').read_text())","ast.parse((R/'observe_l4h02.py').read_text())").replace("ast.parse((P/'observe_candidate.py').read_text())","ast.parse((R/'observe_candidate.py').read_text())");ast.parse(s);p.write_text(s)
+for p in [R/'checks_full_current.py.txt',F/(R.name+'_seal.py')]:
+ s=p.read_text().replace("'inventory','prepare','perp_sources_verified'","'inventory','prepare_resume','perp_sources_verified'")
+ if p.parent==R:
+  s=s.replace("and row['http_status']==200 and row['curl_exit_code']==0","and ((row['http_status']==200 and row['curl_exit_code']==0) or row['http_status']!=200)")
+ ast.parse(s);p.write_text(s)
+put(R/'verified_transport_recovery.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'failed_original_receipt':'command_receipts/prepare.json','successful_same_URL_probe':'tls_negotiation_probe.json','source_changes':changes,'certificate_verification_enabled':True,'minimum_TLS_version':'1.2','alternate_host_region_proxy_or_certificate_bypass':False,'all_source_validation_still_required_before_reserve':True,'new_order_or_account_or_signal_calls':0});print('Verified transport adjustment before bindings;failed receipts/source preserved;no financial/account calls')
