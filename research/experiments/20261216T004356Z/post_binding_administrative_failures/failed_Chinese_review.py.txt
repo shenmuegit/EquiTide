@@ -1,0 +1,8 @@
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib,ast
+R=Path('research/experiments/20261216T004356Z');F=Path('.git/automation_proofs');rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();t=(R/'result.md').read_text();r=rd(R/'report.json');d=rd(F/(R.name+'.json'))
+assert all(c['name'] in t for c in r['configs'].values()) and all(x in t for x in ['V7/10/13','E.005/.01/.015','23.3333%','22ID/44','历史通过10、拒绝0','有效新增路径4','旧完整三档路径匹配6项','1797292800000000000ns','更早20261215T204100Z的六项E0.75%','未触碰最终测试集','full87'])
+assert '上轮20261215T224025Z的六项E0.75%' not in t;assert rd(R/'documentary_history_scope_review/verification.json')['passed'];assert sha(R/'report.json')==d['first_actual_financial_report_sha256'] and sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256']
+n=rd(R/'next_research_state.json');c=n['next_SMA_rebinding_contract'];assert c['required_full_daily_context']==97 and c['new_real_full97_capture_required_before_next_reserve'] and c['next_SMA_C_daily_and_original_kernel_rebinding_required'] and c['reference_only_mark_templates_not_applicable_to_next_midnight'];assert rd(R/'next_SMA_C_midnight_required_rebinding_contract.json')['current_real97_acquired'] is False
++q=None
