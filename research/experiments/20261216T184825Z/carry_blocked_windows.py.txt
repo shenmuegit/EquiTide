@@ -1,0 +1,10 @@
+"""Carry already registered no-result windows without another reserve/finish or any account request."""
+from pathlib import Path
+from datetime import datetime,timezone
+import sys,json,hashlib,copy
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261216T165226Z';R=ROOT/'research/experiments/20261216T184825Z';sys.path.insert(0,str(ROOT/'research/automation'));import registry as reg
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');old=rd(P/'blocked_perpetual_windows.json');rs=reg.read_records(ROOT/'research/automation/registry.jsonl');assert len(old['configs'])==9 and not rd(R/'service_availability_probe.json')['service_available']
+for z in old['configs']:assert rs[z['fingerprint']]['status']=='blocked' and not rs[z['fingerprint']]['result_available']
+for a,z in old['original_pointers_and_states_before'].items():
+ for k,h in [('pointer','pointer_sha256'),('state','state_sha256'),('report','report_sha256')]:assert sha(ROOT/z[k])==z[h]
+new=copy.deepcopy(old);new.update(recorded_utc=datetime.now(timezone.utc).isoformat(),carried_prior_blocked_report=str((P/'blocked_perpetual_windows.json').relative_to(ROOT)),carried_prior_report_sha256=sha(P/'blocked_perpetual_windows.json'),registered_or_finished_this_round=False,current_derivative_account_calls=0,current_derivative_requests_after451=0,current_actual_availability_probe='service_availability_probe.json');put(R/'blocked_perpetual_windows.json',new);print(json.dumps({'existing_blocked_IDs_carried':9,'new_reserve_or_finish_commands':0,'account_advances':0,'all_original_state_hashes_preserved':True}),flush=True)

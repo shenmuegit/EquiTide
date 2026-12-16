@@ -1,0 +1,29 @@
+"""Prepare new existing-bank graphs and independent SPOT continuation;carry unchanged blocked derivative windows."""
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,hashlib,copy
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261216T165226Z';R=ROOT/'research/experiments/20261216T184825Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+def adapt(s):return s.replace(P.name,R.name).replace('20261216T144855Z',P.name)
+for p in P.glob('*.py'):
+ if p.name=='bootstrap.py':continue
+ s=adapt(p.read_text());ast.parse(s);(R/p.name).write_text(s)
+for n in ['phase_progress.py.txt','full_admin.py.txt','next_funding_blocked.py.txt','restore_lightweight_archives.py.txt']:(R/n).write_text(adapt((P/n).read_text()))
+for n in ['source_copy_inventory.json','inherited_document_source_catalog.json','SMA_original_Float_mark_source_adaptation.json']:(R/n).write_bytes((P/n).read_bytes())
+fixed=rd(R/'source_copy_inventory.json')['nine_monetary_modules_byte_exact'];assert len(fixed)==9 and all(sha(R/n)==h for n,h in fixed.items());assert len(list(R.glob('*.py')))==42
+plan=rd(P/'round_work_plan.json');plan.update(primary_axes={'BTC_ENTRY_VOL_WINDOWS':[8,10,12],'ETH_TREND_WINDOWS':[14,16,18]},novelty_only_fallback_ETH_windows=[[15,16,17],[16,18,20]],known_bank_distinctness_rule='Require three different complete1/2/3-cost ETH-bank NAV hash tuples;novelty-only filtering,no performance selection',predeclared_utc=datetime.now(timezone.utc).isoformat());put(R/'round_work_plan.json',plan)
+p=R/'signal_inventory.py';s=p.read_text();needle=' if newparents:break';assert s.count(needle)==1
+insert=""" eth_paths=set()
+ for req in requests:
+  if req['asset']=='ETH' and req['actual_fingerprint']:
+   saved=json.loads((ROOT/rs[req['actual_fingerprint']]['report']).read_text());bank=next(c for c in saved['configs'].values()if c['fingerprint']==req['actual_fingerprint']);eth_paths.add(tuple(bank['scenes'][str(k)]['NAV_sha256_f64le']for k in [1,2,3]))
+ attempted[-1]['distinct_complete_actual_ETH_paths']=len(eth_paths)
+ if newparents and newnative==0 and len(eth_paths)==3:break"""
+s=s.replace(needle,insert).replace("assert newparents>0 and all(","assert newparents>0 and newnative==0 and len(eth_paths)==3 and all(");ast.parse(s);p.write_text(s)
+p=R/'freeze_signal.py';s=p.read_text();needle="put(R/'registry_archive_plan.json',{'planned_before_any_reservation':True,'recorded_utc':now(),'own_finished_IDs':len(batch)+12,'own_raw_reserve_finish_events':2*(len(batch)+12)";assert s.count(needle)==1;s=s.replace(needle,"put(R/'registry_archive_plan.json',{'planned_before_any_reservation':True,'recorded_utc':now(),'own_finished_IDs':len(batch)+3,'own_raw_reserve_finish_events':2*(len(batch)+3)");ast.parse(s);p.write_text(s)
+p=R/'signal_units.py';s=p.read_text().replace("assert p['axes']=={'BTC_ENTRY_VOL_WINDOWS':[8,10,12],'ETH_TREND_WINDOWS':[16,19,20]}","assert p['axes']['BTC_ENTRY_VOL_WINDOWS']==[8,10,12] and len(p['axes']['ETH_TREND_WINDOWS'])==3 and 16 in p['axes']['ETH_TREND_WINDOWS']");ast.parse(s);p.write_text(s)
+# Original-host451 is an actual current response;no further derivative calls are made.
+av=rd(R/'service_availability_probe.json');assert av['http_status']==451 and av['restriction_text_present'];put(R/'perpetual_metadata_restriction.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'source_host':'https://fapi.binance.com','endpoint':'/fapi/v1/exchangeInfo','actual_restriction_text':'Service unavailable from a restricted location','current_probe':'service_availability_probe.json','actual_raw_responses':[{'retained_raw':av['raw'],'sha256':av['sha256'],'body_sha256':av['raw_body_sha256'],'http_status':451}],'do_not_bypass_or_continue_current_derivatives_requests':True,'all_three_original_states_and_latest_pointers_preserved':True,'no_account_or_order_or_signal_calls':True})
+p=R/'prepare.py';s=p.read_text();start=s.index('# Verify whether the indispensable fresh perpetual funding endpoint recovered.');end=s.index('# Independent official SPOT-only',start);s=s[:start]+"# Current metadata availability already returned451;do not request further derivatives endpoints.\nperp={'status':'blocked','result_available':False,'reason':'Current original exchangeInfo availability HTTP451;no further derivative requests','restriction_evidence':'service_availability_probe.json','recoverable_original_windows':{a:windows[a]for a in ['candidate','l4h02','fewm']}};put(R/'perpetual_input_status.json',perp)\n"+s[end:];ast.parse(s);p.write_text(s)
+# First-source67 evidence remains authoritative from the last round;not a current quote request.
+(R/'all_actual_funding_prebinding.json').write_bytes((P/'all_actual_funding_prebinding.json').read_bytes());put(R/'prior_funding_source_authority.json',{'source':str((P/'all_actual_funding_prebinding.json').relative_to(ROOT)),'sha256':sha(P/'all_actual_funding_prebinding.json'),'source_count':67,'scope':'Retained actual originals;no current derivative packet or source refetch claimed'})
+print('Prepared9 identical numerical modules,novelty-only distinct-bank batches,SPOT-only requests and carried blocked windows')
