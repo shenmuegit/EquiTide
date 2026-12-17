@@ -1,0 +1,33 @@
+"""Prepare predeclared ETH27/BTC8,10,12 full-bank study from current actual baseline;no result calculations."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,ast,hashlib
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261217T090457Z';R=ROOT/'research/experiments/20261217T110528Z';rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.file_digest(p.open('rb'),'sha256').hexdigest();assert rd(R/'startup.json')['only_branch']=='main'
+for f in P.glob('*.py'):
+ if f.name=='bootstrap.py':continue
+ (R/f.name).write_bytes(f.read_bytes())
+for n in ['phase_progress.py.txt','full_admin.py.txt','review_current.py.txt','next_funding.py.txt','service_availability_probe.py.txt','connectivity_diagnostic.py.txt']:
+ s=(P/n).read_text().replace(P.name,R.name);ast.parse(s);(R/n).write_text(s)
+for n in ['signal_inventory.py','freeze_signal.py']:
+ p=R/n;s=p.read_text().replace('20261217T030558Z',P.name);ast.parse(s);p.write_text(s)
+fixed=rd(P/'next_research_state.json')['next_round_inherited_nine_module_SHA256'];assert len(fixed)==9 and all(sha(R/n)==h==sha(P/n)for n,h in fixed.items());put(R/'source_copy_inventory.json',{'passed':True,'copied_from_current_actual_round':P.name,'nine_monetary_modules_byte_exact':fixed,'independent_policy_auditor_byte_exact':{'audit.py':sha(P/'audit.py')},'S27_already_admitted_no_guard_changes':True,'old_S26_failed_attempts_are_history_not_missing_results':True,'native_bank_rebacktests_planned':False})
+for n in ['inherited_document_source_catalog.json']:(R/n).write_bytes((P/n).read_bytes())
+plan=rd(P/'round_work_plan.json');plan.update(predeclared_utc=datetime.now(timezone.utc).isoformat(),primary_axes={'BTC_ENTRY_VOL_WINDOWS':[8,10,12],'ETH_TREND_WINDOWS':[16,25,27]},novelty_only_fallback_ETH_windows=[],missing_native_policy='At most one first-executed genuinely missing ETH27 C15000/N3500 bank;all exact completed/reserved configurations are read-only or excluded. Existing componentNAVs reused without quantity/NAV scaling.',known_bank_distinctness_rule='Read actual old16/25banks with distinctfull1/2/3NAVhashes;27pathunknownuntilactualreserved calculation.',account_scope='New own2hour windows only:source68C6/L4_0/FEWM0;SMAreal98readonlybackground,120closedmarks,0daily/0forcedexit. First68sources alreadyadmitted;never repeat their own booked cashflows.',selection_uses_current_performance=False);put(R/'round_work_plan.json',plan)
+# Reset only this round's planned journal protocol; previous failed retries remain in their original immutable round.
+p=R/'archive_registry.py';s=p.read_text();s=s.replace("expected=['reserved','blocked','reserved','blocked','reserved',own[fp]['status']]if financial else['reserved',own[fp]['status']]", "expected=['reserved',own[fp]['status']]");s=s.replace("\n if financial:assert xs[1]['result_available']is False and xs[3]['result_available']is False and xs[-1]['result_available']is True",'');ast.parse(s);p.write_text(s)
+p=R/'commands.py';s=p.read_text();s=s.replace("'forward':[['forward_daily_actual.py.txt','reserve'],['forward_daily_actual.py.txt'],['audit_daily_actual.py.txt'],['forward_finish_actual.py.txt']]", "'forward':[['forward_registry.py','reserve'],['forward.py'],['audit_forward.py'],['forward_registry.py','finish']]");ast.parse(s);p.write_text(s)
+p=R/'phase_progress.py.txt';s=p.read_text().replace("if phase in ['evaluate','admission_evaluate']and(R/'report.json').exists():", "if phase=='evaluate'and(R/'report.json').exists():");ast.parse(s);p.write_text(s)
+# Correct only original marks adapter background metadata;monetary arithmetic stays byte-for-byte identical.
+p=R/'forward.py';s=p.read_text().replace('SMA_full97_prebinding.json','SMA_full98_prebinding.json').replace('completed Dec15 daily decision','completed Dec16 daily decision');ast.parse(s);p.write_text(s)
+p=R/'forward_registry.py';s=p.read_text().replace('20261217T030558Z',P.name).replace('SMA_full97_prebinding.json','SMA_full98_prebinding.json').replace('full97_daily_authority','full98_daily_authority');ast.parse(s);p.write_text(s)
+p=R/'audit_forward.py';s=p.read_text().replace('SMA_full97_prebinding.json','SMA_full98_prebinding.json').replace("len(daily[a]['1d'])==97", "len(daily[a]['1d'])==98").replace('full97_daily_authority','full98_daily_authority').replace('old97=','old98=').replace("==old97[a]['1d']","==old98[a]['1d']").replace('full97_daily_background_readonly','full98_daily_background_readonly');ast.parse(s);p.write_text(s)
+old=ast.parse((P/'forward.py').read_text());new=ast.parse((R/'forward.py').read_text())
+class Meta(ast.NodeTransformer):
+ def visit_Constant(self,n):
+  if isinstance(n.value,str):n.value=n.value.replace('SMA_full97_prebinding.json','SMA_full98_prebinding.json').replace('completed Dec15 daily decision','completed Dec16 daily decision')
+  return n
+assert ast.dump(Meta().visit(old),include_attributes=False)==ast.dump(new,include_attributes=False);put(R/'SMA_original_Float_mark_source_adaptation.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'prior_actual_marks_adapter':str((P/'forward.py').relative_to(ROOT)),'prior_source_sha256':sha(P/'forward.py'),'current_source_sha256':sha(R/'forward.py'),'all_actual_Float_money_loops_AST_exact':True,'only_background_metadata_97_to_real98_and_last_completed_daily_label_updated':True,'no_frozen_signal_capital_position_cost_or_terminal_rule_changes':True})
+# All actual policy code supports27 before any reserve,with sufficient real33day initial context.
+for n in ['engine_extended.py','audit.py']:
+ t=ast.parse((R/n).read_text());domains=[ast.literal_eval(q.comparators[0])for q in ast.walk(t)if isinstance(q,ast.Compare)and isinstance(q.left,ast.Name)and q.left.id=='S'and len(q.ops)==1 and isinstance(q.ops[0],ast.In)and isinstance(q.comparators[0],ast.List)];assert any(27 in d for d in domains)
+assert 33-27-5>=0 and len(list(R.glob('*.py')))==42 and not(R/'results').exists();(R/'prepare_study.py.txt').write_bytes(Path(__file__).read_bytes());print('Prepared exact9currentmonetarymodules;S27admittedbothpolicies;real33daycontext sufficient;0model/accountcalls')

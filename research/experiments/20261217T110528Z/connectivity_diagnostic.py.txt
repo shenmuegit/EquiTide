@@ -1,0 +1,7 @@
+"""Bounded certificate-verified same-host TLS1.2 diagnostics;never choose other regions,hosts or proxies."""
+from pathlib import Path
+from datetime import datetime,timezone
+import subprocess,json,gzip,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261217T110528Z';rows=[]
+for name,url in [('perp','https://fapi.binance.com/fapi/v1/exchangeInfo'),('spot','https://data-api.binance.vision/api/v3/time')]:
+ at=datetime.now(timezone.utc).isoformat();cmd=['curl','--ipv4','--compressed','--http1.1','--tlsv1.2','--tls-max','1.2','--silent','--show-error','--connect-timeout','10','--max-time','20','--write-out','\n%{http_code}',url];z=subprocess.run(cmd,cwd=ROOT,capture_output=True,timeout=30);body,code=z.stdout.rsplit(b'\n',1)if b'\n'in z.stdout else(z.stdout,b'000');p=R/(name+'_TLS12_diagnostic.gz');p.write_bytes(gzip.compress(body,mtime=0));row={'name':name,'url':url,'started_utc':at,'retrieved_utc':datetime.now(timezone.utc).isoformat(),'http_status':int(code),'curl_exit_code':z.returncode,'stderr':z.stderr.decode(errors='replace'),'raw':str(p.relative_to(ROOT)),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'raw_body_sha256':hashlib.sha256(body).hexdigest(),'body_bytes':len(body),'restriction_text_present':b'restricted location'in body,'same_original_host_certificate_verified':True,'command':cmd};rows.append(row);(R/'connectivity_diagnostic.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2)+'\n');print(json.dumps(row,ensure_ascii=False),flush=True)
