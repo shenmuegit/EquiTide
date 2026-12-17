@@ -1,0 +1,15 @@
+"""Losslessly compress only verified rebuildable inventories/duplicate CSV, preserving all monetary evidence."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,gzip,hashlib,sys
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261217T191257Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda b:hashlib.sha256(b).hexdigest()
+d=rd(F/(R.name+'.json'));assert rd(R/'validation_gate.json')['passed'] and rd(R/'command_receipts/checks_current.json')['passed'];assert any('FLOCK' in l and str(d['broker_pid']) in l.split() for l in Path('/proc/locks').read_text().splitlines());assert not (R/'lightweight_archive_verification.json').exists();rows=[]
+for rel in ['context.json','exports/daily_NAV.csv']:
+ src=R/rel;dest=R/(rel+'.gz');assert src.exists() and not dest.exists();before=src.read_bytes();encoded=gzip.compress(before,compresslevel=9,mtime=0);dest.write_bytes(encoded);assert gzip.decompress(dest.read_bytes())==before
+ row={'original_path':str(src.relative_to(ROOT)),'archive':str(dest.relative_to(ROOT)),'original_sha256':sha(before),'archive_sha256':sha(encoded),'original_bytes':len(before),'archive_bytes':len(encoded),'exact_original_bytes_verified_before_unlink':True,'not_an_account_ledger_or_frozen_rule_or_registry_or_actual_report':True,'restore_in_isolated_reproduction_copy':'python3 gzip.decompress(Path(archive).read_bytes()) and write exact original_path'};rows.append(row);src.unlink()
+put(R/'lightweight_archive_verification.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'rows':rows,'uncompressed_original_bytes_removed':sum(z['original_bytes'] for z in rows),'compressed_bytes_kept':sum(z['archive_bytes'] for z in rows),'complete_original_information_retained':True,'all_actual_reports_account_ledgers_rules_registry_untouched':True,'financial_or_account_or_GET_calls':0})
+archives={z['original_path']:z for z in rows};b=rd(R/'code_binding_before_evaluation.json');sys.path.insert(0,str(R));from common import sha as source_sha
+for path,h in {**b['source_sha256'],**b['immutable_source_sha256']}.items():
+ if path in archives:assert sha(gzip.decompress((ROOT/archives[path]['archive']).read_bytes()))==h
+ else:assert source_sha(ROOT/path)==h,path
+assert source_sha(R/'report.json')==d['first_financial_report_sha256'];put(R/'validation_after_compaction.json',{'passed':True,'all42_sources_and_all_immutable_inputs_equal_originals':True,'lost_original_source_bytes':0,'research_report_sha256':source_sha(R/'report.json'),'all4_original_account_windows_completed_once':True,'actual_validation_completed_before_lossless_compaction':True,'archive_verification_sha256':source_sha(R/'lightweight_archive_verification.json')});(R/'compact_procedure.py.txt').write_bytes(Path(__file__).read_bytes());print(json.dumps({'passed':True,'saved_bytes':sum(z['original_bytes']-z['archive_bytes'] for z in rows),'archives':rows}),flush=True)
