@@ -1,0 +1,45 @@
+{
+  "kind": "strategy",
+  "family": "daily-sma-hysteresis",
+  "market": "spot",
+  "universe": [
+    "ETH/USDT"
+  ],
+  "timeframe": "1d",
+  "logic": {
+    "entry": "While cash, prior completed close strictly > mean of prior N completed daily closes * (1+band).",
+    "exit": "While long, prior completed close strictly < mean of prior N completed daily closes * (1-band). Equality/deadband preserves state.",
+    "sizing": "All available component cash buys spot at next 00:01 UTC minute open, after costs; no leverage, borrowing, periodic rebalance or transfers. USDT yield=0."
+  },
+  "parameters": {
+    "lookback_days": 65,
+    "symmetric_band_fraction": 0.01,
+    "initial_capital_usdt": 500,
+    "start_utc": "2026-10-02T00:01:00Z",
+    "end_utc": "2026-12-16T06:30:00Z",
+    "initial_state": "cash",
+    "costs": {
+      "fee_per_side": 0.001,
+      "half_spread_per_side": 0.0001,
+      "slippage_per_side": 0.0002,
+      "impact": "0.5 * strictly previous20completedUTCdays sample log-close volatility * sqrt(reference order upper-bound cash budget or sell reference notional / previous20day quote ADV)",
+      "participation_max": 0.001,
+      "multipliers": [
+        1,
+        2,
+        3
+      ],
+      "terminal_exit_costed": true,
+      "funding_borrow": "Not applicable to unlevered long-only spot; no spot short or borrow.",
+      "execution_limitations": "Reuse existing daily floating-quantity accounting; no historical L2, tick/lot/min-notional or minute capacity calibration. Daily close NAV does not include full intraday drawdown."
+    },
+    "observation_terminal_action": "Mark only; no artificial liquidation; preserve units/cash for continuing frozen plan",
+    "qualification": "Partial shadow snapshot; minimum180days not reached; no long-run pass/fail inference",
+    "previous_state_sha256": "43c0dd5848e66eb983d30a248fa6c14511b022ea47add7acf0fc3c2aac9087b6",
+    "previous_report_sha256": "2e564768fa7d961d435e83640f353b08efb97812a40334ec6328158d860197d4",
+    "prebound_full_daily_background_sha256": "9ac01e40c632349a7f9547ad190bfd1283b932e738b6e4461e31bfa3199f2b24",
+    "prebound_current_input_sha256": "6955543405ad056050eb1dd24de28e46901af8415a9016e29fc5bc9e994cdfa2"
+  },
+  "name": "forward_snapshot_ETH",
+  "validation_plan": "research/experiments/20261217T150728Z/forward_resume_plan.json"
+}

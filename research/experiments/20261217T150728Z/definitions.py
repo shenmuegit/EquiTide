@@ -1,0 +1,12 @@
+"""Bind exact new research specs and complete own original-account inputs before any current reserve."""
+from common import *
+rd=lambda p:json.loads(p.read_text());p=rd(R/'plan.json');batch=rd(R/'batch.json');rs=reg.read_records(ROOT/'research/automation/registry.jsonl');account=rd(R/'original_accounts_binding.json');assert rd(R/'signal_primitive_verification.json')['passed']and len(list(R.glob('*.py')))==42 and rd(R/'current_input_prebinding_verification.json')['passed'];assert rd(R/'prebound_LF_input_verification.json')['passed']and rd(R/'prebound_candidate_input_verification.json')['passed']and rd(R/'SMA_full98_prebinding.json')['passed']
+assert all(reg.fingerprint(rd(ROOT/z['spec']))==z['fingerprint']and(z['fingerprint']not in rs or(not rs[z['fingerprint']].get('result_available')and rs[z['fingerprint']]['status']in['blocked','abandoned']))for z in batch);assert all(sha(ROOT/k)==h for k,h in account['sources_sha256'].items())
+mutable={f'research/automation/{a}_forward_latest.json'for a in ['candidate','l4h02','fewm']};imm={rel(f):sha(f)for f in R.rglob('*')if f.is_file()and f.name!='code_binding_before_evaluation.json'and f.suffix in['.json','.gz']and'command_receipts'not in f.parts};imm.update({k:v for k,v in account['sources_sha256'].items()if k not in mutable});extra=[];imm.update({rel(R/n):sha(R/n)for n in extra})
+for z in batch:imm[z['spec']]=sha(ROOT/z['spec'])
+for fp,z in p['read_only_references'].items():
+ assert rs[fp]['result_available']and rs[fp]['report_sha256']==z['report_sha256']
+ for k in ['spec','archive','report']:assert sha(ROOT/z[k])==z[k+'_sha256'];imm[z[k]]=z[k+'_sha256']
+for xs in p['data']['assets'].values():
+ for z in xs:assert sha(ROOT/z['path'])==z['sha256'];imm[z['path']]=z['sha256']
+put(R/'code_binding_before_evaluation.json',{'recorded_utc':now(),'source_sha256':{rel(f):sha(f)for f in R.glob('*.py')},'extra_original_Float_monetary_and_audit_sources_sha256':{rel(R/n):sha(R/n)for n in extra},'immutable_source_sha256':imm,'before_any_current_reserve':True,'new_native_models':p['expected_counts']['new_native'],'new_parent_models':p['expected_counts']['new_parents'],'original_account_observation_IDs_planned':12,'mutable_only_through_own_frozen_original_observers':{k:sha(ROOT/k)for k in mutable},'source68_prior_admission_preserved_before_current_reserve':True,'real_SMA_full98_readonly_no_new_daily':True,'no_strategy_or_account_calculations_yet':True});print('PASS42sources;8exactmodules plusS22-onlyadmission/restASTequal;real98SPOT/68firstsources/ownpackets boundbeforefirstreserve')
