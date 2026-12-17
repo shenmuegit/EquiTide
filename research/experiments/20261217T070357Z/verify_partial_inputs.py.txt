@@ -1,0 +1,19 @@
+"""Read-only validation of partial original responses;not an account normalizer or a financial evaluation."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,gzip,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261217T070357Z';P=ROOT/'research/experiments/20261217T050826Z'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rows=rd(R/'required_input_attempts.json');status=rd(R/'required_input_status.json');payload={};bad=[]
+for x in rows:
+ assert sha(ROOT/x['raw'])==x['sha256'];raw=gzip.decompress((ROOT/x['raw']).read_bytes());assert len(raw)==x['body_bytes']and hashlib.sha256(raw).hexdigest()==x['raw_body_sha256']
+ if x['http_status']==200 and x['curl_exit_code']==0:payload[x['name']]=json.loads(raw)
+ else:assert raw==b''and x['http_status']==0 and x['curl_exit_code']==35;bad.append(x['name'])
+assert len(payload)==7 and set(bad)=={'spot_ETH_1d','perp_BTC_markPriceKlines','perp_ETH_klines'}
+contract=rd(P/'next_research_state.json')['next_SMA_rebinding_contract'];old=ROOT/contract['full97_authority'];previous=json.loads(gzip.decompress(old.read_bytes()));assert len(previous['BTC']['1d'])==97;new=payload['spot_BTC_1d'];assert len(new)==98 and new[:97]==previous['BTC']['1d']
+for a in ['BTC','ETH']:
+ q=payload['spot_'+a+'_1m'];assert len(q)==121 and all(q[j+1][0]-q[j][0]==60000 for j in range(120))and all(int(z[6])-int(z[0])==59999 for z in q)
+handoff=ROOT/'research/experiments/20261217T005257Z/next_unbooked_funding_source_handoff.json';h=rd(handoff);assert len(h['rows'])==1;fund=h['rows'][0];assert fund['settlement_ns']==1797350400002000000
+for a in ['BTC','ETH']:assert payload['perp_'+a+'_fundingRate']==fund['actual_public_fields'][a]
+assert not status['all_spot_pages_retrieved']and not status['all_perp_pages_retrieved'];assert all(sha(ROOT/k)==v for k,v in status['sources_sha256'].items())
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'scope':'Partial-response provenance,full BTC97daily prefix and known source68 field equality only;not complete packet or account validation','successful_required_pages':len(payload),'failed_required_pages':bad,'all10_raw_body_and_gzip_hashes_verified':True,'BTC_full98_daily_old97_prefix_exact':True,'old_full97_authority':str(old.relative_to(ROOT)),'old_full97_sha256':sha(old),'two_spot_minute_pages_121_continuous_each':True,'source68_fields_equal_earlier_first_capture':True,'earlier_first_capture_UTC_by_asset_preserved':fund['first_capture_candidates_utc_by_asset'],'earlier_first_source_handoff':str(handoff.relative_to(ROOT)),'earlier_first_source_handoff_sha256':sha(handoff),'complete_original_packet_validation':False,'raw_perp_page_supersets_must_be_filtered_to_own_closed_window_before_future_use':True,'current_complete_funding_pool_or_next_total_not_proven':True,'source68_new_admission_or_bookings':0,'new_original_registry_or_account_or_strategy_calculations':0,'original_accounts_sources_unchanged':True}
+(R/'partial_input_verification.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print(json.dumps({k:out[k]for k in ['passed','successful_required_pages','failed_required_pages','BTC_full98_daily_old97_prefix_exact','source68_fields_equal_earlier_first_capture','source68_new_admission_or_bookings']}),flush=True)

@@ -1,0 +1,17 @@
+"""Add actual readonly monitor outcome and verify the resulting documentation;never rerun economic calculations."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261217T070357Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.file_digest(p.open('rb'),'sha256').hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');d=rd(F/(R.name+'.json'))
+assert any('FLOCK'in x and str(d['broker_pid'])in x.split()for x in Path('/proc/locks').read_text().splitlines());assert d['native_scoped_checks_receipt']['exit_code']==0 and rd(R/'validation_gate.json')['passed'];assert not(R/'post_monitor_documentation_verification.json').exists();assert sha(R/'report.json')==d['first_financial_report_sha256'];b=rd(R/'code_binding_before_evaluation.json')
+for p,h in {**b['source_sha256'],**b['immutable_source_sha256']}.items():assert sha(ROOT/p)==h,p
+assert all(sha(ROOT/p)==h for p,h in rd(R/'original_accounts_binding.json')['sources_sha256'].items());assert rd(R/'partial_input_verification.json')['passed'];m=rd(R/'command_receipts/monitor.json');codes=[z['exit_code']for z in m['commands']];ledger=rd(R/'actual_failure_ledger.json');oldledger=sha(R/'actual_failure_ledger.json')
+if m['passed']:
+ assert codes==[0,0];status='生成和检查均通过，汇总文件已包含本轮已登记结果。'
+else:
+ fail=rd(R/'monitor_generation_failure.json');assert fail['previous_valid_bytes_restored']and any(c!=0 for c in codes)
+ for z in d['monitor_previous_valid_files']:assert sha(ROOT/z['source'])==sha(ROOT/z['backup'])==z['sha256']
+ ledger['actual_failed_phases'].append({'phase':'monitor','receipt':str((R/'command_receipts/monitor.json').relative_to(ROOT)),'content':m});status='生成或检查未通过（实际退出码'+str(codes)+'），已恢复上次有效latest.json和configs.json.gz；失败生成稿与日志留档，网页本轮保持原有效汇总。'
+ledger['post_monitor_previous_ledger_sha256']=oldledger;ledger['monitor_outcome_recorded_utc']=datetime.now(timezone.utc).isoformat();ledger['monitor_fallback_no_account_or_rule_changes']=True;put(R/'actual_failure_ledger.json',ledger)
+old=sha(R/'result.md');s=(R/'result.md').read_text();s+='\n## 只读监控实际收尾\n\n'+status+' 原始现金、持仓、本金、冻结规则及登记结果未因监控改写；未创建成交、重新部署网页或新增定时任务。\n\n监控前的计算及研究检查失败阶段为0；监控后完整失败清单见actual_failure_ledger.json。本节仅补充实际监控收尾，4个已完成配置及12个成本场景的report.json原字节保持，未重算。\n';(R/'result.md').write_text(s);doc=rd(R/'final_documentation_verification.json');assert doc['Chinese_report_sha256']==old;doc['Chinese_report_sha256']=sha(R/'result.md');doc['pre_monitor_Chinese_report_sha256']=old;doc['actual_monitor_outcome_added_after_scoped_financial_checks']=True;put(R/'final_documentation_verification.json',doc)
+out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'original_full_financial_and_protected_file_checks':'command_receipts/checks_current.json','native_scoped_exit_code':0,'all42_sources_and_all327_bound_inputs_reverified':len(b['source_sha256'])==42 and len(b['immutable_source_sha256'])==327,'bound_input_count':len(b['immutable_source_sha256']),'initial_report_sha256_unchanged':sha(R/'report.json'),'original_account_sources_unchanged':True,'monitor_actual_exit_codes':codes,'last_valid_restored_if_failed':not m['passed'],'Chinese_report_sha256':sha(R/'result.md'),'actual_failure_ledger_sha256':sha(R/'actual_failure_ledger.json'),'new_financial_or_original_account_or_publicGET_calls':0};assert out['all42_sources_and_all327_bound_inputs_reverified'];put(R/'post_monitor_documentation_verification.json',out);print(json.dumps(out),flush=True)

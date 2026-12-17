@@ -1,0 +1,28 @@
+"""Read required real market inputs only;never call an account observer or bypass hosts/regions/certificates."""
+from pathlib import Path
+from datetime import datetime,timezone,timedelta
+import json,gzip,hashlib,subprocess,urllib.parse
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261217T050826Z';A=ROOT/'research/experiments/20261217T005257Z';R=ROOT/'research/experiments/20261217T070357Z'
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');old=rd(P/'next_research_state.json');windows=old['UTC_midnight_handoff']['next_single_window_utc_by_account'];sources={};authorities={};requests=[]
+for a in ['SMA','candidate','l4h02','fewm']:
+ if a=='SMA':
+  st=ROOT/old['original_account_authorities']['SMA']['state'];rp=ROOT/old['original_account_authorities']['SMA']['report'];authorities[a]={'state':str(st.relative_to(ROOT)),'state_sha256':sha(st),'report':str(rp.relative_to(ROOT)),'report_sha256':sha(rp)};sources.update({str(st.relative_to(ROOT)):sha(st),str(rp.relative_to(ROOT)):sha(rp)})
+ else:
+  ptr=ROOT/'research/automation'/f'{a}_forward_latest.json';pt=rd(ptr);authorities[a]={**pt,'pointer':str(ptr.relative_to(ROOT)),'pointer_sha256':sha(ptr)};sources[str(ptr.relative_to(ROOT))]=sha(ptr)
+  for k in ['state','report','delta','complete']:assert sha(ROOT/pt[k])==pt[k+'_sha256'];sources[pt[k]]=pt[k+'_sha256']
+ms=lambda s:int(datetime.fromisoformat(s.replace('Z','+00:00')).timestamp()*1000);lo=min(ms(windows[a][0])for a in ['candidate','l4h02','fewm'])-60000;hi=max(ms(windows[a][1])for a in ['candidate','l4h02','fewm'])+60000
+slo,shi=map(ms,windows['SMA']);contract=old['next_SMA_rebinding_contract'];previous=json.loads(gzip.decompress((ROOT/contract['full97_authority']).read_bytes()));start=previous['BTC']['1d'][0][0]
+for a in ['BTC','ETH']:
+ requests.append(('spot_'+a+'_1m','https://data-api.binance.vision/api/v3/klines?'+urllib.parse.urlencode({'symbol':a+'USDT','interval':'1m','startTime':slo-60000,'endTime':shi-1,'limit':1000})))
+ requests.append(('spot_'+a+'_1d','https://data-api.binance.vision/api/v3/klines?'+urllib.parse.urlencode({'symbol':a+'USDT','interval':'1d','startTime':start,'endTime':shi//86400000*86400000-1,'limit':1000})))
+ for endpoint,interval in [('klines','1m'),('markPriceKlines','1h'),('fundingRate',None)]:
+  params={'symbol':a+'USDT','startTime':lo if interval!='1h'else lo//3600000*3600000-3600000,'endTime':hi,'limit':1500 if endpoint!='fundingRate'else 1000}
+  if interval:params['interval']=interval
+  requests.append(('perp_'+a+'_'+endpoint,'https://fapi.binance.com/fapi/v1/'+endpoint+'?'+urllib.parse.urlencode(params)))
+rows=[];payloads={};folder=R/'required_input_raw';folder.mkdir(exist_ok=True)
+for name,url in requests:
+ at=datetime.now(timezone.utc).isoformat();cmd=['curl','--ipv4','--compressed','--http1.1','--tlsv1.2','--silent','--show-error','--connect-timeout','8','--max-time','15','--write-out','\n%{http_code}',url];z=subprocess.run(cmd,cwd=ROOT,capture_output=True,timeout=25);body,code=z.stdout.rsplit(b'\n',1)if b'\n'in z.stdout else(z.stdout,b'000');p=folder/(name+'.gz');p.write_bytes(gzip.compress(body,mtime=0));row={'name':name,'url':url,'started_utc':at,'retrieved_utc':datetime.now(timezone.utc).isoformat(),'http_status':int(code),'curl_exit_code':z.returncode,'stderr':z.stderr.decode(errors='replace'),'raw':str(p.relative_to(ROOT)),'sha256':sha(p),'raw_body_sha256':hashlib.sha256(body).hexdigest(),'body_bytes':len(body)};rows.append(row);put(R/'required_input_attempts.json',rows);print(name,int(code),z.returncode,flush=True)
+ if int(code)==200 and z.returncode==0:payloads[name]=json.loads(body)
+ if int(code)==451:break
+perp=all('perp_'+a+'_'+e in payloads for a in ['BTC','ETH']for e in ['klines','markPriceKlines','fundingRate']);spot=all('spot_'+a+'_'+e in payloads for a in ['BTC','ETH']for e in ['1m','1d'])
+put(R/'required_input_status.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'original_windows':windows,'all_spot_pages_retrieved':spot,'all_perp_pages_retrieved':perp,'normalization_not_yet_claimed':True,'original_authorities':authorities,'sources_sha256':sources,'account_or_strategy_calculations':0,'raw_response_count':len(rows)});print(json.dumps({'spot_pages':spot,'perp_pages':perp,'account_calculations':0}),flush=True)

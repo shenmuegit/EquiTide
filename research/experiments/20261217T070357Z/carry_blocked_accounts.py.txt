@@ -1,0 +1,18 @@
+"""Carry exact blocked windows without duplicate registration,quotation or account calculations."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,copy,hashlib,sys
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261217T050826Z';R=ROOT/'research/experiments/20261217T070357Z'
+sys.path.insert(0,str(ROOT/'research/automation'));import registry as reg
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+diag=rd(R/'connectivity_diagnostic.json');availability=rd(R/'required_input_status.json');attempts=rd(R/'required_input_attempts.json')
+assert not availability['all_spot_pages_retrieved']and not availability['all_perp_pages_retrieved']and availability['account_or_strategy_calculations']==0
+missing=[x for x in attempts if x['http_status']!=200 or x['curl_exit_code']!=0];assert {x['name']for x in missing}=={'spot_ETH_1d','perp_BTC_markPriceKlines','perp_ETH_klines'}
+assert all(x['http_status']==0 and x['curl_exit_code']==35 and x['body_bytes']==0 for x in missing)
+assert all(sha(ROOT/x['raw'])==x['sha256']for x in attempts)
+reason='Original services partially recovered,including exchangeInfo and7of10 required pages;ETH spot daily,BTC perp markPriceKlines and ETH perp minute klines failed certificate-verified original-host GET with curl35/TLS EOF and empty body. Neither account family has complete admissible inputs;12 exact prior blocked windows retained without duplicate registration or financial execution.'
+binding=rd(P/'original_accounts_binding.json');assert all(sha(ROOT/k)==h for k,h in binding['sources_sha256'].items());rs=reg.read_records(ROOT/'research/automation/registry.jsonl');batch=rd(P/'blocked_account_batch.json')
+assert len(batch)==12 and all(rs[x['fingerprint']]['status']=='blocked'and not rs[x['fingerprint']]['result_available']for x in batch)
+for n in ['account_windows.json','blocked_account_batch.json']:(R/n).write_bytes((P/n).read_bytes())
+report=copy.deepcopy(rd(P/'blocked_accounts_report.json'));report.update(round=R.name,reason=reason,current_required_input_status=availability,current_required_page_attempts=attempts,recorded_utc=datetime.now(timezone.utc).isoformat(),current_actual_transport_diagnostics=diag,carried_prior_report=str(P/'blocked_accounts_report.json'),carried_prior_report_sha256=sha(P/'blocked_accounts_report.json'),registered_or_finished_this_round=False,current_strategy_or_account_window_evaluations=0)
+put(R/'blocked_accounts_report.json',report);put(R/'original_accounts_binding.json',binding);put(R/'carried_blocked_verification.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'carried_IDs':[x['fingerprint']for x in batch],'source_report':str(P/'blocked_accounts_report.json'),'source_report_sha256':sha(P/'blocked_accounts_report.json'),'new_reserve_or_finish_commands':0,'account_or_quote_or_cashflow_or_market_state_revaluations':0,'original_source_hashes_unchanged':True});print('PASS12 exact blocked windows carried;0 duplicate registrations or account advances')
