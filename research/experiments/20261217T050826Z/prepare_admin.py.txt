@@ -1,0 +1,47 @@
+"""Bind accurate new-native reporting and exact prior blocked-window carry;no financial calculation."""
+from pathlib import Path
+import ast
+P=Path('research/experiments/20261217T030558Z');R=Path('research/experiments/20261217T050826Z');F=Path('.git/automation_proofs')
+def adapt(s):return s.replace(P.name,R.name)
+s=adapt((P/'collect_blocked_round.py.txt').read_text())
+s=s.replace("'assert len(own)==len(r['configs'])+12","'assert len(own)==len(r['configs'])")
+s=s.replace("assert len(own)==len(r['configs'])+12","assert len(own)==len(r['configs'])")
+s=s.replace("'blocked_original_no_result_IDs':12","'blocked_original_no_result_IDs':0,'carried_previous_blocked_IDs':12")
+s=s.replace("'current_new_native_components':0","'current_new_native_components':p['expected_counts']['new_native']").replace("'current_new_parents':len(r['configs'])","'current_new_parents':p['expected_counts']['new_parents']")
+s=s.replace("ctx['canonical_research_definitions_excluding_observations']+len(r['configs'])","ctx['canonical_research_definitions_excluding_observations']+rd(R/'configuration_ID_identity_plan.json')['new_unique_research_definitions']")
+s=s.replace("parents=list(r['configs'].values());top=max(parents","models=list(r['configs'].values());parents=[c for c in models if c['scope']=='parent'];top=max(parents")
+s=s.replace("passed=sum(c['status']=='passed'for c in parents);rejected=len(parents)-passed","passed=sum(c['status']=='passed'for c in models);rejected=len(models)-passed")
+s=s.replace('本轮实际评估{len(parents)}配置/{3*len(parents)}成本场景','本轮实际评估{len(models)}配置/{3*len(models)}成本场景')
+s=s.replace('新原生模拟0，旧组件没有重跑','新原生组件{p["expected_counts"]["new_native"]}个、实际模拟{3*p["expected_counts"]["new_native"]}成本场景，旧组件没有重跑')
+s=s.replace("for c in parents:\n for k,z","for c in models:\n for k,z")
+s=s.replace('| BTC V | ETH S | 成本倍数 |','| 范围 | 本金 | BTC V | ETH S | 成本倍数 |')
+s=s.replace('|---:|---:|---:|---:|---:|---:|---:|---|','|---|---:|---:|---:|---:|---:|---:|---:|---:|---|')
+s=s.replace('f\'| {c["W"]} | {c["K"]} |','f\'| {c["scope"]} | {c["capital_usdt"]} | {c["W"]} | {c["K"]} |')
+s=s.replace('四原账户12个具体新截止各自reserve并finish blocked/result_available=false','四原账户12个具体截止沿用上轮已登记的blocked/result_available=false，本轮没有重复reserve/finish')
+s=s.replace('账户没有本轮实际结果，因此12项只用blocked','账户没有本轮实际结果，12项既有blocked继续保留')
+s=s.replace('历史研究3项有实际结果按报告finish','本轮原生组件及组合有实际结果，全部按各自真实通过/淘汰判据finish')
+s=s.replace('未知原生','未完成原生')
+s=s.replace("'account_window_evaluations':0","'account_window_evaluations':0,'new_original_registry_events':0")
+ast.parse(s);(R/'collect_blocked_round.py.txt').write_text(s)
+s=adapt((P/'checks_blocked_round.py.txt').read_text())
+s=s.replace("'signal_units_corrected'","'signal_units'").replace("'block_accounts',","")
+s=s.replace("len(own)==len(r['configs'])+12","len(own)==len(r['configs'])")
+a=s.index("for x in rd(R/'blocked_account_batch.json'):")
+b=s.index("binding=rd(",a)
+s=s[:a]+"""for x in rd(R/'blocked_account_batch.json'):
+ assert rs[x['fingerprint']]['status']=='blocked'and not rs[x['fingerprint']]['result_available']
+assert rd(R/'carried_blocked_verification.json')['passed']and rd(R/'carried_blocked_verification.json')['new_reserve_or_finish_commands']==0
+"""+s[b:]
+s=s.replace("fixed=rd(R/'source_copy_inventory.json')","assert len(rs)==ctx['registry_ids']+rd(R/'configuration_ID_identity_plan.json')['planned_current_new_unique_IDs']\nfixed=rd(R/'source_copy_inventory.json')")
+ast.parse(s);(R/'checks_blocked_round.py.txt').write_text(s)
+for key,name in {'monitor':'monitor_procedure.py.txt','compact':'compact_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','closure':'closure_procedure.py.txt','seal':'seal_procedure.py.txt'}.items():
+ s=adapt((P/name).read_text())
+ if key=='seal':
+  s=s.replace("stats['current_finished_IDs']==len(r['configs'])+12","stats['current_finished_IDs']==len(r['configs'])").replace("stats['blocked_original_no_result_IDs']==12","stats['carried_previous_blocked_IDs']==12").replace("'signal_units_corrected'","'signal_units'").replace("'block_accounts',","")
+  s=s.replace("'actual_native_simulation_calls':0","'actual_native_simulation_calls':3*p['expected_counts']['new_native']").replace("'actual_parent_NAV_cost_scenes':3*len(r['configs'])","'actual_parent_NAV_cost_scenes':3*p['expected_counts']['new_parents']")
+  s=s.replace("'current_blocked_original_no_result_IDs':12","'carried_previous_blocked_IDs':12,'new_original_registry_events':0")
+  s=s.replace("'prepare_sources.py.txt','prepare_blocked_accounts.py.txt'","'prepare_study.py.txt','carry_blocked_accounts.py.txt'")
+  s=s.replace("'block_accounts.py.txt',","")
+ ast.parse(s);(F/(R.name+'_'+key+'.py')).write_text(s)
+(R/'prepare_admin.py.txt').write_bytes(Path(__file__).read_bytes())
+print('Prepared dynamic actual native/parent reporting;exact prior12 blocked observations carried without duplicate registry events')

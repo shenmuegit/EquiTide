@@ -1,0 +1,13 @@
+"""Carry exact blocked windows without duplicate registration,quotation or account calculations."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,copy,hashlib,sys
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261217T030558Z';R=ROOT/'research/experiments/20261217T050826Z'
+sys.path.insert(0,str(ROOT/'research/automation'));import registry as reg
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+diag=rd(R/'connectivity_diagnostic.json');assert len(diag)==2 and all(x['http_status']==0 and x['curl_exit_code']==35 for x in diag)
+binding=rd(P/'original_accounts_binding.json');assert all(sha(ROOT/k)==h for k,h in binding['sources_sha256'].items());rs=reg.read_records(ROOT/'research/automation/registry.jsonl');batch=rd(P/'blocked_account_batch.json')
+assert len(batch)==12 and all(rs[x['fingerprint']]['status']=='blocked'and not rs[x['fingerprint']]['result_available']for x in batch)
+for n in ['account_windows.json','blocked_account_batch.json']:(R/n).write_bytes((P/n).read_bytes())
+report=copy.deepcopy(rd(P/'blocked_accounts_report.json'));report.update(recorded_utc=datetime.now(timezone.utc).isoformat(),current_actual_transport_diagnostics=diag,carried_prior_report=str(P/'blocked_accounts_report.json'),carried_prior_report_sha256=sha(P/'blocked_accounts_report.json'),registered_or_finished_this_round=False,current_strategy_or_account_window_evaluations=0)
+put(R/'blocked_accounts_report.json',report);put(R/'original_accounts_binding.json',binding);put(R/'carried_blocked_verification.json',{'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'carried_IDs':[x['fingerprint']for x in batch],'source_report':str(P/'blocked_accounts_report.json'),'source_report_sha256':sha(P/'blocked_accounts_report.json'),'new_reserve_or_finish_commands':0,'account_or_quote_or_cashflow_or_market_state_revaluations':0,'original_source_hashes_unchanged':True});print('PASS12 exact blocked windows carried;0 duplicate registrations or account advances')
