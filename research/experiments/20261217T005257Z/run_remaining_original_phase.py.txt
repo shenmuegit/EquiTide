@@ -1,0 +1,19 @@
+"""Execute only a never-started original phase with periodic real progress and durable receipts;never replay a completed window."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,hashlib,subprocess,sys,os
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261217T005257Z';F=ROOT/'.git/automation_proofs';master=F/(R.name+'.json');rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();now=lambda:datetime.now(timezone.utc).isoformat().replace('+00:00','Z');phase=sys.argv[1];assert phase in ['l4','fewm','candidate'];account={'l4':'l4h02','fewm':'fewm','candidate':'candidate'}[phase];d=rd(master);assert any('FLOCK' in l and str(d['broker_pid']) in l.split() for l in Path('/proc/locks').read_text().splitlines());folder=R/(account+'_observation');receipt=R/'command_receipts'/(phase+'.json');assert not folder.exists() and not receipt.exists(),'Existing partial or completed phase requires audit/recovery,not observer replay';cmd=[sys.executable,'-B',str(R/'commands.py'),phase];start=now();p=subprocess.Popen(cmd,cwd=ROOT,env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1','OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True);first=None
+while True:
+ try:out,_=p.communicate(timeout=25);break
+ except subprocess.TimeoutExpired:
+  if (folder/'complete.json').exists():
+   h=sha(folder/'report.json')
+   if first is None:first=h
+   else:assert h==first
+  print('Actual original phase '+phase+' running;durable completion checked;no second financial invocation',flush=True)
+log=R/'command_receipts'/(phase+'_outer_native.log');log.write_text(out);print(out,flush=True);d=rd(master);entry={'stage':phase,'command':cmd,'cwd':str(ROOT),'started_utc':start,'finished_utc':now(),'exit_code':p.returncode,'native_outer_log':str(log.relative_to(ROOT)),'scope':'Exactly one invocation of previously unstarted original observer;readonly bind/audit follow durably'};d['commands'].append(entry)
+if (folder/'report.json').exists():
+ h=sha(folder/'report.json');assert first is None or first==h;d['first_actual_'+phase+'_report_sha256']=h
+put(master,d)
+if p.returncode:raise SystemExit(p.returncode)
+x=rd(receipt);assert len(x['commands'])==3 and all(z['exit_code']==0 for z in x['commands']) and x['passed'];assert rd(R/(account+'_verification.json'))['passed'] and rd(R/(account+'_30day_recovery_verification.json'))['passed'];print('PASS actual '+phase+' observer1 and independent readonly audits;0 completed-window replays',flush=True)

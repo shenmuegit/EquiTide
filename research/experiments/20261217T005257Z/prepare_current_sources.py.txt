@@ -1,0 +1,15 @@
+"""Predeclare one optional missing ETH memory bank and joint whole-bank graphs;preserve all numerical kernels."""
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json,hashlib
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261216T225026Z';R=ROOT/'research/experiments/20261217T005257Z';F=ROOT/'.git/automation_proofs';rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+def adapt(s):return s.replace(P.name,R.name).replace('20261216T204725Z',P.name)
+for f in P.glob('*.py'):
+ if f.name=='bootstrap.py':continue
+ s=adapt(f.read_text());ast.parse(s);(R/f.name).write_text(s)
+for n in ['phase_progress.py.txt','full_admin.py.txt','review_current.py.txt','restore_lightweight_archives.py.txt','complete_perp_sources_current_authority.py.txt']:(R/n).write_text(adapt((P/n).read_text()))
+for n in ['source_copy_inventory.json','inherited_document_source_catalog.json','SMA_original_Float_mark_source_adaptation.json']:(R/n).write_bytes((P/n).read_bytes())
+fixed=rd(R/'source_copy_inventory.json')['nine_monetary_modules_byte_exact'];assert len(fixed)==9 and all(sha(R/n)==h for n,h in fixed.items());assert len(list(R.glob('*.py')))==42
+plan=rd(P/'round_work_plan.json');plan.update(primary_axes={'BTC_ENTRY_VOL_WINDOWS':[8,10,12],'ETH_TREND_WINDOWS':[13,16,19]},novelty_only_fallback_ETH_windows=[[12,16,20]],predeclared_utc=datetime.now(timezone.utc).isoformat(),native_bank_rebacktests_allowed=True,missing_native_policy='At most one missing ETH bank;exact completed/reserved banks are reused,only absent/blocked/abandoned ETH bank may be simulated after its own reserve. No missing BTC bank allowed. Choose on availability/identity only,never current performance.',known_bank_distinctness_rule='Known ETH banks must have distinct complete three-cost path tuples;missing bank path may only be learned after its own reserve and actual simulation.',account_scope='Each original next two-hour window;currently marks only with fresh complete funding checks. Keep all67 admitted first sources. Next SMA window crosses midnight and needs genuine full98/context and original-Float contract before its future reserve. Future unbooked funding from next lookup is never booked now.');put(R/'round_work_plan.json',plan)
+p=R/'signal_inventory.py';s=p.read_text().replace('newnative==0 and len(eth_paths)==3','newnative<=1 and len(eth_paths)>=3-newnative');assert 'newnative==0' not in s;ast.parse(s);p.write_text(s)
+assert rd(R/'service_availability_probe.json')['service_available'];print('Prepared42 sources;all9 monetary modules exact;optional one missing ETH component plus fixed two-axis graph batch declared before any result;0 finance',flush=True)

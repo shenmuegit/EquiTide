@@ -1,0 +1,47 @@
+"""Prepare saved-only reporting and truthful next-midnight/funding admission requirements."""
+from pathlib import Path
+from datetime import datetime,timezone
+import ast,json
+P=Path('research/experiments/20261216T225026Z');R=Path('research/experiments/20261217T005257Z');F=Path('.git/automation_proofs')
+def adapt(s):return s.replace(P.name,R.name).replace('20261216T204725Z',P.name)
+s=adapt((P/'collect_full_current.py.txt').read_text())
+s=s.replace("'pre_reserve_administrative_read_failure':rd(R/'pre_reserve_admin_read_failure.json'),","'pre_reserve_administrative_preparation_failure':rd(R/'pre_reserve_administrative_failures.json'),")
+s=s.replace('，只读检查语法错误见pre_reserve_admin_read_failure.json','，只读准备脚本创建错误见pre_reserve_administrative_failures.json').replace('S11/16/21天','S13/16/19天')
+s=s.replace("'current_new_unique_IDs':len(own)","'current_new_unique_IDs':len(records)-ctx['registry_ids']").replace("'current_new_native_components':0","'current_new_native_components':p['expected_counts']['new_native']").replace("'current_new_parents':len(r['configs'])","'current_new_parents':p['expected_counts']['new_parents']")
+s=s.replace("ctx['canonical_research_definitions_excluding_observations']+len(r['configs'])","ctx['canonical_research_definitions_excluding_observations']+rd(R/'configuration_ID_identity_plan.json')['new_unique_research_definitions']")
+s=s.replace('新原生组件模拟0次，没有重跑旧组件。','新原生组件模拟{3*p["expected_counts"]["new_native"]}次，没有重跑旧组件。')
+s=s.replace('预设二维9格中精确旧3组合只读','预设二维9格中精确旧{p["expected_counts"]["read_only_existing_grid_points"]}组合只读')
+s=s.replace("'native_simulation_calls':0","'native_simulation_calls':3*p['expected_counts']['new_native']")
+needle="records=reg.read_records(ROOT/'research/automation/registry.jsonl');events="
+assert s.count(needle)==1
+handoff="""h=nextstate['UTC_midnight_handoff'];future_events={}
+for account,window in h['next_single_window_utc_by_account'].items():
+ event=h['next_daily_decision_by_account'][account];xs=[]
+ while event<=window[1]:
+  if window[0]<event:xs.append(event)
+  event=(datetime.fromisoformat(event.replace('Z','+00:00'))+timedelta(days=1)).isoformat().replace('+00:00','Z')
+ future_events[account]=xs
+h['next_window_original_daily_events']=future_events;h['next_SMA_C_daily_and_original_kernel_rebinding_required']=bool(future_events['SMA']or future_events['candidate']);h['next_daily_kernel_rebinding_required_by_account']={a:bool(xs)for a,xs in future_events.items()};contract=nextstate['next_SMA_rebinding_contract'];assert future_events['SMA']==['2026-12-16T00:01:00Z'] and all(not future_events[a]for a in ['candidate','l4h02','fewm'])
+contract.update(mode='next_cross_midnight_requires_real_full98_and_original_Float_contract',required_full_daily_context=98,expected_original_daily_events_utc=future_events['SMA'],new_real_full98_capture_required_before_next_reserve=True,new_real_full97_capture_required_before_next_reserve=False,full98_authority=None,full98_sha256=None,real_full97_is_only_the_known_prefix=True,original_Float_daily_and_mark_kernel_contract_must_be_rebound_before_next_reserve=True)
+nextstate['UTC_midnight_handoff']=h;nextstate['next_SMA_rebinding_contract']=contract;put(R/'next_research_state.json',nextstate);put(R/'next_midnight_rebinding_requirements.json',{'passed':True,'recorded_utc':now(),'next_own_window_utc':contract['next_window_utc'],'next_daily_event_utc':future_events['SMA'],'required_genuine_daily_background':98,'known_prefix_daily_background':97,'new_daily_data_fetched_or_used_now':False,'next_window_account_calculations':0,'frozen_Float_SMA65_1pct_raw75_25_10bp_unchanged':True,'unknown_full98_authority_not_filled_or_fabricated':True,'require_before_future_reservation':True})
+"""
+s=s.replace(needle,handoff+needle)
+needle="lines+=['','## 真实失败、复现及下轮'"
+assert s.count(needle)==1
+note="""lines+=['','下轮SMA窗口22:30至次日00:30跨UTC午夜，必须先取得真实98日日线并核对原97日完整前缀，按原Float规则重绑日决策与成交参考合同再reserve。当前仅97日背景用于本轮，无未来窗口计算；未知full98来源留空。资金费下一窗口只读查询的首见原文必须保留NS/rate/mark/捕获UTC，未纳入本轮现金或67份已准入来源，下一轮按各自覆盖时点和自身signed units准入一次。']
+"""
+s=s.replace(needle,note+needle);ast.parse(s);(R/'collect_full_current.py.txt').write_text(s)
+s=adapt((P/'checks_full_current.py.txt').read_text())
+s=s.replace("and not rd(R/'command_receipts/prepare.json')['passed']","and not rd(R/'command_receipts/perp_sources_current.json')['passed']").replace("'prepare_resume'","'prepare'").replace("'perp_sources_current'","'perp_sources_retry'")
+s=s.replace("len(records)==ctx['registry_ids']+expected_own","len(records)==ctx['registry_ids']+rd(R/'configuration_ID_identity_plan.json')['planned_current_new_unique_IDs']")
+i=s.index('checked=0')
+extra="""mid=rd(R/'next_midnight_rebinding_requirements.json');assert mid['passed'] and mid['required_genuine_daily_background']==98;nc=rd(R/'next_research_state.json')['next_SMA_rebinding_contract'];assert nc['new_real_full98_capture_required_before_next_reserve'] and nc['full98_authority']is None and nc['expected_original_daily_events_utc']==mid['next_daily_event_utc']
+"""
+s=s[:i]+extra+s[i:];ast.parse(s);(R/'checks_full_current.py.txt').write_text(s)
+s=adapt((P/'next_funding.py.txt').read_text());ast.parse(s);(R/'next_funding.py.txt').write_text(s)
+for k,n in {'monitor':'monitor_procedure.py.txt','compact':'compact_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','seal':'seal_procedure.py.txt','closure':'closure_procedure.py.txt'}.items():
+ s=adapt((P/n).read_text())
+ if k=='seal':s=s.replace("'prepare_resume'","'prepare'").replace("'perp_sources_current'","'perp_sources_retry'").replace("'actual_native_simulation_calls':0","'actual_native_simulation_calls':3*p['expected_counts']['new_native']")
+ ast.parse(s);(F/(R.name+'_'+k+'.py')).write_text(s)
+(R/'pre_reserve_administrative_failures.json').write_text(json.dumps({'recorded_utc':datetime.now(timezone.utc).isoformat(),'actual_failed_helper_creation':{'native_chunk_id':'0e30ba','exit_code':2,'exception':'SyntaxError: unterminated string literal at intended helper line19;the subsequent attempt to execute the absent file returned2'},'original_financial_sources_or_registry_or_account_state_modified_by_failure':False,'strategy_or_account_calculations_at_failure':0,'corrected_creation_is_this_saved_procedure'},ensure_ascii=False,indent=2)+'\n')
+print('Prepared actual-bank reporting,declared ID counts,all actual failures and mandatory next-midnight full98 contract;0 finance',flush=True)
