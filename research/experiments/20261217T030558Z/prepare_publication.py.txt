@@ -1,0 +1,12 @@
+"""Prepare truthful blocked-round publication and lossless cleanup;not an account executor."""
+from pathlib import Path
+import ast
+P=Path('research/experiments/20261217T005257Z');R=Path('research/experiments/20261217T030558Z');F=Path('.git/automation_proofs')
+for key,name in {'monitor':'monitor_procedure.py.txt','compact':'compact_procedure.py.txt','publish':'publish_procedure.py.txt','shared6':'shared6_procedure.py.txt','closure':'closure_procedure.py.txt'}.items():
+ s=(P/name).read_text().replace(P.name,R.name)
+ if key=='compact':
+  s=s.replace(" and source_sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256']",'').replace("'original_SMA_report_sha256':source_sha(R/'forward_report.json')","'all_original_accounts_unadvanced':True")
+ if key=='closure':
+  s=s.replace(" and sha(R/'forward_report.json')==d['first_actual_SMA_report_sha256']",'')
+ ast.parse(s);(F/(R.name+'_'+key+'.py')).write_text(s)
+print('Prepared native main publication,shared-file verification and original blocked-account-safe cleanup')

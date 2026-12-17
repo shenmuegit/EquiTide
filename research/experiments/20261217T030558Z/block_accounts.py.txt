@@ -1,0 +1,9 @@
+"""Reserve/finish every concrete unavailable account cutoff;never call an observer."""
+from common import *
+import os
+d=json.loads((ROOT/'.git/automation_proofs'/f'{R.name}.json').read_text());assert any('FLOCK'in x and str(d['broker_pid'])in x.split()for x in Path('/proc/locks').read_text().splitlines())
+b=json.loads((R/'blocked_account_batch.json').read_text());before=json.loads((R/'original_accounts_binding.json').read_text());assert len(b)==12 and all(sha(ROOT/k)==h for k,h in before['sources_sha256'].items());out=[]
+for row in b:
+ z=call('reserve',row);out.append(z);put(R/'blocked_account_registry_receipts.json',out)
+ z=call('finish',row,'blocked',rel(R/'blocked_accounts_report.json'));out.append(z);put(R/'blocked_account_registry_receipts.json',out)
+assert all(sha(ROOT/k)==h for k,h in before['sources_sha256'].items());print('PASS12 blocked no-result windows registered and finished;zero observers/marks/transactions/funding calls')

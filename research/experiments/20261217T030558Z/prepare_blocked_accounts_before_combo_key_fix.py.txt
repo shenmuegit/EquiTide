@@ -1,0 +1,35 @@
+"""Bind unchanged real original authorities and concrete unavailable windows;never advance or simulate an account."""
+from pathlib import Path
+from datetime import datetime,timezone,timedelta
+import copy,json,hashlib,sys
+ROOT=Path.cwd();P=ROOT/'research/experiments/20261217T005257Z';R=ROOT/'research/experiments/20261217T030558Z'
+sys.path.insert(0,str(ROOT/'research/automation'));import registry as reg
+rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();rel=lambda p:str(p.relative_to(ROOT));put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+prior=rd(P/'next_research_state.json');records=reg.read_records(ROOT/'research/automation/registry.jsonl');windows={};sources={};authorities={};batch=[]
+diag=rd(R/'connectivity_diagnostic.json');assert len(diag)==2 and all(z['http_status']==0 and z['curl_exit_code']==35 for z in diag)
+for a in ['SMA','candidate','l4h02','fewm']:
+ if a=='SMA':
+  statepath=P/'forward_state.json';reportpath=P/'forward_report.json';state=rd(statepath);oldreport=rd(reportpath);start=state['last_completed_mark_utc'];daily=state['next_daily_decision_utc'];oldrows=rd(P/'forward_batch.json');authority={'state':rel(statepath),'state_sha256':sha(statepath),'report':rel(reportpath),'report_sha256':sha(reportpath)}
+ else:
+  ptr=ROOT/'research/automation'/f'{a}_forward_latest.json';point=rd(ptr);statepath=ROOT/point['state'];reportpath=ROOT/point['report'];state=rd(statepath);oldreport=rd(reportpath);start=datetime.fromtimestamp(point['cutoff_ns']/1e9,timezone.utc).isoformat().replace('+00:00','Z');daily=prior['UTC_midnight_handoff']['next_daily_decision_by_account'][a];oldrows=[{'name':c['name'],'fingerprint':c['fingerprint'],'spec':None,'asset':c['parameters']['asset']}for c in oldreport['configs'].values()];authority={**point,'pointer':rel(ptr),'pointer_sha256':sha(ptr)};sources[rel(ptr)]=sha(ptr)
+  for k in ['state','report','delta','complete']:assert sha(ROOT/point[k])==point[k+'_sha256'];sources[point[k]]=point[k+'_sha256']
+ sources.update({rel(statepath):sha(statepath),rel(reportpath):sha(reportpath)});authorities[a]=authority;end=(datetime.fromisoformat(start.replace('Z','+00:00'))+timedelta(hours=2)).isoformat().replace('+00:00','Z');events=[];t=daily
+ while t<=end:
+  if start<t:events.append(t)
+  t=(datetime.fromisoformat(t.replace('Z','+00:00'))+timedelta(days=1)).isoformat().replace('+00:00','Z')
+ windows[a]={'start_utc':start,'cutoff_utc':end,'expected_daily_events_utc':events,'next_daily_decision_after_window_utc':t,'known_prior_expected_funding_records':prior['UTC_midnight_handoff']['next_new_actual_funding_pending_by_own_window'][a],'fresh_expected_funding_records':None,'current_window_executed':False}
+ fps={}
+ for old in oldrows:
+  sp=copy.deepcopy(rd(ROOT/old['spec'])if old['spec']else records[old['fingerprint']]['spec']);q=sp['parameters']
+  for key in list(q):
+   if key.startswith('prebound_')or key=='input_hashes':q.pop(key)
+  q.update(end_utc=end,previous_state_sha256=sha(statepath),previous_report_sha256=sha(reportpath),owner_automation_id='btc-eth',preflight_available=False,observation_input_status='missing_fresh_packet_TLS_EOF',fresh_expected_funding_records=None,required_new_daily_context=98 if a=='SMA'else 64,current_public_transport_evidence_sha256=sha(R/'connectivity_diagnostic.json'))
+  if sp['kind']=='combination':
+   sp['components']=[{**c,'fingerprint':fps[asset]}for c,asset in zip(sp['components'],['BTC','ETH'])]
+  sp['validation_plan']=rel(R/'blocked_accounts_report.json');folder=R/'blocked_specs';folder.mkdir(exist_ok=True);path=folder/(a+'_'+old['asset']+'.json');put(path,sp);fp=reg.fingerprint(sp);fps[old['asset']]=fp;batch.append({'account':a,'asset':old['asset'],'name':old['name'],'fingerprint':fp,'spec':rel(path),'previous_state_sha256':sha(statepath),'window_utc':[start,end]})
+assert len(batch)==12 and windows['SMA']['expected_daily_events_utc']==['2026-12-16T00:01:00Z']
+for x in diag:sources[x['raw']]=x['sha256']
+put(R/'account_windows.json',windows);put(R/'original_accounts_binding.json',{'recorded_utc':datetime.now(timezone.utc).isoformat(),'sources_sha256':sources,'original_authorities':authorities,'all_account_economic_windows_unadvanced':True,'no_new_cash_quantity_or_funding_or_NAV_or_orders':True,'current_admitted_first_funding_source_count':67,'prior_known_unbooked_first_source_handoff':prior['UTC_midnight_handoff']['next_unbooked_actual_funding_source_handoff'],'current_new_source_admission':False,'real_full98_currently_available':False,'no_market_data_or_prices_filled_from_old_quote':True})
+put(R/'blocked_account_batch.json',batch)
+report={'round':R.name,'recorded_utc':datetime.now(timezone.utc).isoformat(),'result_available':False,'status':'blocked','reason':'Both original public services failed certificate-verified default/minimumTLS and TLS1.2 negotiation with curl35/unexpected EOF and no response body;no current SPOT full98/minutes or complete perp packets. No region/proxy/host/certificate bypass.','configs':{x['name']:{**x,'status':'blocked','result_available':False,'recoverable_same_unadvanced_original_window':True}for x in batch},'original_authorities':authorities,'all_current_original_account_calculations':0,'new_marks':0,'new_trades':0,'new_funding_bookings':0,'unknown_fresh_expected_funding_totals_not_filled_zero':True,'current_admitted_first_funding_source_count':67,'prior_known_funding_source68_not_admitted_or_booked_now':True,'SMA_real_full98_required_before_recovery':True,'actual_transport_diagnostics':diag}
+put(R/'blocked_accounts_report.json',report);print('Prepared12 concrete blocked no-result windows;all original source/state hashes retained;0 account/window calculations',flush=True)

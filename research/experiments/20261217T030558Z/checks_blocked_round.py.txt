@@ -1,0 +1,26 @@
+"""Check real backtests,reservation chronology,blocked classification and every preserved original byte."""
+from common import *
+import ast
+rd=lambda p:json.loads(p.read_text());d=rd(ROOT/'.git/automation_proofs'/f'{R.name}.json');p=rd(R/'plan.json');r=rd(R/'report.json');ctx=rd(R/'context.json');b=rd(R/'code_binding_before_evaluation.json')
+assert any('FLOCK'in x and str(d['broker_pid'])in x.split()for x in Path('/proc/locks').read_text().splitlines());assert sha(R/'report.json')==d['first_financial_report_sha256']
+for k,h in {**b['source_sha256'],**b['immutable_source_sha256']}.items():assert sha(ROOT/k)==h,k
+for n in ['signal_primitive_verification.json','verification.json','export_verification.json','joint_economic_review.json','historical_frontier_candidates.json','complete_path_equivalences.json','grid_boundary_diagnostic.json','registry_archive_verification.json','account_window_verification.json','prior_blocked_window_recovery.json','next_funding_verification.json','missing_research_recovery_verification.json','final_documentation_verification.json','visual_QA.json']:assert rd(R/n)['passed'],n
+phases={f.stem:rd(f)for f in (R/'command_receipts').glob('*.json')}
+for n in ['bootstrap','inventory','freeze','signal_units_corrected','bind','reserve','evaluate','audit','exports','finish','block_accounts','archive','registry','joint_review','collect_current']:assert phases[n]['passed'],n
+assert sum(z['stage']=='evaluate'for z in d['commands'])==1 and not any(z['stage']in ['l4','fewm','candidate','forward']for z in d['commands'])
+rs=reg.read_records(ROOT/'research/automation/registry.jsonl');ev=reg.read_events(ROOT/'research/automation/registry.jsonl');own={fp:z for fp,z in rs.items()if z.get('report','').startswith(rel(R)+'/')};assert len(own)==len(r['configs'])+12 and sum(z['result_available']for z in own.values())==len(r['configs']);assert len(ev)==ctx['registry_events']+2*len(own);assert sha(ROOT/'research/automation/registry.jsonl')==ctx['main_registry_sha256_before_reserve'];side=[json.loads(x)for x in (R/'registry_records.jsonl').read_text().splitlines()]
+for c in r['configs'].values():
+ assert rs[c['fingerprint']]['status']==c['status']and rs[c['fingerprint']]['report_sha256']==sha(R/'report.json');rows=[x for x in side if x['fingerprint']==c['fingerprint']];assert len(rows)==2 and rows[0]['status']=='reserved'and rows[0]['recorded_at_utc']<=r['evaluation_started_utc']<=rows[1]['recorded_at_utc']
+ for z in c['scenes'].values():assert len(z['folds'])==14 and len(z['daily_equity_usdt'])==392 and len(z['recent40']['folds'])==8 and len(z['extension21']['folds'])==4
+for x in rd(R/'blocked_account_batch.json'):
+ assert rs[x['fingerprint']]['status']=='blocked'and not rs[x['fingerprint']]['result_available'];rows=[z for z in side if z['fingerprint']==x['fingerprint']];assert [z['status']for z in rows]==['reserved','blocked']
+binding=rd(R/'original_accounts_binding.json');assert all(sha(ROOT/k)==h for k,h in binding['sources_sha256'].items());assert rd(R/'next_research_state.json')['all_original_account_economic_windows_unadvanced_this_round']
+fixed=rd(R/'source_copy_inventory.json')['nine_monetary_modules_byte_exact'];assert len(fixed)==9 and all(sha(R/k)==h for k,h in fixed.items())
+for f in R.glob('*.py'):ast.parse(f.read_text())
+for z in rd(R/'export_verification.json')['files']:assert sha(ROOT/z['path'])==z['sha256']
+assert rd(R/'visual_QA.json')['plot_sha256']==sha(R/'exports/sensitivity.png') and rd(R/'final_documentation_verification.json')['Chinese_report_sha256']==sha(R/'result.md')
+count=0
+for k,h in ctx['account_hashes_before'].items():
+ assert sha(ROOT/k)==h,k;count+=1
+ if count%50000==0:print('protected prior files checked',count,flush=True)
+out={'passed':True,'recorded_utc':now(),'actual_research_configs':len(r['configs']),'actual_cost_scenes':3*len(r['configs']),'historical_passed':sum(c['status']=='passed'for c in r['configs'].values()),'historical_rejected':sum(c['status']=='rejected'for c in r['configs'].values()),'blocked_original_no_result_IDs':12,'actual_original_account_evaluations':0,'all_original_state_and_frozen_rule_hashes_preserved':True,'protected_old_files_verified':count,'all42_sources_and_all_bound_inputs_unchanged':True,'all_failures_preserved':True,'financial_or_completed_window_replays':0,'no_stable_live_profit_claim':True};put(R/'validation_gate.json',out);put(R/'final_readonly_review.json',out);print(json.dumps(out),flush=True)

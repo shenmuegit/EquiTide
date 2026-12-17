@@ -1,0 +1,15 @@
+"""Run each authorized phase once with durable real receipts and periodic progress."""
+from pathlib import Path
+from datetime import datetime,timezone
+import json,subprocess,sys,os,hashlib
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261217T030558Z';F=ROOT/'.git/automation_proofs';master=F/(R.name+'.json');PY='/home/desktop/.local/share/equitide-research/worktree/.venv/bin/python';rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();now=lambda:datetime.now(timezone.utc).isoformat()
+for phase in sys.argv[1:]:
+ d=rd(master);assert any('FLOCK' in l and str(d['broker_pid']) in l.split()for l in Path('/proc/locks').read_text().splitlines());assert not any(z['stage']==phase for z in d['commands']) and not(R/'command_receipts'/(phase+'.json')).exists();cmd=[PY,'-B',str(R/'commands.py'),phase];start=now();proc=subprocess.Popen(cmd,cwd=ROOT,env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1','OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+ while True:
+  try:out,_=proc.communicate(timeout=25);break
+  except subprocess.TimeoutExpired:print('Actual phase '+phase+' running;completed stages not replayed',flush=True)
+ d=rd(master);entry={'stage':phase,'command':cmd,'cwd':str(ROOT),'started_utc':start,'finished_utc':now(),'exit_code':proc.returncode,'stdout':out,'stderr':''};d['commands'].append(entry)
+ if phase=='evaluate' and (R/'report.json').exists():assert 'first_financial_report_sha256' not in d;d['first_financial_report_sha256']=sha(R/'report.json');d['first_actual_financial_report_sha256']=d['first_financial_report_sha256'];d['model_replays']=0
+ if phase=='forward' and (R/'forward_report.json').exists():assert 'first_actual_SMA_report_sha256' not in d;d['first_actual_SMA_report_sha256']=sha(R/'forward_report.json')
+ put(master,d);print(out,flush=True)
+ if proc.returncode:raise SystemExit(proc.returncode)
