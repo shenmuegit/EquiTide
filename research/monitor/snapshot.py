@@ -24,7 +24,7 @@ def sha(raw):
 
 def compress_configs(raw):
     """Deterministic gzip; a larger deflate table preserves exact JSON bytes."""
-    compressor = zlib.compressobj(9, zlib.DEFLATED, 31, 9, zlib.Z_DEFAULT_STRATEGY)
+    compressor = zlib.compressobj(9, zlib.DEFLATED, 31, 9, zlib.Z_FILTERED)
     return compressor.compress(raw) + compressor.flush()
 
 
