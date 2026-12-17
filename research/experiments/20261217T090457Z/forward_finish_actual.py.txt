@@ -1,0 +1,6 @@
+from common import *
+assert json.loads((R/'forward_verification.json').read_text())['passed']
+r=json.loads((R/'forward_report.json').read_text());assert r['cutoff_utc']==json.loads((R/'account_windows.json').read_text())['SMA']['cutoff_utc'];done=[]
+for row in json.loads((R/'forward_batch.json').read_text()):
+ done.append(call('finish',row,'rejected',rel(R/'forward_report.json')));put(R/'forward_finish.json',done)
+print('Finished3actualpartialSMAobservations;originallongtermplancontinues;0recalculations')

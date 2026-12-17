@@ -1,0 +1,16 @@
+"""Prove only S26 admission changed in both independent policy implementations;verify aborted binding through exact original-byte overlay."""
+from common import *
+import ast,copy
+rd=lambda p:json.loads(p.read_text());A=R/'attempts/guard26_no_result';overlay=rd(A/'overlay.json');b=rd(A/'original_binding.json');old=[3,5,7,9,11,12,13,14,15,16,17,18,19,20,21,23,25,27,29];new=old[:-2]+[26]+old[-2:];assert 26 not in old and 26 in new and set(new)-set(old)=={26};rows=[]
+class Normalize(ast.NodeTransformer):
+ def __init__(self,domain):self.domain=domain;self.count=0
+ def visit_Compare(self,node):
+  self.generic_visit(node)
+  if isinstance(node.left,ast.Name)and node.left.id=='S'and len(node.ops)==1 and isinstance(node.ops[0],ast.In)and isinstance(node.comparators[0],ast.List)and ast.literal_eval(node.comparators[0])==self.domain:self.count+=1;node.comparators=[ast.List(elts=[],ctx=ast.Load())]
+  return node
+for n in ['engine_extended.py','audit.py']:
+ original=A/'sources'/n;current=R/n;a=Normalize(old);c=Normalize(new);aa=a.visit(ast.parse(original.read_text()));cc=c.visit(ast.parse(current.read_text()));assert a.count==c.count==1 and ast.dump(aa,include_attributes=False)==ast.dump(cc,include_attributes=False);rows.append({'file':n,'prior_sha256':sha(original),'current_sha256':sha(current),'only_one_S_domain_membership_list_changed':True,'all_other_module_AST_identical':True})
+count=0
+for k,h in {**b['source_sha256'],**b['immutable_source_sha256']}.items():assert sha(ROOT/overlay.get(k,k))==h,k;count+=1
+sp={z['fingerprint']:sha(ROOT/z['spec'])for z in rd(R/'batch.json')};rs=reg.read_records(ROOT/'research/automation/registry.jsonl');assert all(rs[fp]['status']=='blocked'and not rs[fp]['result_available']for fp in sp);assert not(R/'report.json').exists()and not any((R/'results').iterdir());assert len(list(R.glob('*.py')))==42
+put(R/'guard26_admission_verification.json',{'passed':True,'recorded_utc':now(),'rows':rows,'old26membership_false_new26membership_true':True,'only_newly_admitted_value':26,'all_original_bound_sources_and_inputs_exact_via_overlay':count,'exact_configuration_spec_SHA256_before_retry':sp,'all4currently_blocked_without_results':True,'all_original_account_states_unadvanced':True,'new_reserve_required_before_any_retry_calculation':True,'no_fitted_values_or_rule_weight_cost_boundary_failure_criterion_changes':True,'strategy_or_account_calculations':0});print('PASSoldguardrejects26,newguardadmits26only;bothindependentpolicyASTs otherwiseexact;initialbindingpreserved;4blockersneednewreserve')

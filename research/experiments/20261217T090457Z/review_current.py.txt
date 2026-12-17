@@ -1,0 +1,58 @@
+"""Saved-only joint-axis comparisons and complete prior-bank NAV catalog; no new strategies or accounts."""
+import copy,json,gzip,sys
+from pathlib import Path
+from datetime import datetime,timezone
+ROOT=Path.cwd();R=ROOT/'research/experiments/20261217T090457Z';sys.path.insert(0,str(R));from common import sha,reg
+rd=lambda p:json.loads(p.read_text());put=lambda p,x:p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n');p=rd(R/'plan.json');r=rd(R/'report.json');before=sha(R/'report.json');d=rd(ROOT/'.git/automation_proofs'/f'{R.name}.json');assert before==d['first_financial_report_sha256'];assert rd(R/'round_work_plan.json')['predeclared_saved_comparisons']==['preset_V10_S16','same_V_ETH_S16','same_S_BTC_V10'];allc={**r['read_only_configs'],**{z['fingerprint']:z for z in r['configs'].values()}};grid=r['all_current_grid'];metrics=['net_return_pct','max_drawdown_pct','sharpe_365','calmar'];rows=[]
+for c in r['configs'].values():
+ if c['scope']=='native':controls=[('preset_ETH_S16',r['read_only_configs'][p['baseline_native_fingerprint']])]
+ else:controls=[('preset_V10_S16',r['read_only_configs'][p['base_parent_fingerprint']]),('same_V_ETH_S16',next(z for z in grid.values() if z['W']==c['W'] and z['K']==16)),('same_S_BTC_V10',next(z for z in grid.values() if z['W']==10 and z['K']==c['K']))]
+ for name,control in controls:
+  costs=[]
+  for k in ['1','2','3']:
+   a,b=c['scenes'][k],control['scenes'][k];delta={m:a[m]-b[m] for m in metrics};improved=c['fingerprint']!=control['fingerprint'] and delta['net_return_pct']>=-1e-10 and delta['max_drawdown_pct']<=1e-10 and delta['sharpe_365']>=-1e-10 and delta['calmar']>=-1e-10 and any(abs(x)>1e-10 for x in delta.values());costs.append({'cost':int(k),'current':{m:a[m] for m in metrics},'control':{m:b[m] for m in metrics},'delta':delta,'strict_four_metric_improvement':improved,'complete_NAV_hash_equal':a['NAV_sha256_f64le']==b['NAV_sha256_f64le']})
+  rows.append({'scope':c['scope'],'fingerprint':c['fingerprint'],'current_BTC_V':c['W'],'current_ETH_S':c['K'],'comparison':name,'control_fingerprint':control['fingerprint'],'self_comparison':c['fingerprint']==control['fingerprint'],'costs':costs,'strict_allcost_fourmetric_improvement':all(z['strict_four_metric_improvement'] for z in costs)})
+# Prior exact price-input/capital/target bank scope was declared before current results; all current reports explicitly excluded.
+rs=reg.read_records(ROOT/'research/automation/registry.jsonl');seed={a:rd(ROOT/next(c for c in p['native_grid'] if c['asset']==a)['spec'])['parameters'] for a in ['BTC','ETH']};reports={};catalog=[];axes=set()
+for fp,z in rs.items():
+ if not z.get('result_available') or z.get('report','').startswith('research/experiments/'+R.name+'/'):continue
+ sp=z.get('spec',{});q=sp.get('parameters',{});scope=None;asset=None
+ if q.get('start_utc')!='2025-10-19T00:01:00Z' or q.get('end_utc')!='2026-11-14T00:01:00Z':continue
+ if sp.get('kind')=='strategy':
+  asset=sp.get('universe',[''])[0].split('/')[0]
+  if asset not in seed:continue
+  if any(q.get(k)!=seed[asset].get(k) for k in ['initial_capital_usdt','fixed_entry_notional_usdt','input_hashes']):continue
+  scope='native'
+ elif sp.get('kind')=='combination' and q.get('initial_capital_usdt')==18750:
+  children=sp['components']
+  if len(children)!=2 or any(c['weight']!=1 for c in children):continue
+  cps=[rs[c['fingerprint']]['spec'] for c in children];cqs={c['universe'][0].split('/')[0]:c['parameters'] for c in cps}
+  if set(cqs)!=set(seed) or any(any(cqs[a].get(k)!=seed[a].get(k) for k in ['initial_capital_usdt','fixed_entry_notional_usdt','input_hashes']) for a in seed):continue
+  scope='parent';asset='COMBO'
+ else:continue
+ path=z['report']
+ if path not in reports:assert sha(ROOT/path)==z['report_sha256'];reports[path]=rd(ROOT/path)
+ report=reports[path];c=next(c for c in report['configs'].values() if c['fingerprint']==fp);assert c['scope']==scope and set(c['scenes'])=={'1','2','3'}
+ if scope=='parent':axes.add(report['parent_axis']['union_axis_sha256'])
+ catalog.append({'fingerprint':fp,'scope':scope,'asset':asset,'report':path,'report_sha256':z['report_sha256'],'NAV_hashes':[c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']]})
+assert axes=={r['parent_axis']['union_axis_sha256']};paths={(z['scope'],z['asset'],tuple(z['NAV_hashes'])) for z in catalog};alias=[]
+for c in r['configs'].values():alias.append({'fingerprint':c['fingerprint'],'scope':c['scope'],'asset':c['asset'],'complete_3cost_NAV_hashes':[c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']],'old_complete_path_alias':(c['scope'],c['asset'],tuple(c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3'])) in paths})
+newpaths={(c['scope'],c['asset'],tuple(c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3'])) for c in r['configs'].values()}-paths;counts={s:sum(z['scope']==s for z in catalog) for s in ['native','parent']};counts.update(native_BTC=sum(z['scope']=='native' and z['asset']=='BTC' for z in catalog),native_ETH=sum(z['scope']=='native' and z['asset']=='ETH' for z in catalog));out={'passed':True,'recorded_utc':datetime.now(timezone.utc).isoformat(),'saved_results_only':True,'prior_catalog_scope_predeclared':True,'comparison_rows':rows,'strict_allcost_improvements':{k:sum(x['comparison']==k and x['strict_allcost_fourmetric_improvement'] for x in rows) for k in ['preset_V10_S16','same_V_ETH_S16','same_S_BTC_V10','preset_ETH_S16']},'complete_prior_catalog_counts':counts,'reports_read':len(reports),'old_complete_path_aliases':sum(z['old_complete_path_alias'] for z in alias),'new_complete_cost_NAV_paths':len(newpaths),'alias_rows':alias,'native_rejected_reasons':{c['name']:c['failed_criteria'] for c in r['configs'].values() if c['scope']=='native' and c['status']=='rejected'},'no_representative_reselection_or_future_holdout_claim':True,'new_financial_account_or_GET_calls':0,'original_report_sha256':before};put(R/'joint_economic_review.json',out);put(R/'complete_prior_bank_NAV_catalog.json',{'passed':True,'recorded_utc':out['recorded_utc'],'scope':rd(R/'round_work_plan.json')['complete_prior_NAV_catalog_scope'],'counts':counts,'rows':catalog,'current_report_excluded':True,'new_financial_or_account_calls':0});assert sha(R/'report.json')==before;print(json.dumps({k:out[k] for k in ['passed','strict_allcost_improvements','complete_prior_catalog_counts','old_complete_path_aliases','new_complete_cost_NAV_paths','native_rejected_reasons']}),flush=True)
+# Read saved current-grid metrics to flag boundary optima;do not expand the frozen grid or retune the preset.
+allconfigs=allc;grid=[allconfigs[g['fingerprint']] for g in p['grid']];boundaries=[];robust=[]
+for cost in ['1','2','3']:
+ robust.append({'cost_multiplier':int(cost),'grid_points':len(grid),'positive_net_return_fraction':sum(c['scenes'][cost]['net_return_pct']>0 for c in grid)/len(grid),'positive_Sharpe_fraction':sum(c['scenes'][cost]['sharpe_365']>0 for c in grid)/len(grid)})
+ for metric in ['net_return_pct','max_drawdown_pct','sharpe_365','calmar']:
+  vals=[c['scenes'][cost][metric] for c in grid];target=min(vals) if metric=='max_drawdown_pct' else max(vals);peaks=[c for c in grid if c['scenes'][cost][metric]==target];pts=[{'W':c['W'],'K':c['K'],'fingerprint':c['fingerprint'],'BTC_axis_boundary':c['W'] in [p['axes']['BTC_ENTRY_VOL_WINDOWS'][0],p['axes']['BTC_ENTRY_VOL_WINDOWS'][-1]],'ETH_axis_boundary':c['K'] in [p['axes']['ETH_TREND_WINDOWS'][0],p['axes']['ETH_TREND_WINDOWS'][-1]]} for c in peaks];boundaries.append({'cost_multiplier':int(cost),'metric':metric,'saved_value':target,'best_points':pts,'any_axis_boundary':any(z['BTC_axis_boundary'] or z['ETH_axis_boundary'] for z in pts)})
+put(R/'grid_boundary_diagnostic.json',{'passed':True,'saved_metric_diagnostic_only':True,'scope':'The frozen 3x3 current parent grid;read-only exact old center retained','robustness':robust,'best_metric_boundary_diagnostics':boundaries,'boundary_peak_rows':sum(z['any_axis_boundary'] for z in boundaries),'interpretation':'Boundary optima limit local robustness evidence;future independent data/grid work required.No result-dependent grid expansion or preset/frozen-account changes this round.','new_backtest_or_account_calls':0})
+print(json.dumps({'saved_grid_boundary_diagnostic':True,'boundary_metric_cost_rows':sum(z['any_axis_boundary'] for z in boundaries),'unchanged_frozen_grid_and_preset':True}),flush=True)
+# Qualify every apparently improved label by complete-path novelty;same financial path is not new independent alpha.
+alias_by_fp={z['fingerprint']:z for z in alias};equivalences=[]
+for c in r['configs'].values():
+ matches=[z for z in catalog if z['scope']==c['scope'] and z['asset']==c['asset'] and z['NAV_hashes']==[c['scenes'][k]['NAV_sha256_f64le'] for k in ['1','2','3']]];assert bool(matches)==alias_by_fp[c['fingerprint']]['old_complete_path_alias'];equivalences.append({'current_fingerprint':c['fingerprint'],'current_name':c['name'],'W':c['W'],'K':c['K'],'all_three_full_NAV_hashes_equal_prior':bool(matches),'matching_prior_actual_results':matches})
+put(R/'complete_path_equivalences.json',{'passed':True,'saved_only':True,'rows':equivalences,'no_backtest_or_account_calls':0})
+frontier_rows=[]
+for row in rows:
+ if row['scope']=='parent' and row['comparison']=='preset_V10_S16' and row['strict_allcost_fourmetric_improvement']:
+  fp=row['fingerprint'];frontier_rows.append({**row,'old_complete_path_alias':alias_by_fp[fp]['old_complete_path_alias'],'new_independent_alpha_claim':False})
+qualified={'passed':True,'saved_only':True,'strict_allcost_fourmetric_improved_parent_labels':len(frontier_rows),'new_complete_path_improved_parents':sum(not z['old_complete_path_alias'] for z in frontier_rows),'improved_labels_with_prior_complete_path_equivalence':sum(z['old_complete_path_alias'] for z in frontier_rows),'new_complete_path_historically_passed_parents':sum(c['scope']=='parent' and c['status']=='passed' and not alias_by_fp[c['fingerprint']]['old_complete_path_alias'] for c in r['configs'].values()),'rows':frontier_rows,'equivalence_proof':'complete_path_equivalences.json','frozen_preset_and_original_accounts_unchanged':True,'stable_live_profit_proven':False};put(R/'historical_frontier_candidates.json',qualified);print(json.dumps({k:qualified[k] for k in ['strict_allcost_fourmetric_improved_parent_labels','new_complete_path_improved_parents','improved_labels_with_prior_complete_path_equivalence','new_complete_path_historically_passed_parents']}),flush=True)
