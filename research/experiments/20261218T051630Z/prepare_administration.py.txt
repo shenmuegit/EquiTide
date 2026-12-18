@@ -1,0 +1,20 @@
+"""Prepare current saved-only reconciliation for four marks-only windows and a predeclared BTC-volatility grid."""
+from pathlib import Path
+import ast,json,hashlib
+R=Path('research/experiments/20261218T051630Z');P=Path('research/experiments/20261218T031759Z');F=Path('.git/automation_proofs');rd=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+def sub(s,a,b):
+ assert s.count(a)==1,(a,s.count(a));return s.replace(a,b)
+def src(name):return(P/name).read_text().replace(P.name,R.name).replace('20261218T011328Z',P.name)
+s=src('collect_current.py.txt');s=sub(s,"counts=={'candidate':6,'l4h02':0,'fewm':0,'SMA':0} and len(flows)==6","counts=={'candidate':0,'l4h02':0,'fewm':0,'SMA':0} and len(flows)==0");s=sub(s,"['2026-12-16T18:30:00Z','2026-12-16T20:30:00Z']","['2026-12-16T20:30:00Z','2026-12-16T22:30:00Z']");s=s.replace("'known_previous_lookup_pending_not_fresh_totals':{'SMA':0,'candidate':6,'l4h02':0,'fewm':0}","'known_previous_lookup_pending_not_fresh_totals':{'SMA':0,'candidate':0,'l4h02':0,'fewm':0}").replace("'source70_current_records':{'candidate':6,'l4h02':0,'fewm':0}","'source70_current_records':{'candidate':0,'l4h02':0,'fewm':0}")
+s=s.replace('C本段按自己原held q结算源70，保留6条真实资金费记录并追加mark；不重复Dec16午夜日决策或旧源69。','C本段只按自己的原持仓追加mark，不重复Dec16午夜决策或已入账源69/70。').replace('各币种/成本场景除本段自己的源70资金费现金变动外，数量、desired、成交和费用保持','各币种/成本场景的现金、数量、desired、成交和费用保持');ast.parse(s);(R/'collect_current.py.txt').write_text(s)
+s=src('checks_current.py.txt');s=s.replace("{'candidate':6,'l4h02':0,'fewm':0,'SMA':0}","{'candidate':0,'l4h02':0,'fewm':0,'SMA':0}").replace("({'candidate':6,'l4h02':0,'fewm':0}[a])","({'candidate':0,'l4h02':0,'fewm':0}[a])").replace("len(aw['current_own_funding_cashflows'])==6","len(aw['current_own_funding_cashflows'])==0").replace('==109186','==109306').replace('==109109','==109229').replace('source70_current_C6_LF0_all3_lifetime6','source70_no_current_repeat_all3_lifetime6')
+for a,b in [("['2026-12-16T18:30:00Z','2026-12-16T20:30:00Z']","['2026-12-16T20:30:00Z','2026-12-16T22:30:00Z']"),("['2026-12-16T08:30:00Z','2026-12-16T10:30:00Z']","['2026-12-16T10:30:00Z','2026-12-16T12:30:00Z']"),("['2026-12-16T10:10:00Z','2026-12-16T12:10:00Z']","['2026-12-16T12:10:00Z','2026-12-16T14:10:00Z']")]:s=s.replace(a,b)
+ast.parse(s);(R/'checks_current.py.txt').write_text(s)
+s=(R/'finalize_monitor_note.py.txt').read_text().replace('源70本轮只在C按原held q新增6条，L4/FEWM各自此前已结算6条；三账户均已完成源70，本轮没有重复准入；','源70在三账户各自此前均已结算6条；本轮均未重复计款或重复准入；');ast.parse(s);(R/'finalize_monitor_note.py.txt').write_text(s)
+meta=rd(P/'executed_or_required_procedure_sources.json')
+for key in ['monitor','compact','publish','shared6','seal','closure']:
+ row=meta['procedures'][key];q=Path(row['published']);assert sha(q)==row['sha256'];dst=F/(R.name+'_'+key+'.py');assert not dst.exists();s=q.read_text().replace(P.name,R.name)
+ if key=='publish':s=s.replace('research: validate next BTC volatility bank and complete source70','research: validate BTC volatility grid and retain original accounts')
+ if key=='seal':s=s.replace("'all_four_current_windows_marks_only':False","'all_four_current_windows_marks_only':True").replace('current_SMA_LF_marks_only_C_source70_settlement','current_all4_marks_only_source70_retained')
+ ast.parse(s);dst.write_text(s)
+assert len(list(R.glob('*.py')))==42;print('Prepared all4marks-only reconciliation,canonical70no-repeat,next actualcalendar validation,and publication helpers;0financialcalls.')
