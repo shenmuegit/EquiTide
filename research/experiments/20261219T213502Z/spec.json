@@ -1,0 +1,269 @@
+{
+  "round": "20261219T213502Z",
+  "predeclared_plan": "research/experiments/20261219T213502Z/round_work_plan.json",
+  "hypothesis": "A stricter or faster confirmation rule can reduce entries that reverse after the primary ROC signal, potentially improving short-memory BTC fold consistency. Use V strata3/4, J∈{3,5,7}, Q∈{0.00125,0.0025,0.00375}; J5/Q.0025 is the exact completed control at each V. Thresholds are prespecified and no current result selection.",
+  "axes": {
+    "BTC_ENTRY_VOL_WINDOWS": [
+      3,
+      4
+    ],
+    "BTC_CONFIRM_LOOKBACKS": [
+      3,
+      5,
+      7
+    ],
+    "BTC_CONFIRM_HURDLES": [
+      0.00125,
+      0.0025,
+      0.00375
+    ]
+  },
+  "fixed_parameters": {
+    "initial_capital_usdt": 3750.0,
+    "raw_entry_notional_fraction_of_initial_capital": 0.23333333333333334,
+    "fixed_entry_notional_usdt": 875,
+    "lookback_days": 29,
+    "return_hurdle": 0.03,
+    "start_utc": "2025-10-19T00:01:00Z",
+    "end_utc": "2026-11-14T00:01:00Z",
+    "warmup_days": 33,
+    "embargo_days": 0,
+    "walk_forward_folds": 14,
+    "walk_forward_test_days": 30,
+    "maintenance_margin_proxy": 0.01,
+    "initial_notional_cap_to_collateral": 1,
+    "costs": {
+      "per_side_commission": 0.0005,
+      "half_spread": 0.0001,
+      "slippage": 0.0002,
+      "impact": "0.5*sampledailylogvol20*sqrt(abs(orderquantity)*nativeOPEN/prior20fullperpdayquoteADV)",
+      "participation_max": 0.001,
+      "fee_provenance": "Frozen5bp perpetual assumption matches existing20261001T053425Z/carry.py;not a claim of historicalVIPfee schedule.",
+      "rounding": "NativeDecimal28adversetick,actualnormalizedlot/minnotional;no unavailablehistoricalmaxqty/percentfilter invented.",
+      "cost_multipliers": [
+        1,
+        2,
+        3
+      ],
+      "funding_stress": "Outflowsmultiplied,inflowsunchanged on actualexposure.",
+      "borrow": "Linearperpetualshortusescashcollateral,nounderlyingspotborrow;no borrowfees invented."
+    },
+    "input_hashes": {
+      "data/runs/automation/20261114T015057Z/extended391/BTC/perp_bars.parquet": "a0a45bdf64291d7d2351e7bd4549e9b514917811dc3b6d0d235096c5531a66b3",
+      "data/runs/automation/20261114T015057Z/extended391/BTC/mark_hour_bars.parquet": "ecd4239cceff4e18a8c7e515811ad5d018e3c00c9f3a33d30150f1510039a01b",
+      "data/runs/automation/20261114T015057Z/extended391/BTC/funding_settlement.parquet": "d77b26c4daec2a254d0a9683d346672bbaa7319a7f0554e8ccc6c00725b91d85",
+      "data/runs/automation/20261114T015057Z/extended391/BTC/perp_instrument_meta.parquet": "4e4d9da37ee3129957a80340bbefabe0123155b755fbaa3056f602ab49ca5f99"
+    },
+    "exit_buffer_fraction": 0.0075,
+    "complete_30day_folds": 13,
+    "tail_fold_days": 1,
+    "positive_complete30d_folds_required": 10,
+    "entry_volatility_window_days": 3,
+    "entry_volatility_ceiling": 0.0275,
+    "entry_volatility_gate_scope": "new_or_reversed_position_only",
+    "sample_volatility_definition": "unbiasedsample_stdev_of_logclosej_over_closejminus1_forj_in_range_i_minusV_i;onlycompletedcloses;strictgreater_blocks",
+    "continuous_oos_days": 391,
+    "walk_forward_tail_days": 1,
+    "entry_directional_confirmation_lookback_days": 5,
+    "entry_directional_confirmation_hurdle": 0.0025,
+    "entry_directional_confirmation_scope": "new_or_reversed_position_only",
+    "entry_directional_confirmation_rule": "strict_direction_times_completed_recent_ROC_above_hurdle"
+  },
+  "capital_semantics": "Standalone BTC perp sleeve, capital3750USDT, target entry875USDT = 23.333% initial capital, one native bank weight1. Not an ETH portfolio allocation and no scaling/rebalancing.",
+  "time_boundaries": {
+    "oos_start_utc": "2025-10-19T00:01:00Z",
+    "oos_end_exclusive_utc": "2026-11-14T00:01:00Z",
+    "continuous_oos_days": 391,
+    "complete_30day_folds": 13,
+    "tail_fold_days": 1,
+    "recent40_start_utc": "2026-10-05T00:01:00Z",
+    "extension21_start_utc": "2026-10-24T00:01:00Z",
+    "source_context_days": 33,
+    "purge_horizon": 0,
+    "causality": "No fit/labels;completedclose/priorADV/sigma andmatureactualfundingonly;newnextminuteOPEN execution;allfoldcash/qinherited,terminalcostatnewendonly."
+  },
+  "failure_gates": "Apply all original native-bank thresholds unchanged: positive1x/2x/3x totals and recent40, >=10/13 positive complete30d 1x folds, six-of-eight recent5d each cost, maxDD3<=25%, local neighbor fractions, >=4 round trips, gross+funding/cost>=2.5, zero rejection/cash/margin violations, terminal flat and extension21 gates.",
+  "costs": "Actual perpetual series with five-basis-point fee per side, one-basis-point half spread, two-basis-point slippage, square-root impact using prior20d quoteADV and volatility, participation<=.1%, actual funding stress and isolated collateral margin proxy, tests1x/2x/3x.",
+  "grid": [
+    {
+      "name": "BTC_native_V3_J3_Q000125_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "0f5ed50b2dc6eea4fce9767e7a7aee33d8ac46d848c30cf803635fff4fa0efc3",
+      "V": 3,
+      "J": 3,
+      "Q": 0.00125,
+      "readonly": false,
+      "status": "candidate",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V3_J3_Q000125_391d.json"
+    },
+    {
+      "name": "BTC_native_V3_J3_Q00025_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "8c5e1294c948ffd65087cce97268673fe59a0db48139205fcf8fb4ace113b20e",
+      "V": 3,
+      "J": 3,
+      "Q": 0.0025,
+      "readonly": false,
+      "status": "candidate",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V3_J3_Q00025_391d.json"
+    },
+    {
+      "name": "BTC_native_V3_J3_Q000375_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "4c2712d8fdfcb3ba7b023c4e464892eae621a9dc7ad750e8a3790a1f3098f370",
+      "V": 3,
+      "J": 3,
+      "Q": 0.00375,
+      "readonly": false,
+      "status": "candidate",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V3_J3_Q000375_391d.json"
+    },
+    {
+      "name": "BTC_native_V3_J5_Q000125_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "5e2c929e5d237a2db256c89bfaac0ca33957fd197e40c2fd5bd2c2e3613dad6c",
+      "V": 3,
+      "J": 5,
+      "Q": 0.00125,
+      "readonly": false,
+      "status": "candidate",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V3_J5_Q000125_391d.json"
+    },
+    {
+      "name": "BTC_native_V3_J5_Q00025_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "5f1c1f0ee0e65fc260c0e86c894475dc975736bfba0db19d960cdecec3dd1147",
+      "V": 3,
+      "J": 5,
+      "Q": 0.0025,
+      "readonly": true,
+      "status": "rejected",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V3_J5_Q00025_391d.json"
+    },
+    {
+      "name": "BTC_native_V3_J5_Q000375_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "a4f9eb055bbc7749f9a1a7b38088a07c0f7a1f3c83af12439171c3a96d50730a",
+      "V": 3,
+      "J": 5,
+      "Q": 0.00375,
+      "readonly": false,
+      "status": "candidate",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V3_J5_Q000375_391d.json"
+    },
+    {
+      "name": "BTC_native_V3_J7_Q000125_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "40b0798c7cf417209700edc096d7eb88ba373f24a4bab04cbf48420549613741",
+      "V": 3,
+      "J": 7,
+      "Q": 0.00125,
+      "readonly": false,
+      "status": "candidate",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V3_J7_Q000125_391d.json"
+    },
+    {
+      "name": "BTC_native_V3_J7_Q00025_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "66f0e46a854aaab8e0f3fe8211ee975d26c931367f0a43a2360d5511ed8afd42",
+      "V": 3,
+      "J": 7,
+      "Q": 0.0025,
+      "readonly": false,
+      "status": "candidate",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V3_J7_Q00025_391d.json"
+    },
+    {
+      "name": "BTC_native_V3_J7_Q000375_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "49cb3b1f9a80774db6ec33308cd56b5a936379ebf9e31c9a120a63fa16b5df41",
+      "V": 3,
+      "J": 7,
+      "Q": 0.00375,
+      "readonly": false,
+      "status": "candidate",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V3_J7_Q000375_391d.json"
+    },
+    {
+      "name": "BTC_native_V4_J3_Q000125_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "ca7bbd584592e848085009f23e44733d83af396c75fe18286a4b7f4b20cc7924",
+      "V": 4,
+      "J": 3,
+      "Q": 0.00125,
+      "readonly": false,
+      "status": "candidate",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V4_J3_Q000125_391d.json"
+    },
+    {
+      "name": "BTC_native_V4_J3_Q00025_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "9af0a7a5251c40d19650ac17e8f7b3e0b622db15dc8c9b9d2b16c487133171e1",
+      "V": 4,
+      "J": 3,
+      "Q": 0.0025,
+      "readonly": false,
+      "status": "candidate",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V4_J3_Q00025_391d.json"
+    },
+    {
+      "name": "BTC_native_V4_J3_Q000375_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "70201b7ba892a9b589f9895db4e96a2da8167a52503dc81b4656a32e6b77d8e9",
+      "V": 4,
+      "J": 3,
+      "Q": 0.00375,
+      "readonly": false,
+      "status": "candidate",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V4_J3_Q000375_391d.json"
+    },
+    {
+      "name": "BTC_native_V4_J5_Q000125_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "00e937af64c3112033a5afdacef6035d2d9c3f2bc25c59204922b4c0209ddb79",
+      "V": 4,
+      "J": 5,
+      "Q": 0.00125,
+      "readonly": false,
+      "status": "candidate",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V4_J5_Q000125_391d.json"
+    },
+    {
+      "name": "BTC_native_V4_J5_Q00025_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "63966f062e726e7fa38a05297bb07615c4d9e1ce70fb14bdf0e9cc5be3a06927",
+      "V": 4,
+      "J": 5,
+      "Q": 0.0025,
+      "readonly": true,
+      "status": "rejected",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V4_J5_Q00025_391d.json"
+    },
+    {
+      "name": "BTC_native_V4_J5_Q000375_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "3f684a002abe3a662b462e085e02fbb66d923be916ff0a63652a766826f7b609",
+      "V": 4,
+      "J": 5,
+      "Q": 0.00375,
+      "readonly": false,
+      "status": "candidate",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V4_J5_Q000375_391d.json"
+    },
+    {
+      "name": "BTC_native_V4_J7_Q000125_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "d84f7dbc4cebb3c73c1241ad55fbd705511aa840fd6618270abe928337a86a6a",
+      "V": 4,
+      "J": 7,
+      "Q": 0.00125,
+      "readonly": false,
+      "status": "candidate",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V4_J7_Q000125_391d.json"
+    },
+    {
+      "name": "BTC_native_V4_J7_Q00025_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "97ac03167c3ef03e7631fb4fd4f236d03086c4c302dbad8e3bd8bb96faea33ab",
+      "V": 4,
+      "J": 7,
+      "Q": 0.0025,
+      "readonly": false,
+      "status": "candidate",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V4_J7_Q00025_391d.json"
+    },
+    {
+      "name": "BTC_native_V4_J7_Q000375_ROC29_H003_E0075_Cap00275_N875_C3750_391d",
+      "fingerprint": "6e8f2ca2d390e68d9e3092b90ab97586194860d4bba1021dcb0664874ca54d24",
+      "V": 4,
+      "J": 7,
+      "Q": 0.00375,
+      "readonly": false,
+      "status": "candidate",
+      "spec": "research/experiments/20261219T213502Z/specs/BTC_V4_J7_Q000375_391d.json"
+    }
+  ]
+}

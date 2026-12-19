@@ -1,0 +1,49 @@
+{
+  "round": "20261219T213502Z",
+  "predeclared_utc": "2026-12-19T21:36:49.334501+00:00",
+  "direction": "BTC-only directional confirmation sensitivity. With BTC V=3/4 short-memory banks failing the existing 10/13 fold rule, vary the already-implemented post-ROC directional confirmation lookback J and hurdle Q to test whether filtering new/reversed entries improves fold consistency. Existing V3/V4/J5/Q.0025 banks are read-only centers.",
+  "economic_hypothesis": "A stricter or faster confirmation rule can reduce entries that reverse after the primary ROC signal, potentially improving short-memory BTC fold consistency. Use V strata3/4, J∈{3,5,7}, Q∈{0.00125,0.0025,0.00375}; J5/Q.0025 is the exact completed control at each V. Thresholds are prespecified and no current result selection.",
+  "axes": {
+    "BTC_ENTRY_VOL_WINDOWS": [
+      3,
+      4
+    ],
+    "BTC_CONFIRM_LOOKBACKS": [
+      3,
+      5,
+      7
+    ],
+    "BTC_CONFIRM_HURDLES": [
+      0.00125,
+      0.0025,
+      0.00375
+    ]
+  },
+  "grid_size": 18,
+  "controls": [
+    "V3/J5/Q.0025 completed BTC native bank",
+    "V4/J5/Q.0025 completed BTC native bank",
+    "previous exit-buffer and cap studies are contextual read-only evidence, not reused observations"
+  ],
+  "BTC_fixed": "ROC29/H.03/exit.0075/entry volatility ceiling .0275/capital3750/target875; vary only V,J,Q. Confirmation rule is strict direction-aligned completed recent ROC >Q for new/reversed positions only.",
+  "capital_semantics": "Standalone BTC perp sleeve, capital3750USDT, target entry875USDT = 23.333% initial capital, one native bank weight1. Not an ETH portfolio allocation and no scaling/rebalancing.",
+  "time_boundaries": {
+    "oos_start_utc": "2025-10-19T00:01:00Z",
+    "oos_end_exclusive_utc": "2026-11-14T00:01:00Z",
+    "continuous_oos_days": 391,
+    "complete_30day_folds": 13,
+    "tail_fold_days": 1,
+    "recent40_start_utc": "2026-10-05T00:01:00Z",
+    "extension21_start_utc": "2026-10-24T00:01:00Z",
+    "source_context_days": 33,
+    "purge_horizon": 0,
+    "causality": "No fit/labels;completedclose/priorADV/sigma andmatureactualfundingonly;newnextminuteOPEN execution;allfoldcash/qinherited,terminalcostatnewendonly."
+  },
+  "validation": "Reuse frozen 391-day continuous development/OOS interval, 13 complete30d folds+1d tail, recent40 eight5d folds and extension21 five/five/five/six. Next-minute open after signal availability. No fit labels or untouched holdout.",
+  "failure_gates": "Apply all original native-bank thresholds unchanged: positive1x/2x/3x totals and recent40, >=10/13 positive complete30d 1x folds, six-of-eight recent5d each cost, maxDD3<=25%, local neighbor fractions, >=4 round trips, gross+funding/cost>=2.5, zero rejection/cash/margin violations, terminal flat and extension21 gates.",
+  "costs": "Actual perpetual series with five-basis-point fee per side, one-basis-point half spread, two-basis-point slippage, square-root impact using prior20d quoteADV and volatility, participation<=.1%, actual funding stress and isolated collateral margin proxy, tests1x/2x/3x.",
+  "no_parent_or_ETH_recalculation": true,
+  "selection_uses_current_performance": false,
+  "history_reused_not_untouched": true,
+  "account_windows_not_updated": true
+}
