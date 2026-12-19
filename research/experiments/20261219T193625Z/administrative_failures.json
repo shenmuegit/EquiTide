@@ -1,0 +1,35 @@
+{
+  "round": "20261219T193625Z",
+  "recorded_utc": "2026-12-19T19:56:28.021744+00:00",
+  "administrative_failures": [
+    {
+      "script": "build_btc_exit_grid.py",
+      "exit_code": 1,
+      "cause": "A plan field was named economic_hypothesis, while first inventory builder expected hypothesis.",
+      "before_reserve_or_calculation": true,
+      "recovery": "Read the fixed field and reran the inventory."
+    },
+    {
+      "script": "write_btc_exit_report.py",
+      "exit_code": 1,
+      "cause": "F-string syntax/formatting error while preparing the Chinese report.",
+      "financial_calculation": false,
+      "recovery": "Rewrote range formatting as separate fields and generated the report."
+    },
+    {
+      "script": "write_btc_exit_report.py",
+      "exit_code": 1,
+      "cause": "The final report writer expected a registry_snapshot.json that had not yet been generated.",
+      "financial_calculation": false,
+      "recovery": "Read the complete current registry, saved its counts, and reran the report writer."
+    },
+    {
+      "script": "audit_btc_exit.py",
+      "exit_code": 1,
+      "cause": "A repeated independent audit after all six configurations had been finished was blocked by the expected status guard because they were no longer reserved.",
+      "financial_calculation": false,
+      "recovery": "Prior pre-finish audit remained passed; no rerun or result changes."
+    }
+  ],
+  "all_financial_outcomes_preserved": true
+}
