@@ -1,0 +1,152 @@
+{
+  "round": "20261219T174631Z",
+  "hypothesis": "Prior BTC V3/V4 native banks with C=.0275 missed the fixed 10/13 positive-fold gate, while their ETH-combination curves were positive. Test whether entry cap C=.025 or .030 changes the standalone BTC native bank across V=3/4/10 while all other BTC parameters remain fixed. ETH S16 and parent NAVs remain read-only; no current result selection.",
+  "BTC_parameter_axes": {
+    "BTC_ENTRY_VOL_WINDOWS": [
+      3,
+      4,
+      10
+    ],
+    "BTC_ENTRY_VOLATILITY_CEILINGS": [
+      0.025,
+      0.0275,
+      0.03
+    ]
+  },
+  "fixed_BTC_parameters": {
+    "initial_capital_usdt": 3750.0,
+    "raw_entry_notional_fraction_of_initial_capital": 0.23333333333333334,
+    "fixed_entry_notional_usdt": 875,
+    "lookback_days": 29,
+    "return_hurdle": 0.03,
+    "start_utc": "2025-10-19T00:01:00Z",
+    "end_utc": "2026-11-14T00:01:00Z",
+    "warmup_days": 33,
+    "embargo_days": 0,
+    "walk_forward_folds": 14,
+    "walk_forward_test_days": 30,
+    "maintenance_margin_proxy": 0.01,
+    "initial_notional_cap_to_collateral": 1,
+    "costs": {
+      "per_side_commission": 0.0005,
+      "half_spread": 0.0001,
+      "slippage": 0.0002,
+      "impact": "0.5*sampledailylogvol20*sqrt(abs(orderquantity)*nativeOPEN/prior20fullperpdayquoteADV)",
+      "participation_max": 0.001,
+      "fee_provenance": "Frozen5bp perpetual assumption matches existing20261001T053425Z/carry.py;not a claim of historicalVIPfee schedule.",
+      "rounding": "NativeDecimal28adversetick,actualnormalizedlot/minnotional;no unavailablehistoricalmaxqty/percentfilter invented.",
+      "cost_multipliers": [
+        1,
+        2,
+        3
+      ],
+      "funding_stress": "Outflowsmultiplied,inflowsunchanged on actualexposure.",
+      "borrow": "Linearperpetualshortusescashcollateral,nounderlyingspotborrow;no borrowfees invented."
+    },
+    "input_hashes": {
+      "data/runs/automation/20261114T015057Z/extended391/BTC/perp_bars.parquet": "a0a45bdf64291d7d2351e7bd4549e9b514917811dc3b6d0d235096c5531a66b3",
+      "data/runs/automation/20261114T015057Z/extended391/BTC/mark_hour_bars.parquet": "ecd4239cceff4e18a8c7e515811ad5d018e3c00c9f3a33d30150f1510039a01b",
+      "data/runs/automation/20261114T015057Z/extended391/BTC/funding_settlement.parquet": "d77b26c4daec2a254d0a9683d346672bbaa7319a7f0554e8ccc6c00725b91d85",
+      "data/runs/automation/20261114T015057Z/extended391/BTC/perp_instrument_meta.parquet": "4e4d9da37ee3129957a80340bbefabe0123155b755fbaa3056f602ab49ca5f99"
+    },
+    "exit_buffer_fraction": 0.0075,
+    "complete_30day_folds": 13,
+    "tail_fold_days": 1,
+    "positive_complete30d_folds_required": 10,
+    "entry_volatility_window_days": 3,
+    "entry_volatility_ceiling": 0.0275,
+    "entry_volatility_gate_scope": "new_or_reversed_position_only",
+    "sample_volatility_definition": "unbiasedsample_stdev_of_logclosej_over_closejminus1_forj_in_range_i_minusV_i;onlycompletedcloses;strictgreater_blocks",
+    "continuous_oos_days": 391,
+    "walk_forward_tail_days": 1,
+    "entry_directional_confirmation_lookback_days": 5,
+    "entry_directional_confirmation_hurdle": 0.0025,
+    "entry_directional_confirmation_scope": "new_or_reversed_position_only",
+    "entry_directional_confirmation_rule": "strict_direction_times_completed_recent_ROC_above_hurdle"
+  },
+  "capital_usdt": 3750,
+  "fixed_entry_notional_usdt": 875,
+  "raw_native_weight": 1,
+  "time_boundaries": {
+    "oos_start_utc": "2025-10-19T00:01:00Z",
+    "oos_end_exclusive_utc": "2026-11-14T00:01:00Z",
+    "continuous_oos_days": 391,
+    "complete_30day_folds": 13,
+    "tail_fold_days": 1,
+    "recent40_start_utc": "2026-10-05T00:01:00Z",
+    "extension21_start_utc": "2026-10-24T00:01:00Z",
+    "source_context_days": 33,
+    "purge_horizon": 0,
+    "causality": "No fit/labels;completedclose/priorADV/sigma andmatureactualfundingonly;newnextminuteOPEN execution;allfoldcash/qinherited,terminalcostatnewendonly."
+  },
+  "costs": "Existing engine with fee5bp, half-spread1bp, slippage2bp, past20d ADV/sigma square-root impact and participation<=0.1%, actual funding outflows/income and collateralized isolated margin proxy; no short borrow. Report1x/2x/3x.",
+  "failure_gates": "Frozen prior gates unchanged: all-cost positive total and recent40; 10/13 positive 1x 30d folds; six-of-eight recent5d fold consistency; composite maxDD3<=25%; local 2D neighbor fractions; at least4 round trips; gross+funding/cost>=2.5; zero collateral/margin/order violations; terminal flat; extension21 tests. Report every loss and whole-curve max drawdown.",
+  "grid": [
+    {
+      "V": 3,
+      "C": 0.025,
+      "fingerprint": "cfb47aa8ce9aab8192a63cf8db2ed529cd174d1408c4d114838c7ad545218ee5",
+      "readonly": false
+    },
+    {
+      "V": 3,
+      "C": 0.0275,
+      "fingerprint": "e63f816f4077fe202c07e02b038d179470e156ddaa319c2a4489a4f3d1fdae07",
+      "readonly": true
+    },
+    {
+      "V": 3,
+      "C": 0.03,
+      "fingerprint": "94e7a43aded68d994052297769c82cb89ab5eef8edaf79b5b58bde3aaf7dd438",
+      "readonly": false
+    },
+    {
+      "V": 4,
+      "C": 0.025,
+      "fingerprint": "2566cbf473104bda8a68c4d0d8c79f9902e12da0890ea344cbb6a2302fec8d5a",
+      "readonly": false
+    },
+    {
+      "V": 4,
+      "C": 0.0275,
+      "fingerprint": "d15999ea89c997196ada399b6667a25ca51a90e059765368be7713c9e4432575",
+      "readonly": true
+    },
+    {
+      "V": 4,
+      "C": 0.03,
+      "fingerprint": "75d7d3cefaabc1604e0022d887397aacaf8001e3ff00bd4cb9ac0051d8e73fa0",
+      "readonly": false
+    },
+    {
+      "V": 10,
+      "C": 0.025,
+      "fingerprint": "adf19c9acf76d6511512d16f4307d94f7e33a0463817b0c3e7786c9509433498",
+      "readonly": false
+    },
+    {
+      "V": 10,
+      "C": 0.0275,
+      "fingerprint": "003420fbf975b8f82940c3df8455997b75b7968651b2749d7a8409a7885ba32a",
+      "readonly": true
+    },
+    {
+      "V": 10,
+      "C": 0.03,
+      "fingerprint": "e3639d9bb4ffff03425ef115bc3be7b4b208ce3951701c49082c2423d6321498",
+      "readonly": false
+    }
+  ],
+  "new_spec_paths": [
+    "research/experiments/20261219T174631Z/specs/BTC_V3_CAP0025_391d.json",
+    "research/experiments/20261219T174631Z/specs/BTC_V3_CAP003_391d.json",
+    "research/experiments/20261219T174631Z/specs/BTC_V4_CAP0025_391d.json",
+    "research/experiments/20261219T174631Z/specs/BTC_V4_CAP003_391d.json",
+    "research/experiments/20261219T174631Z/specs/BTC_V10_CAP0025_391d.json",
+    "research/experiments/20261219T174631Z/specs/BTC_V10_CAP003_391d.json"
+  ],
+  "direction": "BTC standalone native bank: joint entry-volatility lookback V and strict entry volatility ceiling C; exact ETH S16 and prior V/C=.0275 banks are read-only comparison sources. No new parent combination is evaluated.",
+  "capital_and_weights": "Each new BTC native sleeve retains full original 3750USDT capital and fixed 875USDT entry target, raw standalone sleeve weight1. No ETH capital is combined or normalized in this single-bank experiment.",
+  "new_parent_models": 0,
+  "read_only_parent_context_only": true
+}

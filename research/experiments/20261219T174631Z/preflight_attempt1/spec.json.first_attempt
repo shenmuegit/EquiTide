@@ -1,0 +1,151 @@
+{
+  "round": "20261219T174631Z",
+  "hypothesis": "The last grid passed across ETH S13/18/19/22/25 and BTC V3/4, while older BTC single banks V3/4 at entry volatility cap .0275 missed the 10/13 positive-fold gate. A joint V x C perturbation (.025/.0275/.030) can show whether BTC entry participation threshold changes fold consistency and whether any shift survives 1x/2x/3x costs. Do not choose cells by current OOS performance.",
+  "axes": {
+    "BTC_ENTRY_VOL_WINDOWS": [
+      3,
+      4,
+      10
+    ],
+    "BTC_ENTRY_VOLATILITY_CEILINGS": [
+      0.025,
+      0.0275,
+      0.03
+    ]
+  },
+  "BTC_fixed_parameters": {
+    "initial_capital_usdt": 3750.0,
+    "raw_entry_notional_fraction_of_initial_capital": 0.23333333333333334,
+    "fixed_entry_notional_usdt": 875,
+    "lookback_days": 29,
+    "return_hurdle": 0.03,
+    "start_utc": "2025-10-19T00:01:00Z",
+    "end_utc": "2026-11-14T00:01:00Z",
+    "warmup_days": 33,
+    "embargo_days": 0,
+    "walk_forward_folds": 14,
+    "walk_forward_test_days": 30,
+    "maintenance_margin_proxy": 0.01,
+    "initial_notional_cap_to_collateral": 1,
+    "costs": {
+      "per_side_commission": 0.0005,
+      "half_spread": 0.0001,
+      "slippage": 0.0002,
+      "impact": "0.5*sampledailylogvol20*sqrt(abs(orderquantity)*nativeOPEN/prior20fullperpdayquoteADV)",
+      "participation_max": 0.001,
+      "fee_provenance": "Frozen5bp perpetual assumption matches existing20261001T053425Z/carry.py;not a claim of historicalVIPfee schedule.",
+      "rounding": "NativeDecimal28adversetick,actualnormalizedlot/minnotional;no unavailablehistoricalmaxqty/percentfilter invented.",
+      "cost_multipliers": [
+        1,
+        2,
+        3
+      ],
+      "funding_stress": "Outflowsmultiplied,inflowsunchanged on actualexposure.",
+      "borrow": "Linearperpetualshortusescashcollateral,nounderlyingspotborrow;no borrowfees invented."
+    },
+    "input_hashes": {
+      "data/runs/automation/20261114T015057Z/extended391/BTC/perp_bars.parquet": "a0a45bdf64291d7d2351e7bd4549e9b514917811dc3b6d0d235096c5531a66b3",
+      "data/runs/automation/20261114T015057Z/extended391/BTC/mark_hour_bars.parquet": "ecd4239cceff4e18a8c7e515811ad5d018e3c00c9f3a33d30150f1510039a01b",
+      "data/runs/automation/20261114T015057Z/extended391/BTC/funding_settlement.parquet": "d77b26c4daec2a254d0a9683d346672bbaa7319a7f0554e8ccc6c00725b91d85",
+      "data/runs/automation/20261114T015057Z/extended391/BTC/perp_instrument_meta.parquet": "4e4d9da37ee3129957a80340bbefabe0123155b755fbaa3056f602ab49ca5f99"
+    },
+    "exit_buffer_fraction": 0.0075,
+    "complete_30day_folds": 13,
+    "tail_fold_days": 1,
+    "positive_complete30d_folds_required": 10,
+    "entry_volatility_window_days": 10,
+    "entry_volatility_ceiling": 0.0275,
+    "entry_volatility_gate_scope": "new_or_reversed_position_only",
+    "sample_volatility_definition": "unbiasedsample_stdev_of_logclosej_over_closejminus1_forj_in_range_i_minusV_i;onlycompletedcloses;strictgreater_blocks",
+    "continuous_oos_days": 391,
+    "walk_forward_tail_days": 1,
+    "entry_directional_confirmation_lookback_days": 5,
+    "entry_directional_confirmation_hurdle": 0.0025,
+    "entry_directional_confirmation_scope": "new_or_reversed_position_only",
+    "entry_directional_confirmation_rule": "strict_direction_times_completed_recent_ROC_above_hurdle"
+  },
+  "capital_usdt": 3750,
+  "entry_notional_usdt": 875,
+  "raw_bank_weight": 1,
+  "time_boundaries": {
+    "oos_start_utc": "2025-10-19T00:01:00Z",
+    "oos_end_exclusive_utc": "2026-11-14T00:01:00Z",
+    "continuous_oos_days": 391,
+    "complete_30day_folds": 13,
+    "tail_fold_days": 1,
+    "recent40_start_utc": "2026-10-05T00:01:00Z",
+    "extension21_start_utc": "2026-10-24T00:01:00Z",
+    "source_context_days": 33,
+    "purge_horizon": 0,
+    "causality": "No fit/labels;completedclose/priorADV/sigma andmatureactualfundingonly;newnextminuteOPEN execution;allfoldcash/qinherited,terminalcostatnewendonly."
+  },
+  "failure_gates": "Frozen prior gates unchanged: all-cost positive total and recent40; 10/13 positive 1x 30d folds; six-of-eight recent5d fold consistency; composite maxDD3<=25%; local 2D neighbor fractions; at least4 round trips; gross+funding/cost>=2.5; zero collateral/margin/order violations; terminal flat; extension21 tests. Report every loss and whole-curve max drawdown.",
+  "costs": "Existing engine with fee5bp, half-spread1bp, slippage2bp, past20d ADV/sigma square-root impact and participation<=0.1%, actual funding outflows/income and collateralized isolated margin proxy; no short borrow. Report1x/2x/3x.",
+  "grid": [
+    {
+      "W": 3,
+      "C": 0.025,
+      "fingerprint": "212a6704fa0182c851eb4e823e0d41c3eea7efacaeb2ffdb97547b0e4016e647",
+      "readonly": false
+    },
+    {
+      "W": 3,
+      "C": 0.0275,
+      "fingerprint": "3d42a9d1f40c8f37fa12dd877e7337ae400c45d7b98956f1df530295304af0b1",
+      "readonly": false
+    },
+    {
+      "W": 3,
+      "C": 0.03,
+      "fingerprint": "b4ac0fd629a7516b843065ef4e09460b7912a9c90018f01e33ae462345f89db5",
+      "readonly": false
+    },
+    {
+      "W": 4,
+      "C": 0.025,
+      "fingerprint": "05d2492f8bebad47973ea3fc1b5fe89e03943004364a7966298162659550e6f8",
+      "readonly": false
+    },
+    {
+      "W": 4,
+      "C": 0.0275,
+      "fingerprint": "697cafdc3bb543b80ef7057ad4c5df3fba44d3df00c924b3a10b98e578f85f39",
+      "readonly": false
+    },
+    {
+      "W": 4,
+      "C": 0.03,
+      "fingerprint": "645ab0691eade388c277b0923bd39349894253c8b562037fbd6476f1638e3ac5",
+      "readonly": false
+    },
+    {
+      "W": 10,
+      "C": 0.025,
+      "fingerprint": "7c530ad4985ab179f283f3e71054479e22904c001acffc15323c1c6708796a92",
+      "readonly": false
+    },
+    {
+      "W": 10,
+      "C": 0.0275,
+      "fingerprint": "003420fbf975b8f82940c3df8455997b75b7968651b2749d7a8409a7885ba32a",
+      "readonly": true,
+      "status": "passed"
+    },
+    {
+      "W": 10,
+      "C": 0.03,
+      "fingerprint": "38e0ade0f3f623f8f4e16ed62492674feffad475c655735ab0361487596631dd",
+      "readonly": false
+    }
+  ],
+  "new_spec_paths": [
+    "research/experiments/20261219T174631Z/specs/BTC_V3_C0025_391d.json",
+    "research/experiments/20261219T174631Z/specs/BTC_V3_C00275_391d.json",
+    "research/experiments/20261219T174631Z/specs/BTC_V3_C003_391d.json",
+    "research/experiments/20261219T174631Z/specs/BTC_V4_C0025_391d.json",
+    "research/experiments/20261219T174631Z/specs/BTC_V4_C00275_391d.json",
+    "research/experiments/20261219T174631Z/specs/BTC_V4_C003_391d.json",
+    "research/experiments/20261219T174631Z/specs/BTC_V10_C0025_391d.json",
+    "research/experiments/20261219T174631Z/specs/BTC_V10_C003_391d.json"
+  ]
+}
