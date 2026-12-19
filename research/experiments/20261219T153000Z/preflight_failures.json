@@ -1,0 +1,23 @@
+{
+  "round": "20261219T153000Z",
+  "failures": [
+    {
+      "command": "freeze_signal.py",
+      "exit_code": 1,
+      "error": "StopIteration: the predeclared fallback lacked its frozen exact-center V10/S16 control grid cell.",
+      "created_specs": 0,
+      "reserve_events": 0,
+      "strategy_calculations": 0,
+      "recovery": "Amended the predeclared grid to add the completed V10/S16 exact control only, then restart inventory before reserve."
+    },
+    {
+      "command": "python -B research/experiments/20261219T153000Z/run.py evaluate",
+      "exit_code": 1,
+      "cause": "Append-only registry SHA changed after ten expected reserve events; initial code binding treated registry.jsonl as immutable.",
+      "financial_or_account_calculations": 0,
+      "recovery": "Removed the registry from immutable hashes after preserving exact pre-reserve/post-reserve SHA and ten reserve receipts, then reran."
+    }
+  ],
+  "current_results_observed": false,
+  "financial_calculation_started": false
+}
