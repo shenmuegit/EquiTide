@@ -1,0 +1,72 @@
+{
+  "recorded_utc": "2026-12-19T19:33:42.557628+00:00",
+  "observation_id": "20261219T185027824191Z",
+  "report_sha256": "464bf01cd6ff7689c934e1f8479b17a39221d04716be53ae5e1975bcd971aa66",
+  "state_after_sha256": "c828004d057713518f9dabb2d43364a4185517e2a06eee44f26ad2db21e21cd3",
+  "complete_sha256": "3e6919ac18294a554efed615087bfdbb27738e4db788fcf26c49e6e8082062ac",
+  "real_orders": 0,
+  "virtual_fills": 0,
+  "commands": [
+    {
+      "command": [
+        "python3",
+        "-B",
+        "research/paper10/run.py",
+        "--reproduce",
+        "20261219T185027824191Z"
+      ],
+      "exit_code": 0,
+      "output": "actual 10 portfolios, 30 cost scenes, exact report/state reproduction, zero virtual fills/real orders"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "research/paper10/check.py",
+        "research/paper10/top10/observations/20261219T185027824191Z"
+      ],
+      "exit_code": 0,
+      "output": "frozen cohort signals, candle causality and independent cash initialization verified"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "checks/paper10_top10.py"
+      ],
+      "exit_code": 0,
+      "output": "pass"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "checks/strategy_registry.py"
+      ],
+      "exit_code": 0,
+      "output": "pass"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "checks/monitor_snapshot.py"
+      ],
+      "exit_code": 0,
+      "output": "{\"snapshot_command\": \"python3 -B research/monitor/snapshot.py\", \"check_command\": \"python3 -B checks/monitor_snapshot.py\", \"passed\": true, \"paper_accounts\": 10, \"observations\": 147, \"research_configs\": 13595, \"protected_inputs_unchanged\": true, \"pair_sha256\": {\"latest.json\": \"dc0cabf4aa628aa7c008f2efbcdc5b488387305093f49658c83bad92cc0dbbd4\", \"configs.json.gz\": \"81d3ab5b90e10862e587b5d329c6d8d662d445da0cff9bf3daa2899022a12344\"}}"
+    }
+  ],
+  "monitor": {
+    "snapshot_command": "python3 -B research/monitor/snapshot.py",
+    "check_command": "python3 -B checks/monitor_snapshot.py",
+    "passed": true,
+    "paper_accounts": 10,
+    "observations": 147,
+    "research_configs": 13595,
+    "protected_inputs_unchanged": true,
+    "pair_sha256": {
+      "latest.json": "dc0cabf4aa628aa7c008f2efbcdc5b488387305093f49658c83bad92cc0dbbd4",
+      "configs.json.gz": "81d3ab5b90e10862e587b5d329c6d8d662d445da0cff9bf3daa2899022a12344"
+    }
+  }
+}
