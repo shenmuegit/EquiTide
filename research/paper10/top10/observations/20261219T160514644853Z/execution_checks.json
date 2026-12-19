@@ -1,0 +1,93 @@
+{
+  "recorded_utc": "2026-12-19T17:41:29.044442+00:00",
+  "observation_id": "20261219T160514644853Z",
+  "checks": [
+    {
+      "command": [
+        "python3",
+        "-B",
+        "research/paper10/run.py",
+        "--reproduce",
+        "20261219T160514644853Z"
+      ],
+      "exit_code": 0,
+      "stdout": "{\"actual_portfolios\":10,\"cost_scenes\":30,\"filled_virtual_orders\":0,\"independent_money_identities_checked\":true,\"passed\":true,\"real_orders\":0,\"receipt_times_and_raw_quotes_verified\":true,\"report_sha256\":\"922244e537ea347fbbb9343a4c32929e4ea8c3eb7499614fb2d7769cb628c13e\",\"reproduced_exact_state_and_report\":true}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "research/paper10/check.py",
+        "research/paper10/top10/observations/20261219T160514644853Z"
+      ],
+      "exit_code": 0,
+      "stdout": "{\"actual_portfolios\":10,\"cost_scenes\":30,\"filled_virtual_orders\":0,\"independent_money_identities_checked\":true,\"passed\":true,\"real_orders\":0,\"receipt_times_and_raw_quotes_verified\":true,\"report_sha256\":\"922244e537ea347fbbb9343a4c32929e4ea8c3eb7499614fb2d7769cb628c13e\",\"reproduced_exact_state_and_report\":true}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "checks/paper10_top10.py"
+      ],
+      "exit_code": 0,
+      "stdout": "Passed cohort signals, closed-candle causality and independent cash initialization verified\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "checks/strategy_registry.py"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS: new parameters/weights and missing-result retries are allowed; exact/reordered completed trials stay blocked\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "checks/monitor_snapshot.py"
+      ],
+      "exit_code": 0,
+      "stdout": "{\"ok\": true, \"paper_accounts\": 10, \"observations\": 146, \"research_configs\": 13589, \"protected_inputs_unchanged\": true}\n",
+      "stderr": ""
+    }
+  ],
+  "monitor": {
+    "commands": [
+      {
+        "command": [
+          "python3",
+          "research/monitor/snapshot.py"
+        ],
+        "exit_code": 0,
+        "observed": {
+          "paper_accounts": 10,
+          "observations": 146,
+          "research_configs": 13589
+        }
+      },
+      {
+        "command": [
+          "python3",
+          "checks/monitor_snapshot.py"
+        ],
+        "exit_code": 0,
+        "protected_inputs_unchanged": true
+      }
+    ],
+    "pair_sha256": {
+      "latest.json": "728506a7cd558c4e20f45653fb35a223137c224b05d6f2db3c95130b6e9072e2",
+      "configs.json.gz": "88bcf9874ca35e45aa9aca5bca8475364da8dc0c58063e097701ff75da68caa6"
+    },
+    "generated_under_same_original_branch_lock": true
+  },
+  "report_sha256": "922244e537ea347fbbb9343a4c32929e4ea8c3eb7499614fb2d7769cb628c13e",
+  "state_after_sha256": "4311d1d07e2ca75e076eb360c397ebf6070a3f4240d4f6a02751bc34182d2afb",
+  "complete_sha256": "be111fe16cb4c9165e15c9a6e3dd0358091e7019af93225475b293106294ce87",
+  "virtual_fills": 0,
+  "real_orders": 0
+}
